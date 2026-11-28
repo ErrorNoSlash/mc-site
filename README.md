@@ -96,6 +96,36 @@ Subscribe to `mc-whitelist` in the ntfy app, then press **test** on the admin pa
 </details>
 
 <details>
+<summary>🏅 Ranks, tab list and chat</summary>
+
+<br>
+
+Four ranks, the same on every world: **Owner**, **Admin**, **Mod** and **Member** (everyone). [LuckPerms](https://luckperms.net) keeps them in one small database (`mc-luckperms-db`), so a rank given anywhere counts everywhere. They show in three places:
+
+| where           | made by                                                        | set in                                       |
+| --------------- | -------------------------------------------------------------- | -------------------------------------------- |
+| **tab list**    | [Velocitab](https://modrinth.com/plugin/velocitab) on the proxy: the whole network in one list, sorted by rank, with the header and footer | `velocitab-tab-groups-yml` in the compose file |
+| **above heads** | Velocitab (the badge in front of the name)                     | the same file, `nametag`                      |
+| **chat**        | [Styled Chat](https://modrinth.com/mod/styled-chat) on every world | `styled-chat-json` in the compose file        |
+
+Commands like EssentialsX (which only runs on Paper) come from [Essential Commands](https://modrinth.com/mod/essential-commands): `/home`, `/tpa`, `/spawn`, `/back`, `/warp`, `/rtp` and more, per rank (see the top of `server/ranks.fish`).
+
+The first time, two database passwords go into sops without showing on screen, then the ranks are made once:
+
+```fish
+for name in LUCKPERMS_DB_PASSWORD LUCKPERMS_DB_ROOT_PASSWORD
+    sops set ~/nixos-config/secrets.yaml "[\"$name\"]" "\"$(head -c 32 /dev/urandom | sha256sum | cut -d' ' -f1)\""
+end
+mc-up
+fish ~/Docker/stacks/minecraft/mc-site/server/ranks.fish            # makes the ranks
+fish ~/Docker/stacks/minecraft/mc-site/server/ranks.fish NAME owner # gives a rank (after NAME joined once)
+```
+
+A rank later on: `ranks.fish NAME admin` (or `mod`, `member`). Survival has Polymer, which Velocitab warns can clash with its sorting and the badges above heads; if players there get kicked or the list looks wrong, set `send_scoreboard_packets: false` in `velocitab-config-yml` (the list, header and chat badges stay).
+
+</details>
+
+<details>
 <summary>⚙️ Customize</summary>
 
 <br>
@@ -108,6 +138,8 @@ Subscribe to `mc-whitelist` in the ntfy app, then press **test** on the admin pa
 | the panorama      | the constants at the top of `site/scripts/panorama.js`              |
 | the colours       | the CSS variables at the top of `site/styles/style.css`             |
 | the servers shown | `STATUS_SERVERS` in the compose file                                |
+| the ranks' look   | `velocitab-tab-groups-yml` and `styled-chat-json` in the compose file |
+| who may do what   | `server/ranks.fish`, then run it again                              |
 | the kick message  | the admin page (MiniMessage; `{name}` and `{site}` are filled in)   |
 | the share image   | `assets/og.py`, then `python3 assets/og.py` (needs Playwright) → `site/images/og-image.png` |
 
@@ -207,7 +239,7 @@ A server you only want off for a while: `mc-off anarchy back in december` ([`ser
 ├── admin/                # the admin page, served by the API itself (only to ADMIN_NETWORKS)
 ├── api/                  # the whitelist API (Node 26, no dependencies) + Dockerfile
 ├── velocity-plugin/      # the DS Whitelist plugin (Velocity 4, Java 25)
-├── server/               # your Minecraft compose with the API added
+├── server/               # your Minecraft compose with the API added, plus its scripts (ranks.fish, ...)
 ├── assets/               # this README's SVGs, build.py, and its inputs in src/
 └── .github/              # deploy + plugin workflows, Dependabot
 ```
