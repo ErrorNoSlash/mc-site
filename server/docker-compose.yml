@@ -201,6 +201,12 @@ services:
       <<: *fabric-proxy-env
     volumes:
       - /data/minecraft/survival:/data
+    # Simple Voice Chat (voicechat mod): voice goes over its own UDP port, straight to this server, not
+    # through the proxy. the router forwards 24454/udp to this machine; clients use the address they joined
+    # with (mc.errornoslash.be) plus this port, so voice_host in its config stays empty. another world with
+    # voice chat needs its own port (24455, ...) here and in its config/voicechat/voicechat-server.properties
+    ports:
+      - "24454:24454/udp"
     # 0 when the world is archived (mc-backup --archive writes MC_SURVIVAL=0 to .env next to this file)
     deploy:
       replicas: ${MC_SURVIVAL:-1}
