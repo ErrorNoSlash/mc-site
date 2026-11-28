@@ -1,0 +1,31 @@
+# Velocitab (tab list, on the proxy): general settings. the look is in tab_groups.yml.
+# managed in the mc-site repo (server/config/velocitab): copied over the server's copy on every start.
+# https://william278.net/docs/velocitab/config-file
+check_for_updates: false
+# keep the rank above heads (it is never empty here)
+remove_nametags: false
+disable_header_footer_if_empty: true
+formatter: MINIMESSAGE
+# a server missing from tab_groups.yml still gets the network look
+fallback_enabled: true
+fallback_group: network
+show_all_players_from_all_groups: false
+enable_papi_hook: false
+papi_cache_time: 30000
+enable_mini_placeholders_hook: false
+# needed for the sorting and the rank above heads. if survival acts up (Polymer is known to clash
+# with this), set it to false: the list and header stay, the sorting and head ranks go
+# needed for the sorting and the rank above heads. if survival acts up (Polymer is known to clash
+# with this), set it to false: the list and header stay, the sorting and head ranks go
+send_scoreboard_packets: true
+fallback_to_papi_if_placeholder_blank: false
+sort_players: true
+remove_spectator_effect: false
+enable_plugin_message_api: false
+force_sending_tab_list_packets: false
+# the "Website" button in the pause menu
+server_links:
+  - label: 'website'
+    url: 'https://join.errornoslash.be'
+    groups:
+      - '*'

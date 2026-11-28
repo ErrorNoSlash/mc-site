@@ -1,0 +1,36 @@
+{
+  "CONFIG_VERSION_DONT_TOUCH_THIS": 3,
+  "_comment": "managed in the mc-site repo (server/config/worlds): changes made on the server are replaced on the next start",
+  "text_formatting": {
+    "legacy_formatting": false,
+    "parse_links": true,
+    "parse_mentions": false,
+    "markdown": true,
+    "respect_colors_client_setting": true
+  },
+  "auto_completion": {
+    "tags": false,
+    "tag_aliases": false,
+    "emoticons": false
+  },
+  "default": {
+    "display_name": "<c:#8a949e>MEMBER</c> <white>${default}</white>",
+    "message_formats": {
+      "chat": "${player} <dark_gray>»</dark_gray> ${message}"
+    }
+  },
+  "styles": [
+    {
+      "require": { "type": "permission", "permission": "group.owner" },
+      "display_name": "<c:#ff5f57><b>OWNER</b></c> <red>${default}</red>"
+    },
+    {
+      "require": { "type": "permission", "permission": "group.admin" },
+      "display_name": "<c:#ffb02e><b>ADMIN</b></c> <gold>${default}</gold>"
+    },
+    {
+      "require": { "type": "permission", "permission": "group.mod" },
+      "display_name": "<c:#3ddc84><b>MOD</b></c> <green>${default}</green>"
+    }
+  ]
+}

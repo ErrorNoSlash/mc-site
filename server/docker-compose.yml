@@ -15,9 +15,8 @@ x-fabric-proxy-env: &fabric-proxy-env
     luckperms:CzCJJMuo
     styled-chat:nW0Cfq7D
     essential-commands:3s9XXmZa
-  # the chat and command settings below (configs) are copied into config/ on every start, so the repo
-  # version always wins over what's on the server. no filling in of variables there: the chat format has
-  # its own (written $${player} in this file, so compose leaves them alone too)
+  # the chat and command settings (server/config/worlds) are copied into config/ on every start, so the
+  # repo version always wins over what's on the server. no filling in of variables: the chat format has its own
   SYNC_SKIP_NEWER_IN_DESTINATION: "false"
   REPLACE_ENV_DURING_SYNC: "false"
 
@@ -32,16 +31,10 @@ x-luckperms-env: &luckperms-env
   LUCKPERMS_DATA_PASSWORD: "${LUCKPERMS_DB_PASSWORD:?luckperms database password required, see Ranks in README.md}"
   LUCKPERMS_MESSAGING_SERVICE: "sql"
 
-# what every world shares: its settings files, the ranks database, and the networks.
-# mode 0644: the mods save their settings file back after reading it, which fails on compose's
-# default read-only copy (and Styled Chat then falls back to its default look)
-x-world-configs: &world-configs
-  - source: styled-chat-json
-    target: /config/styled-chat.json
-    mode: 0644
-  - source: essential-commands-properties
-    target: /config/EssentialCommands.properties
-    mode: 0644
+# what every world shares: the ranks database and the networks. their chat and command settings are
+# plain files in this repo (server/config/worlds), mounted as /config: the image copies them into each
+# world's config/ on every start. files, not compose "configs", because the mods save their settings
+# back after reading them, and compose's copies are read-only (Styled Chat then falls back to its defaults)
 
 x-ranks-db: &ranks-db
   mc-luckperms-db:
@@ -171,156 +164,6 @@ configs:
         maxPacketRate: 500.0
         maxPacketBytesRate: 2048.0
 
-  # tab list (Velocitab, on the proxy): one list for the whole network, header + footer, rank badges,
-  # sorted by rank. https://william278.net/docs/velocitab/config-file
-  velocitab-config-yml:
-    content: |
-      check_for_updates: false
-      # keep the rank above heads (it is never empty here)
-      remove_nametags: false
-      disable_header_footer_if_empty: true
-      formatter: MINIMESSAGE
-      # a server missing from tab_groups.yml still gets the network look
-      fallback_enabled: true
-      fallback_group: network
-      show_all_players_from_all_groups: false
-      enable_papi_hook: false
-      papi_cache_time: 30000
-      enable_mini_placeholders_hook: false
-      # needed for the sorting and the rank above heads. if survival acts up (Polymer is known to clash
-      # with this), set it to false: the list and header stay, the sorting and head ranks go
-      send_scoreboard_packets: true
-      fallback_to_papi_if_placeholder_blank: false
-      sort_players: true
-      remove_spectator_effect: false
-      enable_plugin_message_api: false
-      force_sending_tab_list_packets: false
-      # the "Website" button in the pause menu
-      server_links:
-        - label: 'website'
-          url: 'https://join.errornoslash.be'
-          groups:
-            - '*'
-
-  # the look. %role% is the LuckPerms rank (owner / admin / mod / default) and gets swapped for its badge;
-  # each badge ends in the name colour (a plain colour: the name above heads can only use those).
-  # a new world needs adding under servers
-  velocitab-tab-groups-yml:
-    content: |
-      groups:
-        - name: network
-          headers:
-            - '<newline><gradient:#09add3:#7be3ff><bold>DS NETWORK</bold></gradient><newline><dark_gray>━━━━━━━━━━━━━━━━━━━━</dark_gray><newline><gray><white>%players_online%</white>/%max_players_online% online <dark_gray>·</dark_gray> you''re on <#09add3>%server%</#09add3></gray><newline>'
-          footers:
-            - '<newline><gray>ping <white>%ping%</white> ms <dark_gray>·</dark_gray> <#09add3>join.errornoslash.be</#09add3></gray><newline>'
-          format: '%role%%username% <dark_gray>%server%</dark_gray>'
-          nametag:
-            prefix: '%role%'
-            suffix: ''
-          servers:
-            - limbo
-            - survival
-            - survival-old
-            - anarchy
-          # highest rank first, then a-z
-          sorting_placeholders:
-            - '%role_weight%'
-            - '%username_lower%'
-          placeholder_replacements:
-            '%role%':
-              - placeholder: owner
-                replacement: '<#ff5f57><bold>OWNER</bold></#ff5f57> <red>'
-              - placeholder: admin
-                replacement: '<#ffb02e><bold>ADMIN</bold></#ffb02e> <gold>'
-              - placeholder: mod
-                replacement: '<#3ddc84><bold>MOD</bold></#3ddc84> <green>'
-              - placeholder: default
-                replacement: '<#8a949e>MEMBER</#8a949e> <white>'
-            '%server%':
-              - placeholder: limbo
-                replacement: 'Lobby'
-              - placeholder: survival
-                replacement: 'Survival'
-              - placeholder: survival-old
-                replacement: 'Survival (old)'
-              - placeholder: anarchy
-                replacement: 'Anarchy'
-          # true = players push each other like in vanilla
-          collisions: true
-          header_footer_update_rate: 1000
-          placeholder_update_rate: 1000
-          only_list_players_in_same_server: false
-
-  # chat (Styled Chat, on every world): the same badges in front of names. $${...} = Styled Chat's own
-  # variables (the $$ keeps compose from filling them in). the first style a player
-  # matches wins, so the highest rank goes first; everyone else (Member) gets "default".
-  # https://github.com/Patbox/StyledChat#configuration
-  styled-chat-json:
-    content: |
-      {
-        "CONFIG_VERSION_DONT_TOUCH_THIS": 3,
-        "_comment": "managed in mc-site/server/docker-compose.yml: changes made here are replaced on the next start",
-        "text_formatting": {
-          "legacy_formatting": false,
-          "parse_links": true,
-          "parse_mentions": false,
-          "markdown": true,
-          "respect_colors_client_setting": true
-        },
-        "auto_completion": {
-          "tags": false,
-          "tag_aliases": false,
-          "emoticons": false
-        },
-        "default": {
-          "display_name": "<c:#8a949e>MEMBER</c> <white>$${default}</white>",
-          "message_formats": {
-            "chat": "$${player} <dark_gray>»</dark_gray> $${message}"
-          }
-        },
-        "styles": [
-          {
-            "require": { "type": "permission", "permission": "group.owner" },
-            "display_name": "<c:#ff5f57><b>OWNER</b></c> <red>$${default}</red>"
-          },
-          {
-            "require": { "type": "permission", "permission": "group.admin" },
-            "display_name": "<c:#ffb02e><b>ADMIN</b></c> <gold>$${default}</gold>"
-          },
-          {
-            "require": { "type": "permission", "permission": "group.mod" },
-            "display_name": "<c:#3ddc84><b>MOD</b></c> <green>$${default}</green>"
-          }
-        ]
-      }
-
-  # /home, /tpa, /spawn, /back, /warp, /rtp ... (Essential Commands, on every world: the Fabric version
-  # of EssentialsX). who may use what is set per rank in server/ranks.fish; ops may use everything.
-  # https://github.com/John-Paul-R/Essential-Commands/wiki/Config-Documentation
-  essential-commands-properties:
-    content: |
-      # managed in mc-site/server/docker-compose.yml: changes made here are replaced on the next start
-      use_permissions_api=true
-      # homes: everyone gets the first number, ranks.fish gives mods and admins more
-      grant_lowest_numeric_by_default=true
-      home_limit=3,5,10
-      # a short wait before teleporting, cancelled by taking damage (no escaping a fight)
-      teleport_delay=3.0
-      teleport_interrupt_on_damaged=true
-      teleport_request_duration=60
-      # /back also works after dying, and survives a restart
-      allow_back_on_death=true
-      persist_back_location=true
-      # /rtp lands 500-3000 blocks from spawn, once a minute
-      rtp_radius=3000
-      rtp_min_radius=500
-      rtp_cooldown=60
-      # the tab list comes from the proxy; nicknames only show in chat
-      nicknames_in_player_list=false
-      enable_motd=false
-      enable_sleep=false
-      enable_anvil=false
-
 services:
   velocity:
     container_name: "Velocity"
@@ -346,7 +189,8 @@ services:
         velocitab:7gyD0ard
       <<: *luckperms-env
       LUCKPERMS_SERVER: "proxy"
-      # the tab list files below are copied into plugins/velocitab on every start: the repo version wins
+      # the tab list files (server/config/velocitab) are copied into plugins/velocitab on every start:
+      # the repo version wins
       SYNC_SKIP_NEWER_IN_DESTINATION: "false"
       PLUGINS: |
         https://download.geysermc.org/v2/projects/geyser/versions/2.12.1/builds/1309/downloads/velocity
@@ -356,12 +200,6 @@ services:
         target: /config/velocity.toml
       - source: velocity-forwarding-secret
         target: /config/forwarding.secret
-      - source: velocitab-config-yml
-        target: /config/plugins/velocitab/config.yml
-        mode: 0644
-      - source: velocitab-tab-groups-yml
-        target: /config/plugins/velocitab/tab_groups.yml
-        mode: 0644
     depends_on: *ranks-db
     ports:
       - "25565:25565/tcp"
@@ -370,6 +208,8 @@ services:
       - /data/minecraft/velocity:/server
       - /data/minecraft/whitelist/export:/whitelist:ro
       - /data/minecraft/archived:/archived:ro
+      # the tab list: header, footer, rank badges, sorting (server/config/velocitab in this repo)
+      - ./mc-site/server/config/velocitab:/config/plugins/velocitab:ro
     restart: unless-stopped
     networks: *world-networks
 
@@ -405,10 +245,11 @@ services:
       <<: [*fabric-proxy-env, *luckperms-env]
       # its name in LuckPerms, for a permission that should only count in this world (server=survival)
       LUCKPERMS_SERVER: "survival"
-    configs: *world-configs
     depends_on: *ranks-db
     volumes:
       - /data/minecraft/survival:/data
+      # chat badges and /home, /tpa, ... settings (server/config/worlds in this repo)
+      - ./mc-site/server/config/worlds:/config:ro
     # Simple Voice Chat (voicechat mod): voice goes over its own UDP port, straight to this server, not
     # through the proxy. the router forwards 24454/udp to this machine; clients use the address they joined
     # with (mc.errornoslash.be) plus this port, so voice_host in its config stays empty. another world with
@@ -432,10 +273,11 @@ services:
       <<: [*fabric-proxy-env, *luckperms-env]
       # its name in LuckPerms, for a permission that should only count in this world (server=anarchy)
       LUCKPERMS_SERVER: "anarchy"
-    configs: *world-configs
     depends_on: *ranks-db
     volumes:
       - /data/minecraft/anarchy:/data
+      # chat badges and /home, /tpa, ... settings (server/config/worlds in this repo)
+      - ./mc-site/server/config/worlds:/config:ro
     # 0 when the world is archived (mc-backup --archive writes MC_ANARCHY=0 to .env next to this file)
     deploy:
       replicas: ${MC_ANARCHY:-1}
@@ -453,10 +295,11 @@ services:
       <<: [*fabric-proxy-env, *luckperms-env]
       # its name in LuckPerms, for a permission that should only count in this world (server=survival-old)
       LUCKPERMS_SERVER: "survival-old"
-    configs: *world-configs
     depends_on: *ranks-db
     volumes:
       - /data/minecraft/survival-old:/data
+      # chat badges and /home, /tpa, ... settings (server/config/worlds in this repo)
+      - ./mc-site/server/config/worlds:/config:ro
     # 0 when the world is archived (mc-backup --archive writes MC_SURVIVAL_OLD=0 to .env next to this file)
     deploy:
       replicas: ${MC_SURVIVAL_OLD:-1}

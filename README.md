@@ -104,11 +104,13 @@ Four ranks, the same on every world: **Owner**, **Admin**, **Mod** and **Member*
 
 | where           | made by                                                        | set in                                       |
 | --------------- | -------------------------------------------------------------- | -------------------------------------------- |
-| **tab list**    | [Velocitab](https://modrinth.com/plugin/velocitab) on the proxy: the whole network in one list, sorted by rank, with the header and footer | `velocitab-tab-groups-yml` in the compose file |
-| **above heads** | Velocitab (the badge in front of the name)                     | the same file, `nametag`                      |
-| **chat**        | [Styled Chat](https://modrinth.com/mod/styled-chat) on every world | `styled-chat-json` in the compose file        |
+| **tab list**    | [Velocitab](https://modrinth.com/plugin/velocitab) on the proxy: the whole network in one list, sorted by rank, with the header and footer | `server/config/velocitab/tab_groups.yml`     |
+| **above heads** | Velocitab (the badge in front of the name)                     | the same file, `nametag`                    |
+| **chat**        | [Styled Chat](https://modrinth.com/mod/styled-chat) on every world | `server/config/worlds/styled-chat.json`     |
 
-Commands like EssentialsX (which only runs on Paper) come from [Essential Commands](https://modrinth.com/mod/essential-commands): `/home`, `/tpa`, `/spawn`, `/back`, `/warp`, `/rtp` and more, per rank (see the top of `server/ranks.fish`).
+Commands like EssentialsX (which only runs on Paper) come from [Essential Commands](https://modrinth.com/mod/essential-commands): `/home`, `/tpa`, `/spawn`, `/back`, `/warp`, `/rtp` and more, per rank (see the top of `server/ranks.fish`; its settings are in `server/config/worlds/EssentialCommands.properties`).
+
+The files in `server/config/` are copied over the servers' own copies on every start, so edit them here, push, pull on the server and run `mc-up`.
 
 The first time, two database passwords go into sops without showing on screen, then the ranks are made once:
 
@@ -121,7 +123,7 @@ fish ~/Docker/stacks/minecraft/mc-site/server/ranks.fish            # makes the 
 fish ~/Docker/stacks/minecraft/mc-site/server/ranks.fish NAME owner # gives a rank (after NAME joined once)
 ```
 
-A rank later on: `ranks.fish NAME admin` (or `mod`, `member`). Survival has Polymer, which Velocitab warns can clash with its sorting and the badges above heads; if players there get kicked or the list looks wrong, set `send_scoreboard_packets: false` in `velocitab-config-yml` (the list, header and chat badges stay).
+A rank later on: `ranks.fish NAME admin` (or `mod`, `member`). Survival has Polymer, which Velocitab warns can clash with its sorting and the badges above heads; if players there get kicked or the list looks wrong, set `send_scoreboard_packets: false` in `server/config/velocitab/config.yml` (the list, header and chat badges stay).
 
 </details>
 
@@ -138,7 +140,7 @@ A rank later on: `ranks.fish NAME admin` (or `mod`, `member`). Survival has Poly
 | the panorama      | the constants at the top of `site/scripts/panorama.js`              |
 | the colours       | the CSS variables at the top of `site/styles/style.css`             |
 | the servers shown | `STATUS_SERVERS` in the compose file                                |
-| the ranks' look   | `velocitab-tab-groups-yml` and `styled-chat-json` in the compose file |
+| the ranks' look   | `server/config/velocitab/tab_groups.yml` and `server/config/worlds/styled-chat.json` |
 | who may do what   | `server/ranks.fish`, then run it again                              |
 | the kick message  | the admin page (MiniMessage; `{name}` and `{site}` are filled in)   |
 | the share image   | `assets/og.py`, then `python3 assets/og.py` (needs Playwright) → `site/images/og-image.png` |
@@ -239,7 +241,7 @@ A server you only want off for a while: `mc-off anarchy back in december` ([`ser
 ├── admin/                # the admin page, served by the API itself (only to ADMIN_NETWORKS)
 ├── api/                  # the whitelist API (Node 26, no dependencies) + Dockerfile
 ├── velocity-plugin/      # the DS Whitelist plugin (Velocity 4, Java 25)
-├── server/               # your Minecraft compose with the API added, plus its scripts (ranks.fish, ...)
+├── server/               # your Minecraft compose with the API added, its scripts (ranks.fish, ...) and config/ (tab list, chat, commands)
 ├── assets/               # this README's SVGs, build.py, and its inputs in src/
 └── .github/              # deploy + plugin workflows, Dependabot
 ```
