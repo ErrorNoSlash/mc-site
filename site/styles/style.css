@@ -2083,10 +2083,10 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 .hotbar {
     --slot: clamp(1.9rem, 5.2vw, 4rem);
     display: grid;
+    /* one row a slot high, there from the start, so filling it in (status.js) does not push the page down */
     grid-template-columns: repeat(var(--slots, 12), var(--slot));
+    grid-template-rows: var(--slot);
     width: max-content;
-    /* one slot high from the start, so filling it in (status.js) does not push the page down */
-    min-height: calc(var(--slot) + 2 * 0.1875rem);
     margin: 0;
     padding: 0;
     border: 0.1875rem solid var(--foreground);
