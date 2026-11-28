@@ -5,7 +5,7 @@
 #   mc-backup                       everything
 #   mc-backup survival anarchy      only these
 #   mc-backup --list                what can be backed up, and the backups there are
-#   mc-backup --keep 14 survival    keep the 14 newest backups of each (default 7)
+#   mc-backup --keep 7 survival     keep the 7 newest backups of each (default 2: today and yesterday)
 #   mc-backup --to /mnt/nas/mc      put them somewhere else (default ~/backups/minecraft)
 #   mc-backup --restore survival    put the newest backup back (or give a file after the name)
 #   mc-backup --archive survival-old    pack a world you no longer play away for good, stop its server
@@ -19,6 +19,10 @@
 #
 # a running server is told to stop writing to its world while it is copied (save-off), and to
 # carry on afterwards, so the copy is never half-saved. players can keep playing.
+#
+# one backup per folder per day (named by the date): running it again the same day replaces that
+# day's backup, so with the default --keep 2 there is never more than today's and yesterday's.
+# NixOS runs it every night (the mc-backup timer in nix-homelab).
 
 set -l source_dir (set -q MC_DATA; and echo $MC_DATA; or echo /data/minecraft)
 set -l default_dest $HOME/backups/minecraft
@@ -34,7 +38,7 @@ argparse h/help l/list 'k/keep=' 't/to=' r/restore a/archive u/unarchive -- $arg
 or exit 1
 
 set -l dest (set -q _flag_to; and echo $_flag_to; or echo $default_dest)
-set -l keep (set -q _flag_keep; and echo $_flag_keep; or echo 7)
+set -l keep (set -q _flag_keep; and echo $_flag_keep; or echo 2)
 set -l archive_dir $dest/archive
 
 # ---------- helpers ----------
@@ -324,7 +328,8 @@ if not string match -qr '^[0-9]+$' -- $keep; or test $keep -lt 1
     exit 1
 end
 
-set -l stamp (date +%Y-%m-%d_%H%M)
+# by day: a second run on the same day replaces that day's backup instead of adding one
+set -l stamp (date +%Y-%m-%d)
 set -l ext (archive_ext)
 set -l exclude_args
 for pattern in $excludes
@@ -335,6 +340,9 @@ set -l failed
 for name in $chosen
     set -l dir $source_dir/$name
     set -l out $dest/$name/$name-$stamp.$ext
+    # written next to it first and only moved into place when it's complete, so a failed run
+    # never leaves today's backup half-written (or removes the one that was there)
+    set -l partial $dest/$name/.partial-$name.$ext
     mkdir -p $dest/$name
 
     # a running world stops writing while it is copied
@@ -351,11 +359,13 @@ for name in $chosen
 
     say "$name → $out"
     if test $ext = tar.zst
-        tar --zstd $exclude_args -cf $out -C $dir .
+        tar --zstd $exclude_args -cf $partial -C $dir .
     else
-        tar -z $exclude_args -cf $out -C $dir .
+        tar -z $exclude_args -cf $partial -C $dir .
     end
     set -l ok $status
+    test $ok -eq 0; and mv -f $partial $out
+    or set ok 1
 
     # the world goes back to saving, whatever happened
     if test -n "$container"
@@ -365,7 +375,7 @@ for name in $chosen
 
     if test $ok -ne 0
         fail "$name failed"
-        rm -f $out
+        rm -f $partial
         set -a failed $name
         continue
     end
