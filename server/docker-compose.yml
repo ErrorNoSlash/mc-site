@@ -3,7 +3,12 @@ name: minecraft
 # every download is pinned to one version, so a restart never pulls in something new by surprise.
 # to update: change the version here on purpose (Dependabot opens a PR for the image tags).
 #   fabricproxy-lite nR8AIdvx = v2.11.0 (for 1.21.11) · fabric loader 0.20.1 ·
-#   luckperms CzCJJMuo = v5.5.21 (fabric) · styled-chat nW0Cfq7D = 2.11.0 · essential-commands 3s9XXmZa = 0.38.6.
+#   luckperms CzCJJMuo = v5.5.21 (fabric) · styled-chat nW0Cfq7D = 2.11.0 · essential-commands 3s9XXmZa = 0.38.6 ·
+#   servercore zg8VIycZ = 1.5.15 · spark gonLOAU1 = 1.10.170 · chunky 1CpEkmcD = 1.4.55.
+#   performance: ServerCore removes lag spikes (chunk ticking, mob spawning, logins) without changing gameplay;
+#   its options that would (entity activation range, view distance that drops under load, ...) stay off until
+#   turned on in config/servercore. spark shows what's slow (/spark profiler). Chunky generates the world ahead
+#   of time (/chunky radius 3000, /chunky start) so exploring doesn't lag.
 #   they all need Fabric API, which every world already has in its mods folder (FabricProxy-Lite needs it too),
 #   so it isn't listed here: a second copy would stop the server
 x-fabric-proxy-env: &fabric-proxy-env
@@ -20,6 +25,9 @@ x-fabric-proxy-env: &fabric-proxy-env
     luckperms:CzCJJMuo
     styled-chat:nW0Cfq7D
     essential-commands:3s9XXmZa
+    servercore:zg8VIycZ
+    spark:gonLOAU1
+    chunky:1CpEkmcD
   # the chat and command settings (server/config/worlds) are copied into config/ on every start, so the
   # repo version always wins over what's on the server. no filling in of variables: the chat format has its own
   SYNC_SKIP_NEWER_IN_DESTINATION: "false"
