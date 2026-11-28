@@ -19,6 +19,8 @@
 #
 # a running server is told to stop writing to its world while it is copied (save-off), and to
 # carry on afterwards, so the copy is never half-saved. players can keep playing.
+# a database folder (luckperms) is backed up as a dump of its database (dump.sql inside the archive),
+# made by the database itself while it runs; --restore reads it back in.
 #
 # one backup per folder per day (named by the date): running it again the same day replaces that
 # day's backup, so with the default --keep 2 there is never more than today's and yesterday's.
@@ -96,6 +98,12 @@ function container_for --argument-names dir
         end
     end
     return 1
+end
+
+# a database container (the LuckPerms ranks): its files aren't readable by this user, and copying a
+# running database's files isn't safe anyway, so it is asked for a dump instead
+function is_database --argument-names container
+    docker inspect -f '{{.Config.Image}}' $container 2>/dev/null | string match -qr '^(mariadb|mysql)'
 end
 
 function rcon --argument-names container
@@ -274,6 +282,26 @@ if set -q _flag_restore
     end
 
     set -l dir $source_dir/$name
+
+    # a database backup: read back into the running database, nothing is moved or stopped
+    if tar -tf $file 2>/dev/null | string match -q './dump.sql'
+        set -l database (container_for $dir)
+        if test -z "$database"
+            fail "its database isn't running: start it (mc-up), then restore again"
+            exit 1
+        end
+        say "this reads $file back into the database of $database (its tables are replaced)."
+        read -l -P "type yes to go on: " answer
+        if test "$answer" != yes
+            say "nothing changed"
+            exit 0
+        end
+        tar -xOf $file ./dump.sql | docker exec -i $database sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" exec mariadb -uroot'
+        or begin; fail "the restore failed"; exit 1; end
+        say "done: $name is back to "(path basename $file)
+        exit 0
+    end
+
     set -l aside $dir.before-restore-(date +%Y-%m-%d_%H%M)
     say "this puts $file back into $dir."
     say "what is there now is kept, moved to $aside (nothing is deleted)."
@@ -347,8 +375,14 @@ for name in $chosen
 
     # a running world stops writing while it is copied
     set -l container
+    set -l database
     if is_world $dir
         set container (container_for $dir)
+    else
+        set -l owner (container_for $dir)
+        if test -n "$owner"; and is_database $owner
+            set database $owner
+        end
     end
     if test -n "$container"
         set mc_backup_paused $container
@@ -358,12 +392,36 @@ for name in $chosen
     end
 
     say "$name → $out"
-    if test $ext = tar.zst
-        tar --zstd $exclude_args -cf $partial -C $dir .
+    set -l ok 0
+    if test -n "$database"
+        # the database writes a consistent dump of itself; that file is what gets packed
+        set -l tmp (mktemp -d)
+        docker exec $database sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" exec mariadb-dump -uroot --single-transaction --routines --databases "$MARIADB_DATABASE"' >$tmp/dump.sql
+        and test -s $tmp/dump.sql
+        or set ok 1
+        if test $ok -eq 0
+            if test $ext = tar.zst
+                tar --zstd -cf $partial -C $tmp .
+            else
+                tar -z -cf $partial -C $tmp .
+            end
+            set ok $status
+        end
+        rm -rf $tmp
     else
-        tar -z $exclude_args -cf $partial -C $dir .
+        if test $ext = tar.zst
+            tar --zstd --warning=no-file-changed $exclude_args -cf $partial -C $dir .
+        else
+            tar -z --warning=no-file-changed $exclude_args -cf $partial -C $dir .
+        end
+        set ok $status
+        # 1 = a file changed while it was read (something still writing, like Chunky generating):
+        # the backup is complete, so it counts. 2 or more = a real failure
+        if test $ok -eq 1
+            say "  note: some files changed while they were copied"
+            set ok 0
+        end
     end
-    set -l ok $status
     test $ok -eq 0; and mv -f $partial $out
     or set ok 1
 
