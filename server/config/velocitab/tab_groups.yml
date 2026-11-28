@@ -4,7 +4,8 @@
 # each badge ends in the name colour (a plain colour: the name above heads can only use those).
 # a new world needs adding under servers (and a nice name under %server%)
 groups:
-  - name: network
+  # must be called "default": this Velocitab build looks for that name, whatever fallback_group says
+  - name: default
     headers:
       - '<newline><gradient:#09add3:#7be3ff><bold>DS NETWORK</bold></gradient><newline><dark_gray>━━━━━━━━━━━━━━━━━━━━</dark_gray><newline><gray><white>%players_online%</white>/%max_players_online% online <dark_gray>·</dark_gray> you''re on <#09add3>%server%</#09add3></gray><newline>'
     footers:

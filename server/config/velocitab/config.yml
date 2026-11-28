@@ -8,7 +8,7 @@ disable_header_footer_if_empty: true
 formatter: MINIMESSAGE
 # a server missing from tab_groups.yml still gets the network look
 fallback_enabled: true
-fallback_group: network
+fallback_group: default
 show_all_players_from_all_groups: false
 enable_papi_hook: false
 papi_cache_time: 30000
