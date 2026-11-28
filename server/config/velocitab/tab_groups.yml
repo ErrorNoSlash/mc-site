@@ -2,15 +2,27 @@
 # managed in the mc-site repo (server/config/velocitab): copied over the server's copy on every start.
 # %role% is the LuckPerms rank (owner / admin / mod / default) and gets swapped for its badge below;
 # each badge ends in the name colour (a plain colour: the name above heads can only use those).
-# a new world needs adding under servers (and a nice name under %server%)
+# a new world needs adding under servers (and a nice name under %server%).
+# padding: the spaces on both sides of each header/footer line widen the box (each line is centred),
+# the double <newline> adds an empty line at the top and bottom.
+# the icons (⛏ ⚔ ♛ ⛨ ✧ ❤ ⚡ ☁ ☠ ⌛) are in Minecraft's own font: no resource pack needed.
+# the divider is struck-through spaces (<st>), which draws a solid line
 groups:
   # must be called "default": this Velocitab build looks for that name, whatever fallback_group says
   - name: default
+    # the frames play one after another (header_footer_update_rate), making the title shimmer
     headers:
-      - '<newline><gradient:#09add3:#7be3ff><bold>DS NETWORK</bold></gradient><newline><dark_gray>━━━━━━━━━━━━━━━━━━━━</dark_gray><newline><gray><white>%players_online%</white>/%max_players_online% online <dark_gray>·</dark_gray> you''re on <#09add3>%server%</#09add3></gray><newline>'
+      - '<newline><newline>      <#09add3>⛏</#09add3>  <bold><gradient:#09add3:#9beaff:#09add3:-1.0>✦  DS NETWORK  ✦</gradient></bold>  <#09add3>⚔</#09add3>      <newline>      <dark_gray><st>                    </st> <#09add3>◆</#09add3> <st>                    </st></dark_gray>      <newline>      <gray><#ff5f57>❤</#ff5f57> <white>%players_online%</white>/%max_players_online% online  <dark_gray>·</dark_gray>  you''re on <#09add3>%server%</#09add3></gray>      <newline>'
+      - '<newline><newline>      <#09add3>⛏</#09add3>  <bold><gradient:#09add3:#9beaff:#09add3:-0.75>✦  DS NETWORK  ✦</gradient></bold>  <#09add3>⚔</#09add3>      <newline>      <dark_gray><st>                    </st> <#09add3>◆</#09add3> <st>                    </st></dark_gray>      <newline>      <gray><#ff5f57>❤</#ff5f57> <white>%players_online%</white>/%max_players_online% online  <dark_gray>·</dark_gray>  you''re on <#09add3>%server%</#09add3></gray>      <newline>'
+      - '<newline><newline>      <#09add3>⛏</#09add3>  <bold><gradient:#09add3:#9beaff:#09add3:-0.5>✦  DS NETWORK  ✦</gradient></bold>  <#09add3>⚔</#09add3>      <newline>      <dark_gray><st>                    </st> <#09add3>◆</#09add3> <st>                    </st></dark_gray>      <newline>      <gray><#ff5f57>❤</#ff5f57> <white>%players_online%</white>/%max_players_online% online  <dark_gray>·</dark_gray>  you''re on <#09add3>%server%</#09add3></gray>      <newline>'
+      - '<newline><newline>      <#09add3>⛏</#09add3>  <bold><gradient:#09add3:#9beaff:#09add3:-0.25>✦  DS NETWORK  ✦</gradient></bold>  <#09add3>⚔</#09add3>      <newline>      <dark_gray><st>                    </st> <#09add3>◆</#09add3> <st>                    </st></dark_gray>      <newline>      <gray><#ff5f57>❤</#ff5f57> <white>%players_online%</white>/%max_players_online% online  <dark_gray>·</dark_gray>  you''re on <#09add3>%server%</#09add3></gray>      <newline>'
+      - '<newline><newline>      <#09add3>⛏</#09add3>  <bold><gradient:#09add3:#9beaff:#09add3:0.0>✦  DS NETWORK  ✦</gradient></bold>  <#09add3>⚔</#09add3>      <newline>      <dark_gray><st>                    </st> <#09add3>◆</#09add3> <st>                    </st></dark_gray>      <newline>      <gray><#ff5f57>❤</#ff5f57> <white>%players_online%</white>/%max_players_online% online  <dark_gray>·</dark_gray>  you''re on <#09add3>%server%</#09add3></gray>      <newline>'
+      - '<newline><newline>      <#09add3>⛏</#09add3>  <bold><gradient:#09add3:#9beaff:#09add3:0.25>✦  DS NETWORK  ✦</gradient></bold>  <#09add3>⚔</#09add3>      <newline>      <dark_gray><st>                    </st> <#09add3>◆</#09add3> <st>                    </st></dark_gray>      <newline>      <gray><#ff5f57>❤</#ff5f57> <white>%players_online%</white>/%max_players_online% online  <dark_gray>·</dark_gray>  you''re on <#09add3>%server%</#09add3></gray>      <newline>'
+      - '<newline><newline>      <#09add3>⛏</#09add3>  <bold><gradient:#09add3:#9beaff:#09add3:0.5>✦  DS NETWORK  ✦</gradient></bold>  <#09add3>⚔</#09add3>      <newline>      <dark_gray><st>                    </st> <#09add3>◆</#09add3> <st>                    </st></dark_gray>      <newline>      <gray><#ff5f57>❤</#ff5f57> <white>%players_online%</white>/%max_players_online% online  <dark_gray>·</dark_gray>  you''re on <#09add3>%server%</#09add3></gray>      <newline>'
+      - '<newline><newline>      <#09add3>⛏</#09add3>  <bold><gradient:#09add3:#9beaff:#09add3:0.75>✦  DS NETWORK  ✦</gradient></bold>  <#09add3>⚔</#09add3>      <newline>      <dark_gray><st>                    </st> <#09add3>◆</#09add3> <st>                    </st></dark_gray>      <newline>      <gray><#ff5f57>❤</#ff5f57> <white>%players_online%</white>/%max_players_online% online  <dark_gray>·</dark_gray>  you''re on <#09add3>%server%</#09add3></gray>      <newline>'
     footers:
-      - '<newline><gray>ping <white>%ping%</white> ms <dark_gray>·</dark_gray> <#09add3>join.errornoslash.be</#09add3></gray><newline>'
-    format: '%role%%username% <dark_gray>%server%</dark_gray>'
+      - '<newline>      <gray><#ffd166>⚡</#ffd166> ping <white>%ping%</white> ms  <dark_gray>·</dark_gray>  <#09add3>➜ join.errornoslash.be</#09add3></gray>      <newline><newline>'
+    format: ' %role%%username% <dark_gray>%server%</dark_gray> '
     nametag:
       prefix: '%role%'
       suffix: ''
@@ -26,27 +38,27 @@ groups:
     placeholder_replacements:
       '%role%':
         - placeholder: owner
-          replacement: '<#ff5f57><bold>OWNER</bold></#ff5f57> <red>'
+          replacement: '<#ff5f57>♛ <bold>OWNER</bold></#ff5f57> <red>'
         - placeholder: admin
-          replacement: '<#ffb02e><bold>ADMIN</bold></#ffb02e> <gold>'
+          replacement: '<#ffb02e>⚔ <bold>ADMIN</bold></#ffb02e> <gold>'
         - placeholder: mod
-          replacement: '<#3ddc84><bold>MOD</bold></#3ddc84> <green>'
+          replacement: '<#3ddc84>⛨ <bold>MOD</bold></#3ddc84> <green>'
         - placeholder: default
-          replacement: '<#8a949e>MEMBER</#8a949e> <white>'
+          replacement: '<#8a949e>✧ MEMBER</#8a949e> <white>'
       '%server%':
         - placeholder: limbo
-          replacement: 'Lobby'
+          replacement: '☁ Lobby'
         - placeholder: survival
-          replacement: 'Survival'
+          replacement: '⛏ Survival'
         - placeholder: survival-old
-          replacement: 'Survival (old)'
+          replacement: '⌛ Survival (old)'
         - placeholder: anarchy
-          replacement: 'Anarchy'
+          replacement: '☠ Anarchy'
     # true = players push each other like in vanilla
     collisions: true
     # how often (ms) each part refreshes: the header and footer, the name in the list, the name above heads,
     # and placeholders like %ping%
-    header_footer_update_rate: 1000
+    header_footer_update_rate: 250
     format_update_rate: 1000
     nametag_update_rate: 1000
     placeholder_update_rate: 1000
