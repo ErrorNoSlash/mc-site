@@ -1,5 +1,6 @@
 /* FONTS: Monocraft (a free font in the style of the game's text, SIL OFL, fonts/Monocraft-OFL.txt)
-   for everything small, Pixelify Sans (Google Fonts) for the big words */
+   for everything small, Pixelify Sans (SIL OFL, fonts/PixelifySans-OFL.txt) for the big words.
+   all served from this site instead of Google Fonts: no extra connections before the text can show */
 @font-face {
     font-family: "Monocraft";
     src: url("../fonts/monocraft-regular.woff2") format("woff2");
@@ -7,6 +8,7 @@
     font-display: swap;
 }
 
+/* the bold weight */
 @font-face {
     font-family: "Monocraft";
     src: url("../fonts/monocraft-bold.woff2") format("woff2");
@@ -14,10 +16,19 @@
     font-display: swap;
 }
 
+/* the black weight */
 @font-face {
     font-family: "Monocraft";
     src: url("../fonts/monocraft-black.woff2") format("woff2");
     font-weight: 900;
+    font-display: swap;
+}
+
+/* Pixelify Sans: one variable file with every weight from 400 to 700 */
+@font-face {
+    font-family: "Pixelify Sans";
+    src: url("../fonts/pixelify-sans.woff2") format("woff2");
+    font-weight: 400 700;
     font-display: swap;
 }
 
@@ -212,7 +223,7 @@ textarea {
         place-items: center;
         font: 900 1.75rem var(--font-display);
         letter-spacing: -0.04em;
-        transition: 0.3s;
+        transition: background-color 0.3s, color 0.3s, border-color 0.3s, box-shadow 0.3s;
 
         &:is(:hover, .is-active) {
             background: var(--foreground);
@@ -248,7 +259,7 @@ textarea {
     font: 700 0.875rem/1 var(--font-mono);
     white-space: nowrap;
     cursor: pointer;
-    transition: 0.3s;
+    transition: background-color 0.3s, color 0.3s, border-color 0.3s, box-shadow 0.3s;
 
     &.is-active {
         background: var(--foreground);
@@ -767,7 +778,7 @@ textarea {
         border-radius: 3.125rem;
         background: var(--surface);
         font-weight: 700;
-        transition: 0.3s;
+        transition: background-color 0.3s, color 0.3s, border-color 0.3s, box-shadow 0.3s;
     }
 
     & input:checked + span {
@@ -1541,7 +1552,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     background: none;
     text-align: left;
     cursor: pointer;
-    transition: 0.3s;
+    transition: background-color 0.3s, color 0.3s, border-color 0.3s, box-shadow 0.3s;
 
     & b {
         font: 900 clamp(1.6rem, 3.5vw, 2.75rem) / 1 var(--font-display);
@@ -2074,6 +2085,8 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     display: grid;
     grid-template-columns: repeat(var(--slots, 12), var(--slot));
     width: max-content;
+    /* one slot high from the start, so filling it in (status.js) does not push the page down */
+    min-height: calc(var(--slot) + 2 * 0.1875rem);
     margin: 0;
     padding: 0;
     border: 0.1875rem solid var(--foreground);

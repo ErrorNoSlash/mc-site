@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <!-- security: only load scripts, styles, fonts and pictures from this site and the few places named here,
          always over https -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://stats.errornoslash.be; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://mc-heads.net; connect-src 'self' https://mc-api.errornoslash.be https://stats.errornoslash.be; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://stats.errornoslash.be; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://mc-heads.net; connect-src 'self' https://mc-api.errornoslash.be https://stats.errornoslash.be; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>DS Network · Minecraft</title>
@@ -31,22 +31,28 @@
     <meta name="twitter:description" content="A small whitelisted Minecraft server for Java and Bedrock. See who's online and ask to join.">
     <meta name="twitter:image" content="https://join.errornoslash.be/images/og-image.png">
 
+    <!-- runs first: https, and whether this browser has seen the preloader -->
+    <script src="scripts/firstPaint.js"></script>
+
     <!-- favicon.ico at the root too: browsers that skip svg icons and icon services (umami) look there -->
     <link rel="icon" href="favicon.ico" sizes="48x48">
     <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
 
-    <!-- runs first: https, and whether this browser has seen the preloader -->
-    <script src="scripts/firstPaint.js"></script>
-
-    <!--Google Fonts-->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&display=swap" rel="stylesheet">
-    <link rel="preload" href="fonts/monocraft-regular.woff2" as="font" type="font/woff2" crossorigin>
-
     <link rel="stylesheet" href="styles/style.css">
 
-    <!-- JS scripts -->
+    <!-- fonts: served from this site, the stylesheet says which is which -->
+    <link rel="preload" href="fonts/monocraft-regular.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/pixelify-sans.woff2" as="font" type="font/woff2" crossorigin>
+
+    <!-- without javascript there is nothing to count down, so no preloader -->
+    <noscript>
+        <style>.preloader { display: none; }</style>
+    </noscript>
+
+    <!-- visitor counts (umami, no cookies), only on the real site, not when testing locally -->
+    <script defer src="https://stats.errornoslash.be/script.js" data-website-id="2da1b772-f4c9-4818-a765-d163aad559bd" data-domains="join.errornoslash.be"></script>
+
+    <!-- scripts -->
     <script src="scripts/preloader.js" defer></script>
     <script src="scripts/config.js" defer></script>
     <script src="scripts/common.js" defer></script>
@@ -56,8 +62,6 @@
     <script src="scripts/panorama.js" defer></script>
     <script src="scripts/popups.js" defer></script>
     <script src="scripts/theme.js" defer></script>
-    <!-- visitor counts (umami, no cookies); only counted on the real site, not when testing locally -->
-    <script defer src="https://stats.errornoslash.be/script.js" data-website-id="2da1b772-f4c9-4818-a765-d163aad559bd" data-domains="join.errornoslash.be"></script>
 </head>
 
 <body class="fit">
@@ -72,9 +76,6 @@
             </div>
         </div>
     </div>
-    <noscript>
-        <style>.preloader { display: none; }</style>
-    </noscript>
 
     <!-- the cursor: a crosshair + a block outline (cursor.js, mouse only) -->
     <div class="cursor-dot" data-cursor-dot></div>
@@ -83,7 +84,7 @@
     <main class="sheet">
 
         <div class="row nav">
-            <a class="cell nav-logo" href="https://contact.errornoslash.be" data-contact-link aria-label="Contact">ds/</a>
+            <a class="cell nav-logo" href="https://contact.errornoslash.be" data-contact-link aria-label="ds/ (contact)">ds/</a>
             <div class="cell nav-prompt">dias@mc:~$ /list<span class="caret"></span></div>
             <nav class="cell nav-tabs" aria-label="Sections">
                 <a class="pill" href="#servers">status?</a>
@@ -116,7 +117,7 @@
                     <p>A small Minecraft network.<br>Whitelisted: ask below to get in.</p>
                     <em>/java + bedrock/</em>
                 </div>
-                <div class="cell lead-address">
+                <div class="cell lead-address" data-same>
                     <span class="caption">java address</span>
                     <button class="address" type="button" id="java-address" data-copy="">&nbsp;</button>
                     <span class="caption"><span class="same-only">java + </span>bedrock address · port <span id="bedrock-port">19132</span></span>
@@ -170,7 +171,7 @@
 
                     <label class="field">
                         <span class="caption" id="name-label">java username</span>
-                        <input name="name" id="name-input" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="17" required>
+                        <input type="text" name="name" id="name-input" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="17" required>
                     </label>
                     <p class="hint" id="name-hint">exactly as it shows in the game</p>
 
@@ -181,7 +182,7 @@
                     </label>
 
                     <!-- left empty by people, filled in by bots -->
-                    <label class="trap" aria-hidden="true">website <input name="website" tabindex="-1" autocomplete="off"></label>
+                    <label class="trap" aria-hidden="true">website <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
 
                     <button class="submit" type="submit" id="submit-button">
                         <span id="submit-label">send request</span><span class="link-go">GO &gt;</span>
@@ -201,7 +202,7 @@
     </main>
 
     <!-- ds/ / status? / join? popups, drawn like the game's menu screens (popups.js) -->
-    <div class="veil" id="veil" aria-hidden="true">
+    <div class="veil" id="veil" inert>
         <section class="panel" id="panel-status" role="dialog" aria-modal="true" aria-labelledby="panel-status-title" hidden>
             <div class="panel-head">
                 <h2 id="panel-status-title">Play Multiplayer</h2>

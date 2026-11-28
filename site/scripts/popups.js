@@ -190,7 +190,7 @@ function showPanel(panelName) {
     // nothing behind a popup moves while it is open, so no work is spent on a page nobody can see
     document.body.classList.toggle("popup-open", isPanelName);
     panorama.classList.toggle("is-paused", isPanelName || !panoramaOnScreen);
-    veil.setAttribute("aria-hidden", String(!isPanelName));
+    veil.inert = !isPanelName;
     sheet.toggleAttribute("inert", isPanelName);
     panelTabs.forEach(function (tab) {
         tab.classList.toggle("is-active", isPanelName && panelFor(tab) === panelName);

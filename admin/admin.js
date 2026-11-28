@@ -104,7 +104,7 @@ function openPopup(panel) {
         other.hidden = other !== panel;
     });
     veil.classList.add("is-open");
-    veil.setAttribute("aria-hidden", "false");
+    veil.inert = false;
     document.body.classList.add("popup-open");
     sheet.inert = true;
 }
@@ -116,7 +116,7 @@ function closePopup() {
         answerConfirm = null;
     }
     veil.classList.remove("is-open");
-    veil.setAttribute("aria-hidden", "true");
+    veil.inert = true;
     document.body.classList.remove("popup-open");
     sheet.inert = false;
     if (focusBeforePopup) focusBeforePopup.focus();

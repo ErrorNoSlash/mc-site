@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <!-- security: only load scripts, styles, fonts and pictures from this site and the few places named here,
          always over https -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://mc-heads.net; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://mc-heads.net; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>DS Network · admin</title>
     <meta name="robots" content="noindex, nofollow">
@@ -13,20 +13,18 @@
     <meta name="color-scheme" content="dark">
     <meta name="theme-color" content="#040507">
 
-    <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-
     <!-- runs first: sends a plain http visit to https (firstPaint.js) -->
     <script src="scripts/firstPaint.js"></script>
 
-    <!--Google Fonts-->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&display=swap" rel="stylesheet">
-    <link rel="preload" href="fonts/monocraft-regular.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
 
     <link rel="stylesheet" href="styles/style.css">
 
-    <!-- JS scripts -->
+    <!-- fonts: served from this site, the stylesheet says which is which -->
+    <link rel="preload" href="fonts/monocraft-regular.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/pixelify-sans.woff2" as="font" type="font/woff2" crossorigin>
+
+    <!-- scripts -->
     <script src="scripts/config.js" defer></script>
     <script src="scripts/common.js" defer></script>
     <script src="scripts/cursor.js" defer></script>
@@ -221,7 +219,7 @@
 
     <!-- the popups, drawn like the game's menu screens, the same as the popups on the main page (admin.js):
          a player, and the confirm question -->
-    <div class="veil" id="veil" aria-hidden="true">
+    <div class="veil" id="veil" inert>
         <!-- a player: their whole skin and what is known about them (admin.js) -->
         <section class="panel is-player" id="panel-player" role="dialog" aria-modal="true" aria-labelledby="panel-player-title" hidden>
             <div class="panel-head">

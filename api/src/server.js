@@ -589,10 +589,10 @@ const fileTypes = {
     ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg",
     ".ico": "image/x-icon", ".woff2": "font/woff2", ".json": "application/json",
 };
-// the page's own rules, as a header (a meta tag can't forbid framing): its own files, the game
-// font from Google, player heads from mc-heads.net, and calls only to this API
-const adminPagePolicy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-    + "font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://mc-heads.net; connect-src 'self'; "
+// the page's own rules, as a header (a meta tag can't forbid framing): its own files (fonts
+// included), player heads from mc-heads.net, and calls only to this API
+const adminPagePolicy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+    + "font-src 'self'; img-src 'self' data: https://mc-heads.net; connect-src 'self'; "
     + "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
 function sendPlain(res, status, text) {

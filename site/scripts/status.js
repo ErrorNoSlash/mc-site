@@ -24,8 +24,9 @@ function fillAddresses() {
     document.querySelector("#bedrock-port").textContent = site.bedrockPort;
     bedrock.setAttribute("data-copy", site.bedrockAddress);
     bedrock.setAttribute("aria-label", "Copy Bedrock address " + site.bedrockAddress + ", port " + site.bedrockPort);
-    // one address for both: phones show it once
-    if (site.javaAddress === site.bedrockAddress) java.closest(".lead-address").dataset.same = "";
+    // one address for both: phones show it once. the html starts that way (it is, now), so the page does not jump
+    // when this runs; if the two addresses ever differ in config.js, both show again
+    java.closest(".lead-address").toggleAttribute("data-same", site.javaAddress === site.bedrockAddress);
 }
 
 fillAddresses();
