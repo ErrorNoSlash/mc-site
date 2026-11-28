@@ -57,10 +57,13 @@
     <script src="scripts/config.js" defer></script>
     <script src="scripts/common.js" defer></script>
     <script src="scripts/cursor.js" defer></script>
+    <script src="scripts/copy.js" defer></script>
     <script src="scripts/status.js" defer></script>
     <script src="scripts/request.js" defer></script>
     <script src="scripts/panorama.js" defer></script>
-    <script src="scripts/popups.js" defer></script>
+    <script src="scripts/popup.js" defer></script>
+    <script src="scripts/panels.js" defer></script>
+    <script src="scripts/card.js" defer></script>
     <script src="scripts/theme.js" defer></script>
 </head>
 
@@ -84,11 +87,11 @@
     <main class="sheet">
 
         <div class="row nav">
-            <a class="cell nav-logo" href="https://contact.errornoslash.be" data-contact-link aria-label="ds/ (contact)">ds/</a>
+            <a class="cell nav-logo" href="https://contact.errornoslash.be" data-contact-link data-popup="contact" aria-label="ds/ (contact)">ds/</a>
             <div class="cell nav-prompt">dias@mc:~$ /list<span class="caret"></span></div>
             <nav class="cell nav-tabs" aria-label="Sections">
-                <a class="pill" href="#servers">status?</a>
-                <a class="pill" href="#join">join?</a>
+                <a class="pill" href="#servers" data-popup="status">status?</a>
+                <a class="pill" href="#join" data-popup="join">join?</a>
                 <span class="theme-divider" aria-hidden="true"></span>
                 <button class="pill theme-toggle" type="button" data-title-light="Light mode" data-title-dark="Dark mode" data-warn-head="Switch to light mode?" data-warn-body="This site is made for dark mode. Light mode is here for people who prefer it or need it for accessibility; for most people it is harder on the eyes." data-warn-yes="Switch to light" data-warn-no="Stay dark">
                     <svg class="theme-icon theme-icon-sun" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false"><path d="M184,128a56,56,0,1,1-56-56A56,56,0,0,1,184,128Z" opacity="0.2"/> <path d="M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm72,88a64,64,0,1,1-64-64A64.07,64.07,0,0,1,192,128Zm-16,0a48,48,0,1,0-48,48A48.05,48.05,0,0,0,176,128ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z"/></svg>
@@ -123,7 +126,7 @@
                     <span class="caption"><span class="same-only">java + </span>bedrock address · port <span id="bedrock-port">19132</span></span>
                     <button class="address" type="button" id="bedrock-address" data-copy="">&nbsp;</button>
                 </div>
-                <a class="cell lead-cta" href="#join">
+                <a class="cell lead-cta" href="#join" data-popup="join">
                     <span class="arrow">&darr;</span>
                     <span class="caption">REQUEST / ACCESS</span>
                 </a>
@@ -171,7 +174,7 @@
 
                     <label class="field">
                         <span class="caption" id="name-label">java username</span>
-                        <input type="text" name="name" id="name-input" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="17" required>
+                        <input type="text" name="name" id="name-input" data-autofocus autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="17" required>
                     </label>
                     <p class="hint" id="name-hint">exactly as it shows in the game</p>
 
@@ -201,7 +204,7 @@
 
     </main>
 
-    <!-- ds/ / status? / join? popups, drawn like the game's menu screens (popups.js) -->
+    <!-- ds/ / status? / join? popups, drawn like the game's menu screens (panels.js) -->
     <div class="veil" id="veil" inert>
         <section class="panel" id="panel-status" role="dialog" aria-modal="true" aria-labelledby="panel-status-title" hidden>
             <div class="panel-head">
@@ -252,7 +255,7 @@
             </nav>
         </section>
 
-        <!-- archived worlds, like the game's world list (popups.js; the list comes with the status) -->
+        <!-- archived worlds, like the game's world list (panels.js; the list comes with the status) -->
         <section class="panel" id="panel-archive" role="dialog" aria-modal="true" aria-labelledby="panel-archive-title" hidden>
             <div class="panel-head">
                 <h2 id="panel-archive-title">Archived Worlds</h2>
@@ -268,7 +271,7 @@
             </div>
         </section>
 
-        <!-- a server: a line about it and how it is doing (popups.js) -->
+        <!-- a server: a line about it and how it is doing (panels.js) -->
         <section class="panel is-player" id="panel-server" role="dialog" aria-modal="true" aria-labelledby="panel-server-title" hidden>
             <div class="panel-head">
                 <h2 id="panel-server-title">Server</h2>
@@ -278,7 +281,7 @@
             <div class="panel-buttons" id="panel-server-buttons"></div>
         </section>
 
-        <!-- a player: their whole skin and what is known about them (popups.js; only what the server list shows anyone) -->
+        <!-- a player: their whole skin and what is known about them (panels.js; only what the server list shows anyone) -->
         <section class="panel is-player" id="panel-player" role="dialog" aria-modal="true" aria-labelledby="panel-player-title" hidden>
             <div class="panel-head">
                 <h2 id="panel-player-title">Player</h2>
@@ -288,7 +291,7 @@
             <div class="panel-buttons" id="panel-player-buttons"></div>
         </section>
 
-        <section class="panel" id="panel-join" role="dialog" aria-modal="true" aria-labelledby="panel-join-title" hidden>
+        <section class="panel" id="panel-join" data-hash role="dialog" aria-modal="true" aria-labelledby="panel-join-title" hidden>
             <div class="panel-head">
                 <h2 id="panel-join-title">Ask To Join</h2>
                 <button class="mc-close" type="button" data-close aria-label="Close">&#10005;</button>

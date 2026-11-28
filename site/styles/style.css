@@ -2894,7 +2894,7 @@ body.cursor-on-link {
 /* ------------------------------ */
 /* one screen, no page scrolling (the main page only: body.fit).
    desktop: everything fits the window and the big title gives up height first.
-   phones: only the status; status? and join? open popups everywhere (popups.js) */
+   phones: only the status; status? and join? open popups everywhere (panels.js) */
 .same-only {
     display: none;
 }
@@ -2923,7 +2923,7 @@ body.fit {
         display: grid;
         grid-template-rows: minmax(var(--title-min), var(--title-max)) auto;
         flex: 0 1000 auto;
-        /* never smaller than the smallest title plus the intro row (popups.js measures it) */
+        /* never smaller than the smallest title plus the intro row (panels.js measures it) */
         min-height: calc(var(--title-min) + var(--lead-height, 8rem));
     }
 
@@ -3155,10 +3155,11 @@ body.fit {
     transform: none;
 }
 
-/* the warning before light mode: a small card under the toggle, asking first */
-.theme-warn {
+/* the cards from card.js (here only the light mode question, under the toggle): drawn blocky, like the game */
+.prompt-card {
     position: fixed;
-    z-index: 9000;
+    /* over the page and its popups (50), under the preloader, the curtain and the custom cursor (90 to 99) */
+    z-index: 80;
     width: min(21rem, calc(100vw - 1.5rem));
     padding: 0.875rem 0.875rem 0.9375rem;
     border: var(--line-width, 0.0625rem) solid var(--foreground);
@@ -3174,14 +3175,14 @@ body.fit {
 }
 
 /* shown */
-.theme-warn.is-shown {
+.prompt-card.is-shown {
     opacity: 1;
     transform: none;
     pointer-events: auto;
 }
 
 /* its question, a little stronger */
-.theme-warn strong {
+.prompt-card strong {
     display: block;
     margin-bottom: 0.375rem;
     font-size: 0.875rem;
@@ -3189,7 +3190,7 @@ body.fit {
 }
 
 /* the two answers, side by side under the text, the safe one on the right */
-.theme-warn-actions {
+.prompt-card-answers {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
@@ -3197,8 +3198,8 @@ body.fit {
     margin-top: 0.75rem;
 }
 
-/* staying dark is the suggested answer, so it is the filled one */
-.theme-warn-actions .theme-warn-no {
+/* the suggested answer (staying dark) is the filled one */
+.prompt-card-answers .is-filled {
     background: var(--foreground);
     color: var(--background);
 }
@@ -3206,7 +3207,7 @@ body.fit {
 /* no turning icons or sliding card for people who asked for less motion */
 @media (prefers-reduced-motion: reduce) {
     .theme-icon,
-    .theme-warn {
+    .prompt-card {
         transition: none;
     }
 }

@@ -1,13 +1,9 @@
-/*ds/, status? and join? open a popup drawn like the game's menu screens: contact links, the server list or the request form.
-  a server in either server list opens that server, a head in the hotbar (or in a server popup) that player,
-  and the archived worlds row their list*/
-const veil = document.querySelector("#veil");
-const sheet = document.querySelector(".sheet");
-const panels = [...veil.querySelectorAll(".panel")];
-const panelTabs = [...document.querySelectorAll(".nav-tabs a[href='#servers'], .nav-tabs a[href='#join'], .lead-cta, .nav-logo")];
+/*what goes in the popups, drawn like the game's menu screens: contact links, the server list, a server,
+  a player, the archived worlds and the request form. ds/, status? and join? open theirs (data-popup in
+  the html); a server in either server list opens that server, a head in the hotbar (or in a server popup)
+  that player, and the archived worlds row their list. opening and closing is popup.js*/
 const requestForm = document.querySelector("#request-form");
 const requestFormHome = requestForm.parentElement;
-let lastClickedTab = null;
 
 /* the server list in the status popup, like the multiplayer screen */
 function serverIcon(isNetwork) {
@@ -52,12 +48,7 @@ function fillStatusPanel(status) {
         ...status.servers.map(function (server, index) { return serverEntry(server, false, index); })
     );
 
-    const names = [];
-    for (const server of status.servers) {
-        for (const name of (server.players && server.players.names) || []) {
-            if (!names.includes(name)) names.push(name);
-        }
-    }
+    const names = onlineNames(status);
     const count = status.network.online && status.network.players ? status.network.players.online : 0;
     document.querySelector("#panel-players").textContent = count === 0 ? "Nobody is online right now."
         : count + " online" + (names.length ? ": " + names.join(", ") + (count > names.length ? " and " + (count - names.length) + " more" : "") : "");
@@ -78,7 +69,7 @@ function fillPlayerPanel(name) {
         ["status", "online now"],
         ["playing on", servers.length ? servers.map(function (server) { return server.name; }).join(", ") : lastStatus.network.name]
     ]));
-    const buttons = [h("button", { class: "mc-button", type: "button", "data-panel": "status" }, "Server List")];
+    const buttons = [h("button", { class: "mc-button", type: "button", "data-popup": "status" }, "Server List")];
     if (!isBedrock) buttons.unshift(h("a", { class: "mc-button", href: "https://namemc.com/profile/" + encodeURIComponent(name), target: "_blank", rel: "noopener" }, "NameMC ↗"));
     document.querySelector("#panel-player-buttons").replaceChildren(...buttons);
 }
@@ -131,13 +122,10 @@ function fillServerPanel(key) {
     const names = (server.players && server.players.names) || [];
 
     const heads = names.map(function (name) {
-        return h("button", {
-            class: "head-button", type: "button", title: name, "aria-label": "About " + name,
-            onclick: function () {
-                fillPlayerPanel(name);
-                showPanel("player");
-            }
-        }, playerHead(name));
+        return headButton(name, null, function () {
+            fillPlayerPanel(name);
+            showPopup("player");
+        });
     });
 
     const picture = serverIcon(isNetwork);
@@ -159,69 +147,26 @@ function fillServerPanel(key) {
     document.querySelector("#panel-server-buttons").replaceChildren(
         isNetwork
             ? h("button", { class: "mc-button", type: "button", "data-copy": site.javaAddress }, "Copy Address")
-            : h("button", { class: "mc-button", type: "button", "data-panel": "status" }, "Server List"),
-        h("button", { class: "mc-button", type: "button", "data-panel": "join" }, "Join Server")
+            : h("button", { class: "mc-button", type: "button", "data-popup": "status" }, "Server List"),
+        h("button", { class: "mc-button", type: "button", "data-popup": "join" }, "Join Server")
     );
 }
 
-// which popup a link opens
-function panelFor(tab) {
-    if (tab.classList.contains("nav-logo")) return "contact";
-    return tab.hash === "#join" ? "join" : "status";
-}
-
-/* open and close, like the contact site's who? / links? */
-function showPanel(panelName) {
-    const isPanelName = ["status", "join", "contact", "player", "server", "archive"].includes(panelName);
-    if (panelName !== "server") openServerKey = null;
-
-    if (isPanelName) {
-        panels.forEach(function (panel) {
-            panel.hidden = panel.id !== `panel-${panelName}`;
-        });
-    }
-
-    // the request form lives in the page; it visits the join popup while that is open
-    if (panelName === "join") document.querySelector("#panel-form").append(requestForm);
+/* what changes with the open popup: the request form lives in the page and visits the join popup while
+   that is open, the server list is filled fresh, and the panorama rests behind any popup */
+document.addEventListener("popupchange", function (e) {
+    const name = e.detail.name;
+    if (name !== "server") openServerKey = null;
+    if (name === "join") document.querySelector("#panel-form").append(requestForm);
     else if (requestForm.parentElement !== requestFormHome) requestFormHome.append(requestForm);
-    if (panelName === "status") fillStatusPanel(lastStatus);
-
-    veil.classList.toggle("is-open", isPanelName);
-    // nothing behind a popup moves while it is open, so no work is spent on a page nobody can see
-    document.body.classList.toggle("popup-open", isPanelName);
-    panorama.classList.toggle("is-paused", isPanelName || !panoramaOnScreen);
-    veil.inert = !isPanelName;
-    sheet.toggleAttribute("inert", isPanelName);
-    panelTabs.forEach(function (tab) {
-        tab.classList.toggle("is-active", isPanelName && panelFor(tab) === panelName);
-    });
-
-    if (panelName === "join") document.querySelector("#name-input").focus();
-    else if (isPanelName) veil.querySelector(`#panel-${panelName} [data-close]`).focus();
-    else if (lastClickedTab) {
-        lastClickedTab.focus();
-        lastClickedTab = null;
-    }
-}
-
-function closePanel() {
-    showPanel("");
-}
-
-panelTabs.forEach(function (tab) {
-    tab.addEventListener("click", function (e) {
-        e.preventDefault();
-        lastClickedTab = tab;
-        showPanel(panelFor(tab));
-    });
+    if (name === "status") fillStatusPanel(lastStatus);
+    panorama.classList.toggle("is-paused", name !== "" || !panoramaOnScreen);
 });
 
+/* the server and player popups have buttons that open one of the others */
 veil.addEventListener("click", function (e) {
-    if (e.target === veil || e.target.closest("[data-close]")) closePanel();
     const server = e.target.closest("[data-server]");
     if (server) openServer(server.dataset.server);
-    const switchTo = e.target.closest("[data-panel]");
-    if (switchTo) showPanel(switchTo.dataset.panel);
 });
 
 document.querySelector("#panel-refresh").addEventListener("click", refresh);
@@ -241,23 +186,18 @@ document.addEventListener("status", function (e) {
     if (openServerKey && !document.querySelector("#panel-server").hidden) fillServerPanel(openServerKey);
 });
 
-window.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && veil.classList.contains("is-open")) closePanel();
-});
-
 /* a server: fill its popup and show it */
-function openServer(key) {
+function openServer(key, opener) {
     openServerKey = key;
     fillServerPanel(key);
-    showPanel("server");
+    showPopup("server", opener);
 }
 
 /* a server row on the page opens its server, the archived worlds row their list; by click, tap,
    Enter or Space */
 function openRow(row) {
-    lastClickedTab = row;
-    if (row.hasAttribute("data-archive")) showPanel("archive");
-    else openServer(row.dataset.server);
+    if (row.hasAttribute("data-archive")) showPopup("archive", row);
+    else openServer(row.dataset.server, row);
 }
 
 serverList.addEventListener("click", function (e) {
@@ -274,10 +214,9 @@ serverList.addEventListener("keydown", function (e) {
 
 /* a named head in the hotbar opens its player, by click, tap, Enter or Space */
 function openPlayer(slot) {
-    lastClickedTab = slot;
     hotbarTip.hidden = true;
     fillPlayerPanel(slot.dataset.name);
-    showPanel("player");
+    showPopup("player", slot);
 }
 
 hotbar.addEventListener("click", function (e) {
@@ -291,8 +230,6 @@ hotbar.addEventListener("keydown", function (e) {
     e.preventDefault();
     openPlayer(slot);
 });
-
-if (location.hash === "#join") showPanel("join");
 
 // the title may shrink, the intro row under it may not: tell the CSS how tall that row is
 const heroBlock = document.querySelector(".hero");

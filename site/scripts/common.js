@@ -83,18 +83,6 @@ function setTitleWord(word, label) {
     if (heading) heading.setAttribute("aria-label", label || word);
 }
 
-/*copy buttons: <button data-copy="text">*/
-document.addEventListener("click", function (e) {
-    const button = e.target.closest("[data-copy]");
-    if (!button) return;
-    const text = button.getAttribute("data-copy");
-    const done = function () {
-        button.classList.add("is-copied");
-        setTimeout(function () { button.classList.remove("is-copied"); }, 2000);
-    };
-    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { });
-});
-
 /*footer year + contact links*/
 document.querySelectorAll("[data-year]").forEach(function (element) {
     element.textContent = new Date().getFullYear();
@@ -177,6 +165,12 @@ function playerHead(name, uuid) {
     });
     image.addEventListener("error", function () { image.replaceWith(plainHead()); }, { once: true });
     return image;
+}
+
+/*a head that opens that player's popup (open does the opening), on both pages*/
+function headButton(name, uuid, open) {
+    return h("button", { class: "head-button", type: "button", title: "About " + name, "aria-label": "About " + name, onclick: open },
+        playerHead(name, uuid));
 }
 
 /*a player's whole skin, for the player popup; Bedrock players and unknown names get a big plain head*/

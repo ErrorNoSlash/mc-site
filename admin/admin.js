@@ -12,7 +12,6 @@ const loginScreen = document.querySelector("#login-screen");
 const pageTabs = document.querySelectorAll(".admin-tabs [data-show]");
 const loginForm = document.querySelector("#login-form");
 const loginOutput = document.querySelector("#login-output");
-const sheet = document.querySelector(".sheet");
 const adminView = document.querySelector("#admin-view");
 const logoutButton = document.querySelector("#logout");
 const securityLine = document.querySelector("#security-line");
@@ -26,9 +25,7 @@ const messageForm = document.querySelector("#message-form");
 const messageBox = messageForm.elements.message;
 const messagePreview = document.querySelector("#message-preview");
 
-const veil = document.querySelector("#veil");
 const playerPanel = document.querySelector("#panel-player");
-const confirmPanel = document.querySelector("#panel-confirm");
 const confirmTitle = document.querySelector("#confirm-title");
 const confirmText = document.querySelector("#confirm-text");
 const confirmYes = document.querySelector("#confirm-yes");
@@ -41,7 +38,6 @@ let renderedKey = "";
 let messageDirty = false;
 let noticeTimer = null;
 let answerConfirm = null;
-let focusBeforePopup = null;
 
 /* login */
 
@@ -96,32 +92,14 @@ function flash(message, isError) {
     noticeTimer = setTimeout(function () { notice.hidden = true; }, isError ? 7000 : 3000);
 }
 
-/* popups: drawn like the game's menu screens; one at a time, the page behind can't be reached meanwhile */
-
-function openPopup(panel) {
-    if (!veil.classList.contains("is-open")) focusBeforePopup = document.activeElement;
-    [playerPanel, confirmPanel].forEach(function (other) {
-        other.hidden = other !== panel;
-    });
-    veil.classList.add("is-open");
-    veil.inert = false;
-    document.body.classList.add("popup-open");
-    sheet.inert = true;
-}
-
-function closePopup() {
-    // a confirm question that is closed some other way counts as "no"
-    if (answerConfirm) {
-        answerConfirm(false);
-        answerConfirm = null;
-    }
-    veil.classList.remove("is-open");
-    veil.inert = true;
-    document.body.classList.remove("popup-open");
-    sheet.inert = false;
-    if (focusBeforePopup) focusBeforePopup.focus();
-    focusBeforePopup = null;
-}
+/* popups (popup.js, the same as on the site): the player and the confirm question, drawn like the game's
+   menu screens. a confirm question that is closed some other way (✕, Esc, a click outside) counts as "no" */
+document.addEventListener("popupchange", function (e) {
+    if (e.detail.name === "confirm" || !answerConfirm) return;
+    const resolve = answerConfirm;
+    answerConfirm = null;
+    resolve(false);
+});
 
 /*asks first, in the confirm popup instead of the browser's confirm box: true for the yes button,
   false for cancel, the ✕, Esc or a click outside*/
@@ -129,8 +107,7 @@ function askConfirm(title, text, yesLabel) {
     confirmTitle.textContent = title;
     confirmText.textContent = text;
     confirmYes.textContent = yesLabel;
-    openPopup(confirmPanel);
-    confirmYes.focus();
+    showPopup("confirm");
 
     return new Promise(function (resolve) {
         answerConfirm = resolve;
@@ -141,7 +118,7 @@ function closeConfirm(answer) {
     if (!answerConfirm) return;
     const resolve = answerConfirm;
     answerConfirm = null;
-    closePopup();
+    showPopup("");
     resolve(answer);
 }
 
@@ -166,18 +143,17 @@ async function act(promise, success) {
 
 /* rows */
 
-/*a head that opens its player*/
-function headButton(entry) {
-    return h("button", {
-        class: "head-button", type: "button", title: "About " + entry.name, "aria-label": "About " + entry.name,
-        onclick: function () { showPlayer(entry.edition, entry.name, entry.uuid); }
-    }, playerHead(entry.name, entry.edition === "java" ? entry.uuid : null));
+/*a head that opens its player (headButton is in common.js)*/
+function entryHead(entry) {
+    return headButton(entry.name, entry.edition === "java" ? entry.uuid : null, function () {
+        showPlayer(entry.edition, entry.name, entry.uuid);
+    });
 }
 
 /*head + text, like a player in the tab list*/
 function who(entry, ...children) {
     return h("div", { class: "who" },
-        headButton(entry),
+        entryHead(entry),
         h("div", null, ...children)
     );
 }
@@ -193,7 +169,7 @@ function pendingRow(request) {
     else if (request.uuid) details.push("real Mojang account");
 
     return h("article", { class: "request-card" },
-        headButton(request),
+        entryHead(request),
         h("div", { class: "request-text" },
             h("div", null, h("b", null, request.name), editionTag(request.edition)),
             h("small", null, details.join(" · ")),
@@ -412,7 +388,7 @@ function showPlayer(edition, name, uuid) {
         action = h("button", {
             class: "mc-button", type: "button",
             onclick: function () {
-                closePopup();
+                showPopup("");
                 unblock(blocked);
             }
         }, "Unblock");
@@ -429,7 +405,7 @@ function showPlayer(edition, name, uuid) {
         action = h("button", {
             class: "mc-button", type: "button",
             onclick: function () {
-                closePopup();
+                showPopup("");
                 act(adminApi("/api/admin/requests/" + request.id + "/approve", { method: "POST" }), name + " is whitelisted");
             }
         }, "Approve");
@@ -437,7 +413,7 @@ function showPlayer(edition, name, uuid) {
         action = h("button", {
             class: "mc-button", type: "button",
             onclick: function () {
-                closePopup();
+                showPopup("");
                 act(addSeen(seen), name + " whitelisted");
             }
         }, "Add To Whitelist");
@@ -449,7 +425,7 @@ function showPlayer(edition, name, uuid) {
         buttons.push(h("button", {
             class: "mc-button", type: "button",
             onclick: function () {
-                closePopup();
+                showPopup("");
                 block(name, listed ? { key: listed.key } : request ? { requestId: request.id }
                     : seen ? { fromSeen: true, edition: edition, name: seen.name, uuid: seen.uuid } : { edition: edition, name: name });
             }
@@ -457,8 +433,7 @@ function showPlayer(edition, name, uuid) {
     }
     playerPanel.querySelector("#panel-player-buttons").replaceChildren(...buttons);
 
-    openPopup(playerPanel);
-    playerPanel.querySelector("[data-close]").focus();
+    showPopup("player");
 }
 
 function historyRows(activity) {
@@ -758,15 +733,10 @@ pageTabs.forEach(function (tab) {
     });
 });
 
-/* the popups' buttons, or a click on the dark veil around them */
+/* the confirm question's answers (closing is popup.js) */
 veil.addEventListener("click", function (e) {
     const answer = e.target.closest("[data-answer]");
     if (answer) closeConfirm(answer.dataset.answer === "yes");
-    else if (e.target === veil || e.target.closest("[data-close]")) closePopup();
-});
-
-window.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && veil.classList.contains("is-open")) closePopup();
 });
 
 /* start */

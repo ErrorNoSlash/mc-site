@@ -61,7 +61,7 @@ function serverRow(server, index, isNetwork) {
     // turned off on purpose (OFF) reads differently from down (DOWN, struck through)
     const state = server.online ? "" : server.off ? " is-off" : " is-offline";
 
-    // the row opens its server popup (popups.js)
+    // the row opens its server popup (panels.js)
     return h("div", {
         class: "server-row" + state + (isNetwork ? " is-network" : ""),
         role: "button", tabindex: "0", "aria-label": "About " + server.name,
@@ -94,14 +94,20 @@ function emptySlots(count) {
     return Array.from({ length: count }, function () { return h("li", { class: "slot is-empty" }); });
 }
 
-function renderHotbar(status) {
-    const count = status.network.online && status.network.players ? status.network.players.online : 0;
+// the names of everyone online, on the network or any server, each once
+function onlineNames(status) {
     const names = [];
     for (const server of [status.network, ...status.servers]) {
         for (const name of (server.players && server.players.names) || []) {
             if (!names.includes(name)) names.push(name);
         }
     }
+    return names;
+}
+
+function renderHotbar(status) {
+    const count = status.network.online && status.network.players ? status.network.players.online : 0;
+    const names = onlineNames(status);
 
     const players = Math.max(count, names.length);
     const slots = [];
@@ -181,7 +187,7 @@ function render(status) {
 }
 
 /*the last row: the archived worlds (mc-backup --archive on the server), when there are any;
-  it opens their popup (popups.js)*/
+  it opens their popup (panels.js)*/
 function archiveRows(worlds) {
     if (!worlds || worlds.length === 0) return [];
     const names = worlds.map(function (world) { return world.name; }).join(", ");
