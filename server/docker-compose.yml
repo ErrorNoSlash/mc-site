@@ -10,6 +10,11 @@ x-fabric-proxy-env: &fabric-proxy-env
   VELOCITY_FORWARDING_SECRET: "${VELOCITY_SECRET:?velocity secret required}"
   FABRIC_PROXY_SECRET: "${VELOCITY_SECRET:?velocity secret required}"
   FABRIC_LOADER_VERSION: "0.20.1"
+  # LuckPerms needs the player's real UUID before the login finishes; without this it kicks everyone with
+  # "permissions data ... not loaded during the pre-login stage"
+  FABRIC_PROXY_HACK_EARLY_SEND: "true"
+  # no "invalid signature" kicks when switching worlds through the proxy
+  FABRIC_PROXY_HACK_MESSAGE_CHAIN: "true"
   MODRINTH_PROJECTS: |
     fabricproxy-lite:nR8AIdvx
     luckperms:CzCJJMuo

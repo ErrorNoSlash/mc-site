@@ -43,6 +43,10 @@ groups:
           replacement: 'Anarchy'
     # true = players push each other like in vanilla
     collisions: true
+    # how often (ms) each part refreshes: the header and footer, the name in the list, the name above heads,
+    # and placeholders like %ping%
     header_footer_update_rate: 1000
+    format_update_rate: 1000
+    nametag_update_rate: 1000
     placeholder_update_rate: 1000
     only_list_players_in_same_server: false
