@@ -86,8 +86,9 @@ const hotbar = document.querySelector("#hotbar");
 const hotbarScroll = document.querySelector("#hotbar-scroll");
 const phone = window.matchMedia("(max-width: 760px)");
 
+// nine, like the game's hotbar
 function minimumSlots() {
-    return phone.matches ? 9 : 12;
+    return 9;
 }
 
 function emptySlots(count) {
@@ -161,11 +162,11 @@ function render(status) {
     const network = status.network;
     const word = network.online ? "ONLINE" : "OFFLINE";
     titleRow.dataset.state = network.online ? "online" : "offline";
-    setTitleWord(word, "The server is " + word.toLowerCase());
+    setTitleWord("MINECRAFT", "DS Network, a Minecraft server: " + word.toLowerCase());
 
     titleMeta.textContent = network.online
-        ? "[ " + playersText(network) + " playing ]"
-        : "[ down ]";
+        ? "online · " + playersText(network)
+        : "down";
 
     renderHotbar(status);
     serverList.replaceChildren(
@@ -207,8 +208,8 @@ hotbar.replaceChildren(...emptySlots(minimumSlots()));
 
 function renderUnreachable(error) {
     titleRow.dataset.state = "unknown";
-    setTitleWord("UNKNOWN", "Server status unknown");
-    titleMeta.textContent = "[ no answer ]";
+    setTitleWord("MINECRAFT", "DS Network, a Minecraft server: status unknown");
+    titleMeta.textContent = "no answer";
     if (!lastStatus) {
         serverList.replaceChildren(h("div", { class: "server-row is-offline" },
             h("span", { class: "server-number" }, "!!"),

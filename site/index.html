@@ -64,6 +64,7 @@
     <script src="scripts/popup.js" defer></script>
     <script src="scripts/panels.js" defer></script>
     <script src="scripts/card.js" defer></script>
+    <script src="scripts/steps.js" defer></script>
     <script src="scripts/theme.js" defer></script>
 </head>
 
@@ -104,55 +105,76 @@
         <div class="hero">
             <div class="panorama" aria-hidden="true"></div>
 
-            <div class="row title" data-state="loading">
+            <div class="row title wide" data-state="loading">
                 <div class="title-label">
-                    <span><span class="title-star">*</span> DS NETWORK</span>
-                    <span class="title-meta" id="title-meta">[ pinging ]</span>
+                    <span class="title-name"><span class="title-star">*</span> DS NETWORK<span class="title-sub"> · whitelisted server</span></span>
+                    <span class="title-meta" id="title-meta" aria-live="polite">pinging</span>
                 </div>
-                <div class="echo echo-far" aria-hidden="true">PINGING</div>
-                <div class="echo echo-near" aria-hidden="true">PINGING</div>
-                <h1 aria-live="polite">PINGING</h1>
+                <div class="echo echo-far" aria-hidden="true">MINECRAFT</div>
+                <div class="echo echo-near" aria-hidden="true">MINECRAFT</div>
+                <h1>MINECRAFT</h1>
                 <p class="splash" id="splash" aria-hidden="true">now with bedrock!</p>
             </div>
 
             <div class="row lead">
                 <div class="cell lead-text">
-                    <p>A small Minecraft network.<br>Whitelisted: ask below to get in.</p>
-                    <em>/java + bedrock/</em>
+                    <p>A small Minecraft server<br>for friends.</p>
+                    <em>/java + bedrock · ask to get in/</em>
                 </div>
                 <div class="cell lead-address" data-same>
-                    <span class="caption">java address</span>
+                    <span class="caption">server address</span>
                     <button class="address" type="button" id="java-address" data-copy="">&nbsp;</button>
                     <span class="caption"><span class="same-only">java + </span>bedrock address · port <span id="bedrock-port">19132</span></span>
                     <button class="address" type="button" id="bedrock-address" data-copy="">&nbsp;</button>
                 </div>
                 <a class="cell lead-cta" href="#join" data-popup="join">
                     <span class="arrow">&darr;</span>
-                    <span class="caption">REQUEST / ACCESS</span>
+                    <span class="cta-words">ASK TO JOIN</span>
                 </a>
             </div>
         </div>
 
         <div class="row marquee" aria-hidden="true"><span id="marquee">WHITELISTED * JAVA + BEDROCK * ASK TO JOIN * </span></div>
 
-        <!-- who's online, as a hotbar of player heads -->
-        <div class="row hotbar-row">
-            <div class="cell hotbar-label">
-                <span class="caption">online now</span>
-                <b id="hotbar-count">0</b>
-            </div>
-            <div class="cell hotbar-cell">
-                <div class="hotbar-scroll" id="hotbar-scroll"><ol class="hotbar" id="hotbar" aria-label="Players online"></ol></div>
-                <span class="caption hotbar-hint">point at a slot<br>to see who</span>
-            </div>
+        <!-- how to get in, three steps like other server sites have; each one does its step -->
+        <div class="row steps" aria-label="How to join">
+            <div class="cell steps-label"><span class="caption">how to</span><b>JOIN</b></div>
+            <a class="cell step" href="#join" data-popup="join">
+                <span class="step-number">01</span>
+                <b class="step-name">ASK</b>
+                <small class="step-detail">send your username</small>
+                <span class="pill step-go">GO &nearr;</span>
+            </a>
+            <a class="cell step" href="#join" data-popup="join" data-check>
+                <span class="step-number">02</span>
+                <b class="step-name">WAIT</b>
+                <small class="step-detail">check if you're in</small>
+                <span class="pill step-go">CHECK &nearr;</span>
+            </a>
+            <button class="cell step" type="button" id="step-copy" data-copy="">
+                <span class="step-number">03</span>
+                <b class="step-name">PLAY</b>
+                <small class="step-detail">multiplayer &rsaquo; add server</small>
+                <span class="pill step-go"><span class="step-go-label">COPY IP</span></span>
+            </button>
         </div>
 
         <div class="row content grow">
 
             <section class="servers" id="servers" aria-labelledby="servers-head">
                 <div class="block-head">
-                    <span id="servers-head">dias@mc:~$ /ping</span>
+                    <span><b class="block-title" id="servers-head">SERVERS</b> <span class="block-prompt">$ /ping</span></span>
                     <span class="caption" id="updated">&nbsp;</span>
+                </div>
+                <!-- who's online, as a hotbar of player heads (nine slots, like the game's) -->
+                <div class="hotbar-row">
+                    <div class="hotbar-label">
+                        <span class="caption">players online</span>
+                        <b id="hotbar-count">0</b>
+                    </div>
+                    <div class="hotbar-cell">
+                        <div class="hotbar-scroll" id="hotbar-scroll"><ol class="hotbar" id="hotbar" aria-label="Players online"></ol></div>
+                    </div>
                 </div>
                 <div class="server-list" id="server-list" aria-live="polite">
                     <div class="server-row is-loading"><span class="server-number">..</span><span><b class="server-name">pinging</b><small class="server-detail">asking every server how it's doing</small></span><span class="server-state">...</span></div>
@@ -161,11 +183,12 @@
 
             <section class="join" id="join" aria-labelledby="join-head">
                 <div class="block-head">
-                    <span id="join-head">dias@mc:~$ /whitelist add &lt;you&gt;</span>
+                    <span><b class="block-title" id="join-head">ASK TO JOIN</b> <span class="block-prompt">$ /whitelist add &lt;you&gt;</span></span>
                     <button class="text-button" type="button" id="mode-toggle">already asked?</button>
                 </div>
 
                 <form class="request-form" id="request-form" novalidate>
+                    <span class="form-tag">{ whitelist }</span>
                     <fieldset class="edition">
                         <legend class="caption">edition</legend>
                         <label class="choice"><input type="radio" name="edition" value="java" checked><span>java</span></label>
@@ -198,8 +221,10 @@
         </div>
 
         <footer class="row site-footer">
-            <div>&copy;<span data-year></span> - Dias Stas</div>
-            <div><a href="https://contact.errornoslash.be" data-contact-link>contact &gt;</a></div>
+            <div class="footer-pill">
+                <span>&copy;<span data-year></span> - Dias Stas</span>
+                <a href="https://contact.errornoslash.be" data-contact-link>contact &gt;</a>
+            </div>
         </footer>
 
     </main>
