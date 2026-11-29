@@ -1,6 +1,6 @@
 {
   "CONFIG_VERSION_DONT_TOUCH_THIS": 3,
-  "_comment": "managed in the mc-site repo (server/config/worlds): changes made on the server are replaced on the next start",
+  "_comment": "managed in the mc-site repo (server/config/worlds): changes made on the server are replaced on the next start. hovering a name in chat shows a card (rank, playtime, ping); clicking it starts a /msg to that player",
   "text_formatting": {
     "legacy_formatting": false,
     "parse_links": true,
@@ -14,23 +14,32 @@
     "emoticons": false
   },
   "default": {
-    "display_name": "<c:#8a949e>MEMBER</c> <white>${default}</white>",
+    "display_name": "<hover:show_text:'<c:#8a949e>MEMBER</c> <white>%player:name%</white>\n<gray>Playtime <white>%player:playtime%</white></gray>\n<gray>Ping %player:ping_colored%</gray>\n\n<dark_gray>Click to send a message</dark_gray>'><click:suggest_command:'/msg %player:name% '><c:#8a949e>MEMBER</c> <white>${default}</white></click></hover>",
     "message_formats": {
       "chat": "${player} <dark_gray>»</dark_gray> ${message}"
     }
   },
   "styles": [
     {
-      "require": { "type": "permission", "permission": "group.owner" },
-      "display_name": "<c:#ff5f57><b>OWNER</b></c> <red>${default}</red>"
+      "require": {
+        "type": "permission",
+        "permission": "group.owner"
+      },
+      "display_name": "<hover:show_text:'<c:#ff5f57><b>OWNER</b></c> <white>%player:name%</white>\n<gray>Playtime <white>%player:playtime%</white></gray>\n<gray>Ping %player:ping_colored%</gray>\n\n<dark_gray>Click to send a message</dark_gray>'><click:suggest_command:'/msg %player:name% '><c:#ff5f57><b>OWNER</b></c> <red>${default}</red></click></hover>"
     },
     {
-      "require": { "type": "permission", "permission": "group.admin" },
-      "display_name": "<c:#ffb02e><b>ADMIN</b></c> <gold>${default}</gold>"
+      "require": {
+        "type": "permission",
+        "permission": "group.admin"
+      },
+      "display_name": "<hover:show_text:'<c:#ffb02e><b>ADMIN</b></c> <white>%player:name%</white>\n<gray>Playtime <white>%player:playtime%</white></gray>\n<gray>Ping %player:ping_colored%</gray>\n\n<dark_gray>Click to send a message</dark_gray>'><click:suggest_command:'/msg %player:name% '><c:#ffb02e><b>ADMIN</b></c> <gold>${default}</gold></click></hover>"
     },
     {
-      "require": { "type": "permission", "permission": "group.mod" },
-      "display_name": "<c:#3ddc84><b>MOD</b></c> <green>${default}</green>"
+      "require": {
+        "type": "permission",
+        "permission": "group.mod"
+      },
+      "display_name": "<hover:show_text:'<c:#3ddc84><b>MOD</b></c> <white>%player:name%</white>\n<gray>Playtime <white>%player:playtime%</white></gray>\n<gray>Ping %player:ping_colored%</gray>\n\n<dark_gray>Click to send a message</dark_gray>'><click:suggest_command:'/msg %player:name% '><c:#3ddc84><b>MOD</b></c> <green>${default}</green></click></hover>"
     }
   ]
 }
