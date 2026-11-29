@@ -195,10 +195,13 @@ services:
       # the whitelist plugin reads these read-only (the API can't write anywhere in the proxy's folder)
       DS_WHITELIST_FILE: "/whitelist/whitelist.txt"
       DS_ARCHIVED_FILE: "/archived/archived.txt"
-      # the server list entry, two lines (MiniMessage). <versions> is filled in by the DS Whitelist plugin
-      # with the Java versions ViaVersion accepts right now ("1.10 – 26.3"), so a ViaVersion update
-      # changes it by itself; the same range shows, in red, to a client whose version can't join
-      DS_MOTD: "<bold><gradient:#09add3:#9beaff>DS NETWORK</gradient></bold>  <dark_gray>·</dark_gray>  <#09add3>join.errornoslash.be</#09add3><newline><gray>Java <white><versions></white>  <dark_gray>·</dark_gray>  Bedrock  <dark_gray>·</dark_gray>  whitelisted</gray>"
+      # the server list entry, two lines (MiniMessage), laid out like Hypixel's: the name with the
+      # supported versions in red brackets, then a bold line. <versions> is filled in by the DS Whitelist
+      # plugin with the Java versions ViaVersion accepts right now ("1.9 – 26.3"), so a ViaVersion update
+      # changes it by itself; the same range shows, in red, to a client whose version can't join.
+      # the server list can't centre text, so each line starts with spaces (from the game font's letter
+      # widths: change the text, and the spaces may need adjusting)
+      DS_MOTD: "                  <gradient:#09add3:#9beaff>DS Network</gradient> <#ff5f57>[<versions>]</#ff5f57><newline>     <bold><#ffd166>WHITELISTED</#ffd166> <dark_gray>·</dark_gray> <aqua>JOIN.ERRORNOSLASH.BE</aqua></bold>"
       MODRINTH_PROJECTS: |
         viaversion:Fkfcr89K
         viabackwards:WFO37e8T
