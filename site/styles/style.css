@@ -3255,28 +3255,6 @@ body.fit {
     text-transform: uppercase;
 }
 
-/* the block in the status pill: solid and blinking while the server is up */
-.title .title-meta::before {
-    content: "";
-    flex: none;
-    width: 0.6em;
-    height: 0.6em;
-    background: currentColor;
-    animation: blink 1.1s ease-in-out infinite;
-}
-
-/* down: the block goes hollow and stops, like the word */
-.title[data-state="offline"] .title-meta::before {
-    background: none;
-    box-shadow: inset 0 0 0 0.12em currentColor;
-    animation: none;
-}
-
-/* still asking, or no answer: the block fades in and out */
-.title:is([data-state="loading"], [data-state="unknown"]) .title-meta::before {
-    animation: breathe 1.6s ease-in-out infinite;
-}
-
 /* how to join: its label, then three steps side by side, a line between them */
 .steps {
     grid-template-columns: auto repeat(3, minmax(0, 1fr));
@@ -3416,8 +3394,8 @@ body.fit {
 
 /* the form sits on a rounded card, like the whoami card on the contact site */
 .join .request-form {
-    margin: 0.7rem;
-    padding: 0.8rem 1rem 0.9rem;
+    margin: clamp(0.9rem, 1.6vw, 1.5rem);
+    padding: clamp(1.1rem, 1.8vw, 1.75rem) clamp(1.2rem, 2.2vw, 2.25rem) clamp(1.3rem, 2vw, 2rem);
     border-radius: 1.25rem;
     background: var(--surface);
 }
@@ -3583,5 +3561,58 @@ body.fit {
     /* the steps' line on the left starts at the first real step */
     .steps-label+.step {
         border-left: none;
+    }
+}
+
+/* ------------------------------ */
+/* MINECRAFT CORNERS AND ARROWS   */
+/* ------------------------------ */
+/* minecraft has no round corners: every pill, chip, card and bar on this site is square */
+:is(.pill, .choice span, .title .title-label .title-meta, .server-row .server-state, .join .request-form, .footer-pill) {
+    border-radius: 0;
+}
+
+/* the copy chip after an address: square too */
+.address::after {
+    border-radius: 0;
+}
+
+/* the fill that grows behind the send button and the contact link: a square, not a circle */
+:is(.submit, .contact-link)::after {
+    border-radius: 0;
+}
+
+/* the big join button's picture: a grass block, pixel sharp */
+.lead-cta .cta-block {
+    width: clamp(3rem, 6.5vw, 5.5rem);
+    height: clamp(3rem, 6.5vw, 5.5rem);
+    transition: transform 0.35s var(--ease-pop);
+}
+
+/* pointing at the join button: the block bobs, like a dropped item waiting to be picked up */
+.lead-cta:is(:hover, :focus-visible) .cta-block {
+    animation: block-bob 1.6s ease-in-out infinite;
+}
+
+/* up a little and back, turning a touch, like an item on the ground */
+@keyframes block-bob {
+    0%, 100% {
+        transform: translateY(0) rotate(0deg);
+    }
+
+    50% {
+        transform: translateY(-0.4rem) rotate(-4deg);
+    }
+}
+
+/* players online: the hotbar sits in the middle of the strip */
+.servers .hotbar-cell {
+    justify-content: center;
+}
+
+/* no bobbing for people who asked for less motion */
+@media (prefers-reduced-motion: reduce) {
+    .lead-cta:is(:hover, :focus-visible) .cta-block {
+        animation: none;
     }
 }
