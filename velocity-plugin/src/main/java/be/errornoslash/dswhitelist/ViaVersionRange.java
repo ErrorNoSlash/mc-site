@@ -1,6 +1,7 @@
 package be.errornoslash.dswhitelist;
 
 import com.viaversion.viaversion.api.Via;
+import com.viaversion.viaversion.api.ViaAPI;
 import com.viaversion.viaversion.api.protocol.version.ProtocolVersion;
 import com.viaversion.viaversion.api.protocol.version.VersionType;
 
@@ -20,8 +21,10 @@ final class ViaVersionRange {
     static String current() {
         ProtocolVersion oldest = null;
         ProtocolVersion newest = null;
+        // Via.getAPI() is a raw type; held as ViaAPI<?> the version set keeps its element type
+        ViaAPI<?> api = Via.getAPI();
         // a sorted set: the first release is the oldest, the last one the newest
-        for (ProtocolVersion version : Via.getAPI().getSupportedProtocolVersions()) {
+        for (ProtocolVersion version : api.getSupportedProtocolVersions()) {
             if (version.getVersionType() != VersionType.RELEASE || version.isSnapshot() || !version.isKnown()) {
                 continue;
             }
