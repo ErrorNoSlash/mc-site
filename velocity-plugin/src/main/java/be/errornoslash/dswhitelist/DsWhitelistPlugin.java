@@ -47,7 +47,8 @@ import org.slf4j.Logger;
  * off the proxy's server list while they are archived, and put back when they are not.
  *
  * The server list entry (MOTD) comes from DS_MOTD, with the Java versions ViaVersion accepts filled
- * in by itself (see Motd).
+ * in by itself (see Motd), and hovering the player count lists who's online with their rank badges
+ * (see OnlineList).
  *
  * Both files are read-only here and treated as untrusted: they are size-capped, a bad line
  * is skipped, and the kick message may only use colours and text styles (no click, hover,
@@ -56,11 +57,14 @@ import org.slf4j.Logger;
 @Plugin(
         id = "ds-whitelist",
         name = "DS Whitelist",
-        version = "1.1.0",
+        version = "1.2.0",
         description = "Whitelist managed by the server website, and the server list entry",
         authors = {"Dias Stas"},
-        // optional: only used for the version range in the MOTD, loaded first when it's there
-        dependencies = {@Dependency(id = "viaversion", optional = true)})
+        // optional, loaded first when they're there: ViaVersion for the version range in the MOTD,
+        // LuckPerms for the rank badges in the server list's player hover
+        dependencies = {
+                @Dependency(id = "viaversion", optional = true),
+                @Dependency(id = "luckperms", optional = true)})
 public final class DsWhitelistPlugin {
 
     // the kick message may only colour and style text
@@ -86,6 +90,7 @@ public final class DsWhitelistPlugin {
     private final Path archivedFile;
     private final SeenLog seenLog;
     private final Motd motd;
+    private final OnlineList onlineList;
 
     private volatile Whitelist whitelist = Whitelist.MISSING;
     private long loadedModified = Long.MIN_VALUE;
@@ -105,6 +110,7 @@ public final class DsWhitelistPlugin {
         this.archivedFile = pathFromEnvironment("DS_ARCHIVED_FILE", dataDirectory.resolve("archived.txt"));
         this.seenLog = new SeenLog(dataDirectory.resolve("seen.tsv"));
         this.motd = new Motd(proxy, logger);
+        this.onlineList = new OnlineList(proxy, logger);
     }
 
     private static Path pathFromEnvironment(String name, Path fallback) {
@@ -137,6 +143,7 @@ public final class DsWhitelistPlugin {
     @Subscribe
     public void onProxyPing(ProxyPingEvent event) {
         motd.apply(event);
+        onlineList.apply(event);
     }
 
     @Subscribe
