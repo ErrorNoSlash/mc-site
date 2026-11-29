@@ -3567,9 +3567,14 @@ body.fit {
 /* ------------------------------ */
 /* MINECRAFT CORNERS AND ARROWS   */
 /* ------------------------------ */
-/* minecraft has no round corners: every pill, chip, card and bar on this site is square */
-:is(.pill, .choice span, .title .title-label .title-meta, .server-row .server-state, .join .request-form, .footer-pill) {
+/* minecraft has no round corners: every pill, chip and bar on this site is square */
+:is(.pill, .choice span, .title .title-label .title-meta, .server-row .server-state, .footer-pill) {
     border-radius: 0;
+}
+
+/* the one exception: the card the join form sits on keeps its round corners, like the whoami card */
+.join .request-form {
+    border-radius: 1.25rem;
 }
 
 /* the copy chip after an address: square too */
@@ -3582,37 +3587,8 @@ body.fit {
     border-radius: 0;
 }
 
-/* the big join button's picture: a grass block, pixel sharp */
-.lead-cta .cta-block {
-    width: clamp(3rem, 6.5vw, 5.5rem);
-    height: clamp(3rem, 6.5vw, 5.5rem);
-    transition: transform 0.35s var(--ease-pop);
-}
-
-/* pointing at the join button: the block bobs, like a dropped item waiting to be picked up */
-.lead-cta:is(:hover, :focus-visible) .cta-block {
-    animation: block-bob 1.6s ease-in-out infinite;
-}
-
-/* up a little and back, turning a touch, like an item on the ground */
-@keyframes block-bob {
-    0%, 100% {
-        transform: translateY(0) rotate(0deg);
-    }
-
-    50% {
-        transform: translateY(-0.4rem) rotate(-4deg);
-    }
-}
-
 /* players online: the hotbar sits in the middle of the strip */
 .servers .hotbar-cell {
     justify-content: center;
 }
 
-/* no bobbing for people who asked for less motion */
-@media (prefers-reduced-motion: reduce) {
-    .lead-cta:is(:hover, :focus-visible) .cta-block {
-        animation: none;
-    }
-}
