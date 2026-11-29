@@ -62,7 +62,8 @@ configs:
     content: |
       config-version = "2.9"
       bind = "0.0.0.0:25565"
-      motd = "<#09add3>DS Network [1.7/26.2]"
+      # only shown if the DS Whitelist plugin can't fill in DS_MOTD (below) itself
+      motd = "<bold><#09add3>DS NETWORK</#09add3></bold><newline><gray>Java and Bedrock · whitelisted</gray>"
       show-max-players = 20
       online-mode = true
       force-key-authentication = true
@@ -194,6 +195,10 @@ services:
       # the whitelist plugin reads these read-only (the API can't write anywhere in the proxy's folder)
       DS_WHITELIST_FILE: "/whitelist/whitelist.txt"
       DS_ARCHIVED_FILE: "/archived/archived.txt"
+      # the server list entry, two lines (MiniMessage). <versions> is filled in by the DS Whitelist plugin
+      # with the Java versions ViaVersion accepts right now ("1.10 – 26.3"), so a ViaVersion update
+      # changes it by itself; the same range shows, in red, to a client whose version can't join
+      DS_MOTD: "<bold><gradient:#09add3:#9beaff>DS NETWORK</gradient></bold>  <dark_gray>·</dark_gray>  <#09add3>join.errornoslash.be</#09add3><newline><gray>Java <white><versions></white>  <dark_gray>·</dark_gray>  Bedrock  <dark_gray>·</dark_gray>  whitelisted</gray>"
       MODRINTH_PROJECTS: |
         viaversion:Fkfcr89K
         viabackwards:WFO37e8T

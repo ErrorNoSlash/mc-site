@@ -1,6 +1,6 @@
 # Builds the Velocity plugin, signs a build-provenance attestation for the jar,
 # and uploads it under the run's "Artifacts". Verify a downloaded jar with:
-#   gh attestation verify ds-whitelist-1.0.0.jar -R ErrorNoSlash/mc-site
+#   gh attestation verify ds-whitelist-1.1.0.jar -R ErrorNoSlash/mc-site
 name: Build plugin
 
 on:

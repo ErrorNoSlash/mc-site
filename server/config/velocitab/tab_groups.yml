@@ -21,8 +21,16 @@ groups:
       - '<newline><newline>      <bold><gradient:#09add3:#9beaff:#09add3:0.25>DS NETWORK</gradient></bold>      <newline>      <dark_gray><st>                    </st> <#09add3>◆</#09add3> <st>                    </st></dark_gray>      <newline>      <gray><#09add3>%server%</#09add3>   <dark_gray>·</dark_gray>   <white>%players_online%</white>/%max_players_online% online   <dark_gray>·</dark_gray>   <white>%ping%</white> ms</gray>      <newline>'
       - '<newline><newline>      <bold><gradient:#09add3:#9beaff:#09add3:0.5>DS NETWORK</gradient></bold>      <newline>      <dark_gray><st>                    </st> <#09add3>◆</#09add3> <st>                    </st></dark_gray>      <newline>      <gray><#09add3>%server%</#09add3>   <dark_gray>·</dark_gray>   <white>%players_online%</white>/%max_players_online% online   <dark_gray>·</dark_gray>   <white>%ping%</white> ms</gray>      <newline>'
       - '<newline><newline>      <bold><gradient:#09add3:#9beaff:#09add3:0.75>DS NETWORK</gradient></bold>      <newline>      <dark_gray><st>                    </st> <#09add3>◆</#09add3> <st>                    </st></dark_gray>      <newline>      <gray><#09add3>%server%</#09add3>   <dark_gray>·</dark_gray>   <white>%players_online%</white>/%max_players_online% online   <dark_gray>·</dark_gray>   <white>%ping%</white> ms</gray>      <newline>'
+    # the link shimmers along with the title (same frames, same speed)
     footers:
-      - '<newline>      <dark_gray>➜</dark_gray> <#09add3>join.errornoslash.be</#09add3>      <newline><newline>'
+      - '<newline>      <dark_gray>➜</dark_gray> <gradient:#09add3:#9beaff:#09add3:-1.0>join.errornoslash.be</gradient>      <newline><newline>'
+      - '<newline>      <dark_gray>➜</dark_gray> <gradient:#09add3:#9beaff:#09add3:-0.75>join.errornoslash.be</gradient>      <newline><newline>'
+      - '<newline>      <dark_gray>➜</dark_gray> <gradient:#09add3:#9beaff:#09add3:-0.5>join.errornoslash.be</gradient>      <newline><newline>'
+      - '<newline>      <dark_gray>➜</dark_gray> <gradient:#09add3:#9beaff:#09add3:-0.25>join.errornoslash.be</gradient>      <newline><newline>'
+      - '<newline>      <dark_gray>➜</dark_gray> <gradient:#09add3:#9beaff:#09add3:0.0>join.errornoslash.be</gradient>      <newline><newline>'
+      - '<newline>      <dark_gray>➜</dark_gray> <gradient:#09add3:#9beaff:#09add3:0.25>join.errornoslash.be</gradient>      <newline><newline>'
+      - '<newline>      <dark_gray>➜</dark_gray> <gradient:#09add3:#9beaff:#09add3:0.5>join.errornoslash.be</gradient>      <newline><newline>'
+      - '<newline>      <dark_gray>➜</dark_gray> <gradient:#09add3:#9beaff:#09add3:0.75>join.errornoslash.be</gradient>      <newline><newline>'
     format: ' %role%%username% <dark_gray>%server%</dark_gray> '
     nametag:
       prefix: '%role%'

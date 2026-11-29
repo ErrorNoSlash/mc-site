@@ -57,8 +57,8 @@ sudo chown $USER: /data/minecraft/archived   # mc-backup --archive writes the li
 **2. The plugin.** Download it from **Actions → Build plugin → the latest green run → Artifacts → ds-whitelist**, and copy the jar into Velocity's plugins folder. It needs Velocity 4 on Java 25, which `itzg/mc-proxy:java25` has.
 
 ```bash
-cp ds-whitelist-1.0.0.jar /data/minecraft/velocity/plugins/
-gh attestation verify ds-whitelist-1.0.0.jar -R ErrorNoSlash/mc-site   # optional: proves it was built here
+cp ds-whitelist-1.1.0.jar /data/minecraft/velocity/plugins/
+gh attestation verify ds-whitelist-1.1.0.jar -R ErrorNoSlash/mc-site   # optional: proves it was built here
 ```
 
 **3. The API.** Clone this repo next to your Minecraft `docker-compose.yml` as `mc-site/`, and copy the `whitelist-api` service, Velocity's extra mounts and the `mc-api` network from [`server/docker-compose.yml`](server/docker-compose.yml). The API gets a small network of its own with only Nginx Proxy Manager and Ntfy on it:

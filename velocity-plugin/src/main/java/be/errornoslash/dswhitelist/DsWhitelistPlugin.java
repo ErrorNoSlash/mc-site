@@ -5,7 +5,9 @@ import com.velocitypowered.api.event.ResultedEvent;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.connection.LoginEvent;
 import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
+import com.velocitypowered.api.event.proxy.ProxyPingEvent;
 import com.velocitypowered.api.event.proxy.ProxyShutdownEvent;
+import com.velocitypowered.api.plugin.Dependency;
 import com.velocitypowered.api.plugin.Plugin;
 import com.velocitypowered.api.plugin.annotation.DataDirectory;
 import com.velocitypowered.api.proxy.Player;
@@ -44,6 +46,9 @@ import org.slf4j.Logger;
  * Worlds listed in archived.txt (written by mc-backup --archive on the server) are taken
  * off the proxy's server list while they are archived, and put back when they are not.
  *
+ * The server list entry (MOTD) comes from DS_MOTD, with the Java versions ViaVersion accepts filled
+ * in by itself (see Motd).
+ *
  * Both files are read-only here and treated as untrusted: they are size-capped, a bad line
  * is skipped, and the kick message may only use colours and text styles (no click, hover,
  * insertion or other interactive tags).
@@ -51,9 +56,11 @@ import org.slf4j.Logger;
 @Plugin(
         id = "ds-whitelist",
         name = "DS Whitelist",
-        version = "1.0.0",
-        description = "Whitelist managed by the server website",
-        authors = {"Dias Stas"})
+        version = "1.1.0",
+        description = "Whitelist managed by the server website, and the server list entry",
+        authors = {"Dias Stas"},
+        // optional: only used for the version range in the MOTD, loaded first when it's there
+        dependencies = {@Dependency(id = "viaversion", optional = true)})
 public final class DsWhitelistPlugin {
 
     // the kick message may only colour and style text
@@ -78,6 +85,7 @@ public final class DsWhitelistPlugin {
     private final Path whitelistFile;
     private final Path archivedFile;
     private final SeenLog seenLog;
+    private final Motd motd;
 
     private volatile Whitelist whitelist = Whitelist.MISSING;
     private long loadedModified = Long.MIN_VALUE;
@@ -96,6 +104,7 @@ public final class DsWhitelistPlugin {
         this.whitelistFile = pathFromEnvironment("DS_WHITELIST_FILE", dataDirectory.resolve("whitelist.txt"));
         this.archivedFile = pathFromEnvironment("DS_ARCHIVED_FILE", dataDirectory.resolve("archived.txt"));
         this.seenLog = new SeenLog(dataDirectory.resolve("seen.tsv"));
+        this.motd = new Motd(proxy, logger);
     }
 
     private static Path pathFromEnvironment(String name, Path fallback) {
@@ -123,6 +132,11 @@ public final class DsWhitelistPlugin {
     @Subscribe
     public void onProxyShutdown(ProxyShutdownEvent event) {
         flushSeen();
+    }
+
+    @Subscribe
+    public void onProxyPing(ProxyPingEvent event) {
+        motd.apply(event);
     }
 
     @Subscribe
