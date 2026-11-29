@@ -1,6 +1,6 @@
 {
   "CONFIG_VERSION_DONT_TOUCH_THIS": 3,
-  "_comment": "managed in the mc-site repo (server/config/worlds): changes made on the server are replaced on the next start. hovering a name in chat shows a card (rank, playtime, ping); clicking it starts a /msg to that player. join and leave lines: [+] / [-] with the name, a gold welcome the first time someone joins, and 'staff online' for owner, admin and mod",
+  "_comment": "managed in the mc-site repo (server/config/worlds): changes made on the server are replaced on the next start. hovering a name in chat shows a card (rank, playtime, ping); clicking it starts a /msg to that player. join and leave lines (join lines spell out the badge: the display name isn't ready yet when someone joins): [+] / [-] with the name, a gold welcome the first time someone joins, and 'staff online' for owner, admin and mod",
   "text_formatting": {
     "legacy_formatting": false,
     "parse_links": true,
@@ -17,10 +17,10 @@
     "display_name": "<hover:show_text:'<c:#8a949e>MEMBER</c> <white>%player:name%</white>\n<gray>Playtime <white>%player:playtime%</white></gray>\n<gray>Ping %player:ping_colored%</gray>\n\n<dark_gray>Click to send a message</dark_gray>'><click:suggest_command:'/msg %player:name% '><c:#8a949e>MEMBER</c> <white>${default}</white></click></hover>",
     "message_formats": {
       "chat": "${player} <dark_gray>»</dark_gray> ${message}",
-      "joined_the_game": "<dark_gray>[<green>+</green>]</dark_gray> ${player}",
-      "joined_after_name_change": "<dark_gray>[<green>+</green>]</dark_gray> ${player} <dark_gray>(was ${old_name})</dark_gray>",
+      "joined_the_game": "<dark_gray>[<green>+</green>]</dark_gray> <c:#8a949e>MEMBER</c> <white>%player:name%</white>",
+      "joined_after_name_change": "<dark_gray>[<green>+</green>]</dark_gray> <c:#8a949e>MEMBER</c> <white>%player:name%</white> <dark_gray>(was ${old_name})</dark_gray>",
       "left_game": "<dark_gray>[<red>-</red>]</dark_gray> ${player}",
-      "joined_for_first_time": "<gold>✦</gold> <yellow>Welcome ${player} <yellow>to</yellow> <b><c:#09add3>DS Network</c></b><yellow>!</yellow></yellow> <gold>✦</gold>"
+      "joined_for_first_time": "<gold>✦</gold> <yellow>Welcome <white>%player:name%</white> to</yellow> <b><c:#09add3>DS Network</c></b><yellow>!</yellow> <gold>✦</gold>"
     }
   },
   "styles": [
@@ -31,7 +31,8 @@
       },
       "display_name": "<hover:show_text:'<c:#ff5f57><b>OWNER</b></c> <white>%player:name%</white>\n<gray>Playtime <white>%player:playtime%</white></gray>\n<gray>Ping %player:ping_colored%</gray>\n\n<dark_gray>Click to send a message</dark_gray>'><click:suggest_command:'/msg %player:name% '><c:#ff5f57><b>OWNER</b></c> <red>${default}</red></click></hover>",
       "message_formats": {
-        "joined_the_game": "<dark_gray>[<green>+</green>]</dark_gray> ${player} <dark_gray>·</dark_gray> <gray>staff online</gray>"
+        "joined_the_game": "<dark_gray>[<green>+</green>]</dark_gray> <c:#ff5f57><b>OWNER</b></c> <red>%player:name%</red> <dark_gray>·</dark_gray> <gray>staff online</gray>",
+        "joined_after_name_change": "<dark_gray>[<green>+</green>]</dark_gray> <c:#ff5f57><b>OWNER</b></c> <red>%player:name%</red> <dark_gray>(was ${old_name})</dark_gray>"
       }
     },
     {
@@ -41,7 +42,8 @@
       },
       "display_name": "<hover:show_text:'<c:#ffb02e><b>ADMIN</b></c> <white>%player:name%</white>\n<gray>Playtime <white>%player:playtime%</white></gray>\n<gray>Ping %player:ping_colored%</gray>\n\n<dark_gray>Click to send a message</dark_gray>'><click:suggest_command:'/msg %player:name% '><c:#ffb02e><b>ADMIN</b></c> <gold>${default}</gold></click></hover>",
       "message_formats": {
-        "joined_the_game": "<dark_gray>[<green>+</green>]</dark_gray> ${player} <dark_gray>·</dark_gray> <gray>staff online</gray>"
+        "joined_the_game": "<dark_gray>[<green>+</green>]</dark_gray> <c:#ffb02e><b>ADMIN</b></c> <gold>%player:name%</gold> <dark_gray>·</dark_gray> <gray>staff online</gray>",
+        "joined_after_name_change": "<dark_gray>[<green>+</green>]</dark_gray> <c:#ffb02e><b>ADMIN</b></c> <gold>%player:name%</gold> <dark_gray>(was ${old_name})</dark_gray>"
       }
     },
     {
@@ -51,7 +53,8 @@
       },
       "display_name": "<hover:show_text:'<c:#3ddc84><b>MOD</b></c> <white>%player:name%</white>\n<gray>Playtime <white>%player:playtime%</white></gray>\n<gray>Ping %player:ping_colored%</gray>\n\n<dark_gray>Click to send a message</dark_gray>'><click:suggest_command:'/msg %player:name% '><c:#3ddc84><b>MOD</b></c> <green>${default}</green></click></hover>",
       "message_formats": {
-        "joined_the_game": "<dark_gray>[<green>+</green>]</dark_gray> ${player} <dark_gray>·</dark_gray> <gray>staff online</gray>"
+        "joined_the_game": "<dark_gray>[<green>+</green>]</dark_gray> <c:#3ddc84><b>MOD</b></c> <green>%player:name%</green> <dark_gray>·</dark_gray> <gray>staff online</gray>",
+        "joined_after_name_change": "<dark_gray>[<green>+</green>]</dark_gray> <c:#3ddc84><b>MOD</b></c> <green>%player:name%</green> <dark_gray>(was ${old_name})</dark_gray>"
       }
     }
   ]
