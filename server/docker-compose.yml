@@ -185,7 +185,7 @@ services:
     environment:
       TYPE: "VELOCITY"
       MINECRAFT_VERSION: "26.1.2"
-      # pinned: Velocity 4.3.1 build 45 · viaversion Fkfcr89K = 5.12.2 · viabackwards WFO37e8T = 5.12.2 ·
+      # pinned: Velocity 4.3.1 build 45 · viaversion MBRBVfoZ = 5.12.3 · viabackwards Z5xofDU6 = 5.12.3 ·
       # smartrejoin v6EKVYwb = 1.4.2 · luckperms tamnmXad = v5.5.71 · velocitab 7gyD0ard = 1.7.11 (a dev build:
       # the newest for Velocity 4 / 26.x) · Geyser 2.12.1 build 1309 · Floodgate 2.2.5 build 141.
       # a new Bedrock version needs a newer Geyser: bump its version and build here
@@ -203,13 +203,16 @@ services:
       # widths: change the text, and the spaces may need adjusting)
       DS_MOTD: "                  <gradient:#09add3:#9beaff>DS Network</gradient> <#ff5f57>[<versions>]</#ff5f57><newline>     <bold><#ffd166>WHITELISTED</#ffd166> <dark_gray>·</dark_gray> <aqua>JOIN.ERRORNOSLASH.BE</aqua></bold>"
       MODRINTH_PROJECTS: |
-        viaversion:Fkfcr89K
-        viabackwards:WFO37e8T
+        viaversion:MBRBVfoZ
+        viabackwards:Z5xofDU6
         smartrejoin:v6EKVYwb
         luckperms:tamnmXad
         velocitab:7gyD0ard
       <<: *luckperms-env
       LUCKPERMS_SERVER: "proxy"
+      # small changes to plugins' own config files, made on every start (server/config/patches):
+      # ViaVersion blocks the client versions whose network protocol is known to be exploitable
+      PATCH_DEFINITIONS: "/patches"
       # the tab list files (server/config/velocitab) are copied into plugins/velocitab on every start:
       # the repo version wins
       SYNC_SKIP_NEWER_IN_DESTINATION: "false"
@@ -231,6 +234,7 @@ services:
       - /data/minecraft/archived:/archived:ro
       # the tab list: header, footer, rank badges, sorting (server/config/velocitab in this repo)
       - ./mc-site/server/config/velocitab:/config/plugins/velocitab:ro
+      - ./mc-site/server/config/patches:/patches:ro
     restart: unless-stopped
     networks: *world-networks
 
