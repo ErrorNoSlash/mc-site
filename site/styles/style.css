@@ -3606,11 +3606,11 @@ body.fit {
 /* ------------------------------ */
 /* BIGGER WORLD, BETTER FIELDS    */
 /* ------------------------------ */
-/* computers: the title row (and the moving world behind it) stays a little lower than before,
+/* computers: the title row (and the moving world behind it) stays a bit lower than it could be,
    so the servers and the form get more of the screen; it still gives way first when they need room */
 @media (min-width: 981px) {
     body.fit .hero {
-        --title-max: clamp(10rem, 18dvh, 13rem);
+        --title-max: clamp(12rem, 25dvh, 20rem);
     }
 }
 
