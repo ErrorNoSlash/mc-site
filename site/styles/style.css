@@ -3271,7 +3271,7 @@ body.fit {
     grid-template-rows: auto auto;
     align-items: end;
     column-gap: clamp(0.6rem, 1.2vw, 1rem);
-    padding: 0.55rem var(--pad) 0.65rem;
+    padding: 0.4rem var(--pad) 0.5rem;
     border: none;
     border-radius: 0;
     background: none;
@@ -3295,7 +3295,7 @@ body.fit {
 .step-name {
     grid-column: 2;
     grid-row: 1;
-    font: 900 clamp(1.5rem, 2.6vw, 2.3rem) / 0.95 var(--font-display);
+    font: 900 clamp(1.4rem, 2.2vw, 2rem) / 0.95 var(--font-display);
     letter-spacing: -0.02em;
 }
 
@@ -3392,10 +3392,20 @@ body.fit {
     border-radius: 3.125rem;
 }
 
+/* every box on the right is the same size (players and bars, OFF, the archive arrow), its contents centred */
+.server-row .server-state {
+    box-sizing: border-box;
+    justify-content: center;
+    width: 6.5rem;
+    height: 2.25rem;
+    padding: 0 0.5rem;
+}
+
 /* the form sits on a rounded card, like the whoami card on the contact site */
 .join .request-form {
-    margin: clamp(0.9rem, 1.6vw, 1.5rem);
-    padding: clamp(1.1rem, 1.8vw, 1.75rem) clamp(1.2rem, 2.2vw, 2.25rem) clamp(1.3rem, 2vw, 2rem);
+    margin: clamp(0.75rem, 1.2vw, 1.25rem);
+    padding: clamp(1rem, 1.4vw, 1.5rem) clamp(1.2rem, 2vw, 2rem);
+    gap: 0.75rem;
     border-radius: 1.25rem;
     background: var(--surface);
 }
@@ -3592,3 +3602,63 @@ body.fit {
     justify-content: center;
 }
 
+
+/* ------------------------------ */
+/* BIGGER WORLD, BETTER FIELDS    */
+/* ------------------------------ */
+/* computers: the title row (and the moving world behind it) may grow much taller; it still
+   gives way first when the servers or the form need the room */
+@media (min-width: 981px) {
+    body.fit .hero {
+        --title-max: clamp(18rem, 44dvh, 32rem);
+    }
+}
+
+/* the form's fields: a dark, sunken box like minecraft's text fields, sitting in the lighter card */
+.request-form .field :is(input, textarea) {
+    padding: 0.7rem 0.95rem;
+    border: 0.125rem solid color-mix(in srgb, var(--foreground) 22%, transparent);
+    background: var(--background);
+    box-shadow: inset 0.2rem 0.2rem 0 rgb(0 0 0 / 0.45);
+    caret-color: var(--foreground);
+    transition: border-color 0.2s;
+
+    /* pointing at a field: its edge lights up a little */
+    &:hover {
+        border-color: color-mix(in srgb, var(--foreground) 45%, transparent);
+    }
+
+    /* typing in a field: the edge goes fully white, the box stays sunken (nothing sticks out) */
+    &:focus {
+        border-color: var(--foreground);
+        box-shadow: inset 0.2rem 0.2rem 0 rgb(0 0 0 / 0.45);
+    }
+
+    /* the example text: quieter */
+    &::placeholder {
+        opacity: 0.3;
+    }
+}
+
+/* the username: big, like a name tag */
+.request-form .field input {
+    font-size: 1.15rem;
+    letter-spacing: 0.02em;
+}
+
+/* the labels above the fields: a touch brighter, so they read as labels */
+.request-form .field .caption {
+    opacity: 0.85;
+}
+
+/* light mode: a lighter sunken shadow, black would look like a hole */
+:root[data-theme="light"] .request-form .field :is(input, textarea) {
+    box-shadow: inset 0.2rem 0.2rem 0 rgb(0 0 0 / 0.08);
+}
+
+/* the { whitelist } label sits in the card's top right corner, so it costs no row */
+.join .request-form .form-tag {
+    position: absolute;
+    top: clamp(1rem, 1.4vw, 1.5rem);
+    right: clamp(1.2rem, 2vw, 2rem);
+}

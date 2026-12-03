@@ -9,7 +9,7 @@ panorama.append(panoramaCanvas);
 const panoramaContext = panoramaCanvas.getContext("2d");
 
 let pixelSize = 4;                    // css pixels per panorama pixel, see measurePixelSize()
-const visibleFov = 2.2;          // how wide the visible part of the view is (radians), about the game's menu
+const visibleFov = 1.45;         // how wide the visible part of the view is (radians): zoomed in a bit, so the world looks bigger
 const turnSeconds = 200;         // one full turn
 const maxStrength = 0.62;            // how far the brightest block goes towards the text colour
 const shadeLevels = 9;
@@ -254,12 +254,12 @@ function isHidden() {
     return true;
 }
 
-/* 4 css px per panorama pixel at the designed 16 px text size (3 on phones), scaled with the
+/* 5 css px per panorama pixel at the designed 16 px text size (3 on phones), scaled with the
    page so Windows display scaling doesn't change the look, then rounded to whole device
    pixels so the blocks stay sharp at 125 % / 150 % too */
 function measurePixelSize() {
     const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    const css = (innerWidth < 760 ? 3 : 4) * root / 16;
+    const css = (innerWidth < 760 ? 3 : 5) * root / 16;
     const ratio = devicePixelRatio || 1;
     return Math.max(1, Math.round(css * ratio)) / ratio;
 }
