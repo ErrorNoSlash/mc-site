@@ -2,6 +2,15 @@
 const serverList = document.querySelector("#server-list");
 const titleRow = document.querySelector(".title");
 const titleMeta = document.querySelector("#title-meta");
+const titleHeading = document.querySelector(".title h1");
+
+// the word never changes (the state shows in the box beside it and in the word's style), so its letters
+// are split once; every status update only changes what screen readers hear
+setTitleWord("MINECRAFT", "DS Network, a Minecraft server");
+
+function setTitleState(state) {
+    titleHeading.setAttribute("aria-label", "DS Network, a Minecraft server: " + state);
+}
 const updatedLabel = document.querySelector("#updated");
 const marquee = document.querySelector("#marquee");
 
@@ -24,7 +33,7 @@ function fillAddresses() {
     document.querySelector("#bedrock-port").textContent = site.bedrockPort;
     bedrock.setAttribute("data-copy", site.bedrockAddress);
     bedrock.setAttribute("aria-label", "Copy Bedrock address " + site.bedrockAddress + ", port " + site.bedrockPort);
-    // one address for both: phones show it once. the html starts that way (it is, now), so the page does not jump
+    // one address for both: it shows once. the html starts that way (it is, now), so the page does not jump
     // when this runs; if the two addresses ever differ in config.js, both show again
     java.closest(".lead-address").toggleAttribute("data-same", site.javaAddress === site.bedrockAddress);
 }
@@ -84,12 +93,8 @@ function serverRow(server, index, isNetwork) {
   ones the servers don't name), padded with empty slots. more players than fit: it scrolls sideways*/
 const hotbar = document.querySelector("#hotbar");
 const hotbarScroll = document.querySelector("#hotbar-scroll");
-const phone = window.matchMedia("(max-width: 760px)");
-
-// nine, like the game's hotbar
-function minimumSlots() {
-    return 9;
-}
+// nine slots, like the game's hotbar
+const hotbarSlots = 9;
 
 function emptySlots(count) {
     return Array.from({ length: count }, function () { return h("li", { class: "slot is-empty" }); });
@@ -118,7 +123,7 @@ function renderHotbar(status) {
             ? h("li", { class: "slot", "data-name": name, tabindex: "0", "aria-label": name }, playerHead(name))
             : h("li", { class: "slot is-hidden", "data-name": "hidden player", "aria-label": "hidden player" }, plainHead()));
     }
-    slots.push(...emptySlots(Math.max(0, minimumSlots() - players)));
+    slots.push(...emptySlots(Math.max(0, hotbarSlots - players)));
     hotbar.style.setProperty("--slots", slots.length);
     hotbar.replaceChildren(...slots);
     hotbar.setAttribute("aria-label", players + " players online");
@@ -154,15 +159,10 @@ hotbarScroll.addEventListener("wheel", function (e) {
     e.preventDefault();
 }, { passive: false });
 
-phone.addEventListener("change", function () {
-    if (lastStatus) renderHotbar(lastStatus);
-});
-
 function render(status) {
     const network = status.network;
-    const word = network.online ? "ONLINE" : "OFFLINE";
     titleRow.dataset.state = network.online ? "online" : "offline";
-    setTitleWord("MINECRAFT", "DS Network, a Minecraft server: " + word.toLowerCase());
+    setTitleState(network.online ? "online" : "offline");
 
     titleMeta.textContent = network.online
         ? "online · " + playersText(network)
@@ -203,12 +203,12 @@ function archiveRows(worlds) {
 }
 
 /*empty slots until the first answer*/
-hotbar.style.setProperty("--slots", minimumSlots());
-hotbar.replaceChildren(...emptySlots(minimumSlots()));
+hotbar.style.setProperty("--slots", hotbarSlots);
+hotbar.replaceChildren(...emptySlots(hotbarSlots));
 
 function renderUnreachable(error) {
     titleRow.dataset.state = "unknown";
-    setTitleWord("MINECRAFT", "DS Network, a Minecraft server: status unknown");
+    setTitleState("status unknown");
     titleMeta.textContent = "no answer";
     if (!lastStatus) {
         serverList.replaceChildren(h("div", { class: "server-row is-offline" },

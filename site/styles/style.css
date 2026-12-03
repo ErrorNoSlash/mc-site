@@ -245,10 +245,9 @@ textarea {
     }
 }
 
-/* rounded button */
+/* button: square, minecraft has no round corners */
 .pill {
     border: var(--line-width) solid var(--foreground);
-    border-radius: 3.125rem;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -331,9 +330,27 @@ textarea {
             vertical-align: -0.1em;
         }
 
-        .title-meta {
+        /* the name may shrink with "..." instead of making the row wider than the screen */
+        .title-name {
+            min-width: 0;
             overflow: hidden;
             text-overflow: ellipsis;
+        }
+
+        /* the status on the right, in a box: "online · 3/20" */
+        .title-meta {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.3em 0.85em 0.35em;
+            border: var(--line-width) solid var(--foreground);
+            background: var(--surface);
+            font: 700 0.8125rem / 1 var(--font-mono);
+            text-transform: uppercase;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            /* a solid box: no need for the frosted glass the other label gets */
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
         }
 
         &>span {
@@ -398,6 +415,15 @@ textarea {
         .echo,
         & h1 {
             font-size: min(calc(100cqw / 3.9), calc((100cqh - 3.7rem) / 1.44));
+        }
+    }
+
+    /* a long word (MINECRAFT, the main page): smaller letters, so all nine fit across the row */
+    &.wide {
+
+        .echo,
+        & h1 {
+            font-size: min(calc(100cqw / 8.2), calc((100cqh - 3.7rem) / 1.44));
         }
     }
 }
@@ -489,6 +515,22 @@ textarea {
         flex-direction: column;
         justify-content: center;
         gap: 0.15rem;
+
+        /* the same address for java and bedrock: shown once, with a label that says so */
+        &[data-same] {
+            &> :nth-child(-n+2) {
+                display: none;
+            }
+
+            .same-only {
+                display: inline;
+            }
+        }
+    }
+
+    /* the address: the biggest thing in the intro row, it's what people come for */
+    .address {
+        font-size: clamp(1.35rem, 2.5vw, 2.3rem);
     }
 
     .lead-cta {
@@ -512,6 +554,12 @@ textarea {
 
         .arrow {
             font: 900 clamp(2.25rem, 6vw, 5.5rem) / 1 var(--font-display);
+        }
+
+        /* what the button does, in big letters */
+        .cta-words {
+            font: 900 clamp(1.1rem, 2vw, 1.9rem) / 1 var(--font-display);
+            letter-spacing: -0.01em;
         }
     }
 }
@@ -541,7 +589,7 @@ textarea {
         content: "copy";
         display: inline-block;
         margin-left: 0.5rem;
-        padding: 0.15rem 0.4rem;
+        padding: 0.2rem 0.55rem;
         border: var(--line-width) solid currentColor;
         font: 700 0.625rem / 1 var(--font-mono);
         letter-spacing: 0.04em;
@@ -599,6 +647,112 @@ textarea {
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
 }
 
+/* how to join: its label, then three steps side by side, a line between them */
+.steps {
+    grid-template-columns: auto repeat(3, minmax(0, 1fr));
+
+    &>*+* {
+        border-left: var(--line-width) solid var(--line-color);
+    }
+}
+
+/* "how to join", in front of the three steps */
+.steps-label {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0.5rem var(--pad);
+
+    & b {
+        font: 900 clamp(1.5rem, 2.6vw, 2.3rem) / 0.95 var(--font-display);
+    }
+}
+
+/* one step, like a contact link: its small number, the big word with a line under it, its button on the right */
+.step {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    align-items: end;
+    column-gap: clamp(0.6rem, 1.2vw, 1rem);
+    padding: 0.4rem var(--pad) 0.5rem;
+    border: none;
+    background: none;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.3s, color 0.3s;
+
+    /* the keyboard gets the same fill as the mouse */
+    &:focus-visible {
+        background: var(--foreground);
+        color: var(--background);
+    }
+
+    /* the address was copied: the button says so for a moment (copy.js adds is-copied) */
+    &.is-copied {
+        .step-go-label {
+            display: none;
+        }
+
+        .step-go::before {
+            content: "COPIED \2713";
+            animation: copied-pop 0.35s var(--ease-pop);
+        }
+    }
+}
+
+/* the step's number, small and at the top, like the numbers on the contact links */
+.step-number {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    align-self: start;
+    padding-top: 0.2rem;
+    font-size: 0.6875rem;
+    opacity: 0.6;
+}
+
+/* the step itself: one heavy word */
+.step-name {
+    grid-column: 2;
+    grid-row: 1;
+    font: 900 clamp(1.4rem, 2.2vw, 2rem) / 0.95 var(--font-display);
+    letter-spacing: -0.02em;
+}
+
+/* what the step means, under the word */
+.step-detail {
+    grid-column: 2;
+    grid-row: 2;
+    margin-top: 0.25rem;
+    font-size: 0.75rem;
+    opacity: 0.65;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* the step's button on the right, like the GO buttons on the contact site */
+.step-go {
+    grid-column: 3;
+    grid-row: 1 / 3;
+    align-self: center;
+}
+
+/* pointing at a step: the whole box fills in, its button flips the other way */
+@media (hover: hover) and (pointer: fine) {
+    .step:hover {
+        background: var(--foreground);
+        color: var(--background);
+
+        .step-go {
+            border-color: var(--background);
+            background: var(--background);
+            color: var(--foreground);
+        }
+    }
+}
+
 /* the two halves of the content row */
 .servers,
 .join {
@@ -627,6 +781,20 @@ textarea {
     & > .caption {
         flex: none;
         white-space: nowrap;
+    }
+
+    /* the block's plain title (SERVERS, ASK TO JOIN) */
+    .block-title {
+        font: 900 clamp(1.05rem, 1.5vw, 1.4rem) / 1 var(--font-display);
+        letter-spacing: 0.02em;
+    }
+
+    /* the terminal line after it: small and quiet, a detail for the curious */
+    .block-prompt {
+        margin-left: 0.5rem;
+        font-size: 0.75rem;
+        font-weight: 400;
+        opacity: 0.5;
     }
 }
 
@@ -665,10 +833,12 @@ textarea {
         opacity: 0.6;
     }
 
+    /* the name in capitals, like the links on the contact site */
     .server-name {
         display: block;
-        font: 800 clamp(1.35rem, 2.6vw, 2.1rem) / 1.05 var(--font-display);
+        font: 900 clamp(1.35rem, 2.6vw, 2.1rem) / 1.05 var(--font-display);
         letter-spacing: -0.02em;
+        text-transform: uppercase;
         overflow-wrap: anywhere;
     }
 
@@ -680,10 +850,17 @@ textarea {
         overflow-wrap: anywhere;
     }
 
+    /* players and ping bars (or OFF and the crossed-out signal, or the archive arrow) in a box;
+       every box the same size, its contents centred */
     .server-state {
         display: inline-flex;
         align-items: center;
+        justify-content: center;
         gap: 0.6rem;
+        width: 6.5rem;
+        height: 2.25rem;
+        padding: 0 0.5rem;
+        border: var(--line-width) solid currentColor;
         font: 700 0.875rem var(--font-pixel);
         white-space: nowrap;
     }
@@ -711,20 +888,12 @@ textarea {
             text-decoration-thickness: 0.08em;
             opacity: 0.55;
         }
-
-        .ping-bars {
-            opacity: 0.6;
-        }
     }
 
     /* turned off on purpose: dimmed, but not struck through like a server that is down */
     &.is-off {
         .server-name {
             opacity: 0.55;
-        }
-
-        .ping-bars {
-            opacity: 0.35;
         }
     }
 
@@ -739,6 +908,80 @@ textarea {
     display: grid;
     gap: 0.9rem;
     padding: clamp(0.875rem, 2vw, 1.5rem);
+
+    /* its fields: a dark, sunken box like minecraft's text fields */
+    .field :is(input, textarea) {
+        padding: 0.7rem 0.95rem;
+        border: 0.125rem solid color-mix(in srgb, var(--foreground) 22%, transparent);
+        background: var(--background);
+        box-shadow: inset 0.2rem 0.2rem 0 rgb(0 0 0 / 0.45);
+        caret-color: var(--foreground);
+        transition: border-color 0.2s;
+
+        /* pointing at a field: its edge lights up a little */
+        &:hover {
+            border-color: color-mix(in srgb, var(--foreground) 45%, transparent);
+        }
+
+        /* typing in a field: the edge goes fully white, the box stays sunken (nothing sticks out) */
+        &:focus {
+            border-color: var(--foreground);
+            box-shadow: inset 0.2rem 0.2rem 0 rgb(0 0 0 / 0.45);
+        }
+
+        /* the example text: quieter */
+        &::placeholder {
+            opacity: 0.3;
+        }
+    }
+
+    /* the username: big, like a name tag */
+    .field input {
+        font-size: 1.15rem;
+        letter-spacing: 0.02em;
+    }
+
+    /* the labels above the fields: a touch brighter, so they read as labels */
+    .field .caption {
+        opacity: 0.85;
+    }
+}
+
+/* light mode: a lighter sunken shadow, black would look like a hole */
+:root[data-theme="light"] .request-form .field :is(input, textarea) {
+    box-shadow: inset 0.2rem 0.2rem 0 rgb(0 0 0 / 0.08);
+}
+
+/* on the page the form sits on a rounded card, like the whoami card on the contact site
+   (the one round thing on the page) */
+.join .request-form {
+    margin: clamp(0.75rem, 1.2vw, 1.25rem);
+    padding: clamp(1rem, 1.4vw, 1.5rem) clamp(1.2rem, 2vw, 2rem);
+    gap: 0.75rem;
+    border-radius: 1.25rem;
+    background: var(--surface);
+}
+
+/* the little { whitelist } label of the card, like { whoami } */
+.form-tag {
+    font-size: 0.6875rem;
+    opacity: 0.6;
+}
+
+/* on the page it sits in the card's top right corner, so it costs no row */
+.join .form-tag {
+    position: absolute;
+    top: clamp(1rem, 1.4vw, 1.5rem);
+    right: clamp(1.2rem, 2vw, 2rem);
+}
+
+/* in the join popup the window is already the frame: no padding and no label there */
+.panel .request-form {
+    padding: 0;
+
+    .form-tag {
+        display: none;
+    }
 }
 
 /* java / bedrock choice */
@@ -757,7 +1000,7 @@ textarea {
     }
 }
 
-/* radio buttons drawn as pills */
+/* radio buttons drawn as square buttons */
 .choice {
     position: relative;
 
@@ -775,7 +1018,6 @@ textarea {
         height: 2.25rem;
         padding: 0 1.1rem 0.15rem;
         border: var(--line-width) solid var(--foreground);
-        border-radius: 3.125rem;
         background: var(--surface);
         font-weight: 700;
         transition: background-color 0.3s, color 0.3s, border-color 0.3s, box-shadow 0.3s;
@@ -867,7 +1109,6 @@ textarea {
         width: 150%;
         min-height: 150%;
         aspect-ratio: 1;
-        border-radius: 50%;
         background: var(--foreground);
         transform: translate(-50%, -50%) scale(0);
         transition: transform 0.6s;
@@ -954,6 +1195,28 @@ html.is-framed body {
     justify-content: space-between;
     gap: 1rem;
     padding: 0.6rem 0.875rem;
+    font-size: 0.75rem;
+
+    & a {
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+}
+
+/* the main page's footer: one filled bar inside the row, like the contact site's */
+.site-footer:has(.footer-pill) {
+    display: block;
+    padding: 0.55rem;
+}
+
+/* the bar itself: copyright left, contact right */
+.footer-pill {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.4rem 1.15rem 0.45rem;
+    background: var(--foreground);
+    color: var(--background);
     font-size: 0.75rem;
 
     & a {
@@ -1057,8 +1320,9 @@ body.popup-open .sheet :is(*, *::before, *::after) {
         padding: 0.25rem 0 0;
     }
 
-    /* a focused field marks itself inside its own edge, so nothing sticks out past the buttons */
-    .field :is(input, textarea):focus {
+    /* a focused field marks itself inside its own edge, so nothing sticks out past the buttons
+       (the request form's sunken fields have their own focus look) */
+    .field :is(input, textarea):focus:not(.request-form *) {
         box-shadow: inset 0 0 0 0.125rem var(--foreground);
     }
 
@@ -1246,7 +1510,6 @@ body.popup-open .sheet :is(*, *::before, *::after) {
         width: 150%;
         min-height: 150%;
         aspect-ratio: 1;
-        border-radius: 50%;
         background: var(--foreground);
         transform: translate(-50%, -50%) scale(0);
         transition: transform 0.5s var(--ease-out);
@@ -1430,9 +1693,79 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     height: 2.5rem;
 }
 
-/* an archived world's lines wrap instead of being cut off */
-.mc-entry.is-archived small {
-    white-space: normal;
+/* how many archived worlds and how much space, between the intro and the list */
+.archive-count {
+    margin: 0 0 0.5rem;
+    font: 700 0.75rem var(--font-pixel);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    opacity: 0.75;
+}
+
+/* the archived worlds: a bit more room between them, with a dashed line between them */
+.archive-list {
+    gap: 0;
+    padding: 0.25rem 0.5rem;
+
+    .mc-entry+.mc-entry {
+        border-top: 0.125rem dashed color-mix(in srgb, var(--foreground) 22%, transparent);
+    }
+}
+
+/* one archived world: its picture, its name and lines, its size on the right */
+.mc-entry.is-archived {
+    grid-template-columns: 4rem minmax(0, 1fr) auto;
+    gap: 1rem;
+    padding: 0.75rem 0.25rem;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+
+    /* the first world has no line above it */
+    &:first-child {
+        border-top: none;
+    }
+
+    /* the name: a size up, like a world name in the game */
+    & b {
+        font-size: 1.15rem;
+    }
+
+    /* its lines wrap instead of being cut off */
+    & small {
+        white-space: normal;
+    }
+
+    /* the date line: right under the name */
+    .world-date {
+        margin-top: 0.15rem;
+        opacity: 0.7;
+    }
+
+    /* the line about the world: quieter */
+    .world-about {
+        margin-top: 0.3rem;
+        line-height: 1.45;
+        opacity: 0.5;
+    }
+}
+
+/* a world's picture: a little landscape in a frame, like the world list thumbnails */
+.world-thumb {
+    width: 4rem;
+    height: 4rem;
+    border: 0.125rem solid var(--foreground);
+    background: var(--background);
+    box-shadow: 0.1875rem 0.1875rem 0 color-mix(in srgb, #000 40%, transparent);
+}
+
+/* how big the world's backup is, in a box like the server list's */
+.world-size {
+    align-self: start;
+    padding: 0.3rem 0.55rem;
+    border: 0.125rem solid var(--foreground);
+    font: 700 0.8125rem var(--font-pixel);
+    white-space: nowrap;
 }
 
 /* players and ping bars on the right of an entry */
@@ -2025,47 +2358,36 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     }
 }
 
-/* online now: a hotbar of player heads */
+/* players online, at the top of the server list: the count, then a hotbar of player heads */
 .hotbar-row {
+    display: grid;
     grid-template-columns: auto minmax(0, 1fr);
+    border-bottom: var(--line-width) solid var(--line-color);
 
     &>*+* {
         border-left: var(--line-width) solid var(--line-color);
     }
 }
 
-/* the "online now" count left of the hotbar */
+/* the "players online" count left of the hotbar */
 .hotbar-label {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    min-width: 8rem;
-    padding: 0.6rem var(--pad);
+    min-width: 0;
+    padding: 0.45rem var(--pad);
 
     & b {
-        font: 900 clamp(1.75rem, 3.5vw, 2.6rem) / 1 var(--font-display);
+        font: 900 clamp(1.4rem, 2.6vw, 2.1rem) / 1 var(--font-display);
     }
 }
 
-/* the cell holding the hotbar and the hint */
+/* the cell holding the hotbar: the hotbar in the middle */
 .hotbar-cell {
-    /* hotbar in the middle, hint on the right */
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, max-content) minmax(0, 1fr);
+    display: flex;
+    justify-content: center;
     align-items: center;
-    gap: 1rem;
-    padding: 0.35rem var(--pad);
-
-    .hotbar-scroll {
-        grid-column: 2;
-    }
-
-    .hotbar-hint {
-        grid-column: 3;
-        justify-self: end;
-        opacity: 0.6;
-        text-align: right;
-    }
+    padding: 0.3rem calc(var(--pad) - 0.4rem);
 }
 
 /* more players than slots: the hotbar scrolls sideways (wheel, drag or swipe) */
@@ -2081,7 +2403,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 
 /* the hotbar itself: one square per slot */
 .hotbar {
-    --slot: clamp(1.9rem, 5.2vw, 4rem);
+    --slot: clamp(1.8rem, 2.8vw, 2.7rem);
     display: grid;
     /* one row a slot high, there from the start, so filling it in (status.js) does not push the page down */
     grid-template-columns: repeat(var(--slots, 12), var(--slot));
@@ -2760,10 +3082,6 @@ body.cursor-on-link {
         }
     }
 
-    .hotbar-hint {
-        display: none;
-    }
-
     .hotbar-label {
         flex-direction: row;
         justify-content: flex-start;
@@ -2771,18 +3089,8 @@ body.cursor-on-link {
         gap: 0.75rem;
     }
 
-    .hotbar {
-        --slot: min(3rem, calc((100vw - 4.25rem) / 9));
-    }
-
-    .hotbar-cell {
-        grid-template-columns: minmax(0, 1fr);
-        justify-items: center;
-
-        .hotbar-scroll {
-            grid-column: 1;
-            max-width: 100%;
-        }
+    .hotbar-cell .hotbar-scroll {
+        max-width: 100%;
     }
 
     /* the form is right below on a phone, so the jump button goes */
@@ -2886,6 +3194,67 @@ body.cursor-on-link {
         flex-direction: column;
         gap: 0.2rem;
     }
+
+    /* the name above the title: just DS NETWORK, so the status box fits beside it */
+    .title-sub {
+        display: none;
+    }
+
+    /* no room for the "how to join" label: the three steps fill the row */
+    .steps {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .steps-label {
+        display: none;
+    }
+
+    /* the steps' line on the left starts at the first real step */
+    .steps-label+.step {
+        border-left: none;
+    }
+
+    /* a step: just the number and the word, the whole box is the button */
+    .step {
+        grid-template-columns: auto minmax(0, 1fr);
+        padding: 0.45rem 0.7rem 0.55rem;
+
+        :is(.step-detail, .step-go) {
+            display: none;
+        }
+    }
+
+    /* a smaller word */
+    .step-name {
+        font-size: 1.35rem;
+    }
+
+    /* copied on a phone: the word itself says so */
+    .step.is-copied .step-name {
+        font-size: 0;
+
+        &::before {
+            content: "COPIED";
+            font-size: 1.35rem;
+        }
+    }
+
+    /* archived worlds: smaller pictures, the size moves under the name */
+    .mc-entry.is-archived {
+        grid-template-columns: 3rem minmax(0, 1fr);
+        gap: 0.75rem;
+
+        .world-size {
+            grid-column: 2;
+            justify-self: start;
+            margin-top: 0.4rem;
+        }
+    }
+
+    .world-thumb {
+        width: 3rem;
+        height: 3rem;
+    }
 }
 
 
@@ -2972,6 +3341,14 @@ body.fit {
 }
 
 /* small laptops and tablets: sized by the window height only */
+/* computers: the title row (and the world behind it) stays a bit lower than it could be, so the
+   servers and the form get more of the screen; it still gives way first when they need room */
+@media (min-width: 981px) {
+    body.fit .hero {
+        --title-max: clamp(12rem, 25dvh, 20rem);
+    }
+}
+
 @media (min-width: 761px) and (max-width: 1199px) {
     html:has(body.fit) {
         font-size: clamp(11px, 100dvh / 70, 16px);
@@ -2980,10 +3357,6 @@ body.fit {
 
 /* tablets keep status and join side by side, so it all fits on one screen */
 @media (min-width: 761px) and (max-width: 980px) and (min-height: 601px) {
-    body.fit .hotbar-hint {
-        display: none;
-    }
-
     body.fit .lead {
         grid-template-columns: minmax(0, 5fr) minmax(0, 5fr) minmax(0, 2fr);
     }
@@ -3029,17 +3402,6 @@ body.fit {
             }
         }
 
-        /* same address for java and bedrock: say it once */
-        .lead-address[data-same] {
-            &> :nth-child(-n+2) {
-                display: none;
-            }
-
-            .same-only {
-                display: inline;
-            }
-        }
-
         .lead-text {
             padding-block: 0.75rem;
         }
@@ -3049,8 +3411,7 @@ body.fit {
             grid-template-columns: minmax(0, 1fr);
         }
 
-        .hotbar-label,
-        .hotbar-hint {
+        .hotbar-label {
             display: none;
         }
 
@@ -3236,532 +3597,5 @@ body.fit {
 @media (max-width: 47.99rem) {
     :root.can-theme .nav-tabs .theme-divider {
         margin-inline: 0.375rem;
-    }
-}
-
-/* ------------------------------ */
-/* JOIN PAGE LAYOUT               */
-/* ------------------------------ */
-/* the status beside the title: a small pill with a blinking block, like a cursor that says it's alive */
-.title .title-label .title-meta {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.55em;
-    padding: 0.3em 0.85em 0.35em;
-    border: var(--line-width) solid var(--foreground);
-    border-radius: 3.125rem;
-    background: var(--surface);
-    font: 700 0.8125rem / 1 var(--font-mono);
-    text-transform: uppercase;
-}
-
-/* how to join: its label, then three steps side by side, a line between them */
-.steps {
-    grid-template-columns: auto repeat(3, minmax(0, 1fr));
-
-    &>*+* {
-        border-left: var(--line-width) solid var(--line-color);
-    }
-}
-
-/* one step, like a contact link: its small number, the big word with a line under it, its button on the right */
-.step {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-rows: auto auto;
-    align-items: end;
-    column-gap: clamp(0.6rem, 1.2vw, 1rem);
-    padding: 0.4rem var(--pad) 0.5rem;
-    border: none;
-    border-radius: 0;
-    background: none;
-    color: inherit;
-    text-align: left;
-    cursor: pointer;
-    transition: background-color 0.3s, color 0.3s;
-}
-
-/* the step's number, small and at the top, like the numbers on the contact links */
-.step-number {
-    grid-column: 1;
-    grid-row: 1 / 3;
-    align-self: start;
-    padding-top: 0.2rem;
-    font-size: 0.6875rem;
-    opacity: 0.6;
-}
-
-/* the step itself: one heavy word */
-.step-name {
-    grid-column: 2;
-    grid-row: 1;
-    font: 900 clamp(1.4rem, 2.2vw, 2rem) / 0.95 var(--font-display);
-    letter-spacing: -0.02em;
-}
-
-/* what the step means, under the word */
-.step-detail {
-    grid-column: 2;
-    grid-row: 2;
-    margin-top: 0.25rem;
-    font-size: 0.75rem;
-    opacity: 0.65;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-/* the step's button on the right, like the GO buttons on the contact site */
-.step-go {
-    grid-column: 3;
-    grid-row: 1 / 3;
-    align-self: center;
-}
-
-/* pointing at a step: the whole box fills in, its button flips the other way */
-@media (hover: hover) and (pointer: fine) {
-    .step:hover {
-        background: var(--foreground);
-        color: var(--background);
-
-        .step-go {
-            border-color: var(--background);
-            background: var(--background);
-            color: var(--foreground);
-        }
-    }
-}
-
-/* the keyboard gets the same fill as the mouse */
-.step:focus-visible {
-    background: var(--foreground);
-    color: var(--background);
-}
-
-/* the address was copied: the button says so for a moment (copy.js adds is-copied) */
-.step.is-copied {
-    .step-go-label {
-        display: none;
-    }
-
-    .step-go::before {
-        content: "COPIED \2713";
-        animation: copied-pop 0.35s var(--ease-pop);
-    }
-}
-
-/* online now, at the top of the server list: the count, then the hotbar */
-.servers .hotbar-row {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    border-bottom: var(--line-width) solid var(--line-color);
-}
-
-/* the count: a little smaller than it was as its own row */
-.servers .hotbar-label {
-    min-width: 0;
-    padding: 0.45rem var(--pad);
-
-    & b {
-        font-size: clamp(1.4rem, 2.6vw, 2.1rem);
-    }
-}
-
-/* the hotbar starts at the left, next to the count */
-.servers .hotbar-cell {
-    display: flex;
-    align-items: center;
-    padding: 0.3rem calc(var(--pad) - 0.4rem);
-}
-
-/* nine slots fit the column, a little smaller than the old full-width bar */
-.servers .hotbar {
-    --slot: clamp(1.8rem, 2.8vw, 2.7rem);
-}
-
-/* server names in capitals, like the links on the contact site */
-.server-row .server-name {
-    text-transform: uppercase;
-    font-weight: 900;
-}
-
-/* the players and ping bars sit in a pill, like the contact site's GO buttons */
-.server-row .server-state {
-    padding: 0.3rem 0.8rem 0.35rem;
-    border: var(--line-width) solid currentColor;
-    border-radius: 3.125rem;
-}
-
-/* every box on the right is the same size (players and bars, OFF, the archive arrow), its contents centred */
-.server-row .server-state {
-    box-sizing: border-box;
-    justify-content: center;
-    width: 6.5rem;
-    height: 2.25rem;
-    padding: 0 0.5rem;
-}
-
-/* the form sits on a rounded card, like the whoami card on the contact site */
-.join .request-form {
-    margin: clamp(0.75rem, 1.2vw, 1.25rem);
-    padding: clamp(1rem, 1.4vw, 1.5rem) clamp(1.2rem, 2vw, 2rem);
-    gap: 0.75rem;
-    border-radius: 1.25rem;
-    background: var(--surface);
-}
-
-/* the little label at the top of the card, like { whoami } */
-.form-tag {
-    font-size: 0.6875rem;
-    opacity: 0.6;
-}
-
-/* in the join popup the window is already the frame: no card and no label there */
-.panel .request-form {
-    margin: 0;
-    padding: 0;
-    border-radius: 0;
-    background: none;
-
-    .form-tag {
-        display: none;
-    }
-}
-
-/* the copy chip after an address: a small pill */
-.address::after {
-    padding: 0.2rem 0.55rem;
-    border-radius: 3.125rem;
-}
-
-/* footer: one rounded bar inside the row, like the contact site's */
-.site-footer:has(.footer-pill) {
-    display: block;
-    padding: 0.55rem;
-}
-
-/* the bar itself: filled, copyright left, contact right */
-.footer-pill {
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 0.4rem 1.15rem 0.45rem;
-    border-radius: 3.125rem;
-    background: var(--foreground);
-    color: var(--background);
-    font-size: 0.75rem;
-
-    & a {
-        text-decoration: underline;
-        text-underline-offset: 0.2em;
-    }
-}
-
-/* phones: the steps stay side by side, just the number and the word */
-@media (max-width: 760px) {
-    .step {
-        grid-template-columns: auto minmax(0, 1fr);
-        padding: 0.45rem 0.7rem 0.55rem;
-    }
-
-    /* no room for the line or the button: the whole box is the button */
-    .step :is(.step-detail, .step-go) {
-        display: none;
-    }
-
-    /* a smaller word */
-    .step-name {
-        font-size: 1.35rem;
-    }
-
-    /* copied on a phone: the word itself says so */
-    .step.is-copied .step-name {
-        font-size: 0;
-
-        &::before {
-            content: "COPIED";
-            font-size: 1.35rem;
-        }
-    }
-}
-
-
-/* ------------------------------ */
-/* CLEARER LABELS                 */
-/* ------------------------------ */
-/* a long word (MINECRAFT): smaller letters, so all nine fit across the row */
-.title.wide {
-
-    .echo,
-    & h1 {
-        font-size: min(calc(100cqw / 8.2), calc((100cqh - 3.7rem) / 1.44));
-    }
-}
-
-/* one address for java and bedrock: shown once, on every screen, with a label that says so */
-.lead-address[data-same] {
-    &> :nth-child(-n+2) {
-        display: none;
-    }
-
-    .same-only {
-        display: inline;
-    }
-}
-
-/* the address: the biggest thing in the intro row, it's what people come for */
-.lead .address {
-    font-size: clamp(1.35rem, 2.5vw, 2.3rem);
-}
-
-/* the jump button says what it does, in big letters */
-.lead-cta .cta-words {
-    font: 900 clamp(1.1rem, 2vw, 1.9rem) / 1 var(--font-display);
-    letter-spacing: -0.01em;
-}
-
-/* "how to join", in front of the three steps */
-.steps-label {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding: 0.5rem var(--pad);
-
-    & b {
-        font: 900 clamp(1.5rem, 2.6vw, 2.3rem) / 0.95 var(--font-display);
-    }
-}
-
-/* each block's plain title (SERVERS, ASK TO JOIN) */
-.block-title {
-    font: 900 clamp(1.05rem, 1.5vw, 1.4rem) / 1 var(--font-display);
-    letter-spacing: 0.02em;
-}
-
-/* the terminal line after it: small and quiet, a detail for the curious */
-.block-prompt {
-    margin-left: 0.5rem;
-    font-size: 0.75rem;
-    font-weight: 400;
-    opacity: 0.5;
-}
-
-/* the name above the title may shrink with "..." instead of making the row wider than the screen */
-.title .title-label .title-name {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-/* phones: no room for the label, the three steps fill the row */
-@media (max-width: 760px) {
-    /* the name above the title: just DS NETWORK, so the status pill fits beside it */
-    .title-sub {
-        display: none;
-    }
-
-    .steps {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-    .steps-label {
-        display: none;
-    }
-
-    /* the steps' line on the left starts at the first real step */
-    .steps-label+.step {
-        border-left: none;
-    }
-}
-
-/* ------------------------------ */
-/* MINECRAFT CORNERS AND ARROWS   */
-/* ------------------------------ */
-/* minecraft has no round corners: every pill, chip and bar on this site is square */
-:is(.pill, .choice span, .title .title-label .title-meta, .server-row .server-state, .footer-pill) {
-    border-radius: 0;
-}
-
-/* the one exception: the card the join form sits on keeps its round corners, like the whoami card */
-.join .request-form {
-    border-radius: 1.25rem;
-}
-
-/* the copy chip after an address: square too */
-.address::after {
-    border-radius: 0;
-}
-
-/* the fill that grows behind the send button and the contact link: a square, not a circle */
-:is(.submit, .contact-link)::after {
-    border-radius: 0;
-}
-
-/* players online: the hotbar sits in the middle of the strip */
-.servers .hotbar-cell {
-    justify-content: center;
-}
-
-
-/* ------------------------------ */
-/* BIGGER WORLD, BETTER FIELDS    */
-/* ------------------------------ */
-/* computers: the title row (and the moving world behind it) stays a bit lower than it could be,
-   so the servers and the form get more of the screen; it still gives way first when they need room */
-@media (min-width: 981px) {
-    body.fit .hero {
-        --title-max: clamp(12rem, 25dvh, 20rem);
-    }
-}
-
-/* the form's fields: a dark, sunken box like minecraft's text fields, sitting in the lighter card */
-.request-form .field :is(input, textarea) {
-    padding: 0.7rem 0.95rem;
-    border: 0.125rem solid color-mix(in srgb, var(--foreground) 22%, transparent);
-    background: var(--background);
-    box-shadow: inset 0.2rem 0.2rem 0 rgb(0 0 0 / 0.45);
-    caret-color: var(--foreground);
-    transition: border-color 0.2s;
-
-    /* pointing at a field: its edge lights up a little */
-    &:hover {
-        border-color: color-mix(in srgb, var(--foreground) 45%, transparent);
-    }
-
-    /* typing in a field: the edge goes fully white, the box stays sunken (nothing sticks out) */
-    &:focus {
-        border-color: var(--foreground);
-        box-shadow: inset 0.2rem 0.2rem 0 rgb(0 0 0 / 0.45);
-    }
-
-    /* the example text: quieter */
-    &::placeholder {
-        opacity: 0.3;
-    }
-}
-
-/* the username: big, like a name tag */
-.request-form .field input {
-    font-size: 1.15rem;
-    letter-spacing: 0.02em;
-}
-
-/* the labels above the fields: a touch brighter, so they read as labels */
-.request-form .field .caption {
-    opacity: 0.85;
-}
-
-/* light mode: a lighter sunken shadow, black would look like a hole */
-:root[data-theme="light"] .request-form .field :is(input, textarea) {
-    box-shadow: inset 0.2rem 0.2rem 0 rgb(0 0 0 / 0.08);
-}
-
-/* the { whitelist } label sits in the card's top right corner, so it costs no row */
-.join .request-form .form-tag {
-    position: absolute;
-    top: clamp(1rem, 1.4vw, 1.5rem);
-    right: clamp(1.2rem, 2vw, 2rem);
-}
-
-/* the crossed-out signal for a server that's off: as bright as the bars on the other boxes, the row's dimming aside */
-.server-row .ping-cross {
-    opacity: 1 !important;
-}
-
-/* the crossed-out signal is drawn on a square, so it gets a square box the size of the bars */
-.ping-cross {
-    width: 1.25rem;
-    height: 1.25rem;
-}
-
-/* ------------------------------ */
-/* ARCHIVED WORLDS POPUP          */
-/* ------------------------------ */
-/* how many worlds and how much space, between the intro and the list */
-.archive-count {
-    margin: 0 0 0.5rem;
-    font: 700 0.75rem var(--font-pixel);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    opacity: 0.75;
-}
-
-/* the list: a bit more room between the worlds, with a dashed line between them */
-.archive-list {
-    gap: 0;
-    padding: 0.25rem 0.5rem;
-
-    .mc-entry+.mc-entry {
-        border-top: 0.125rem dashed color-mix(in srgb, var(--foreground) 22%, transparent);
-    }
-}
-
-/* one archived world: its picture, its name and lines, its size on the right */
-.mc-entry.is-archived {
-    grid-template-columns: 4rem minmax(0, 1fr) auto;
-    gap: 1rem;
-    padding: 0.75rem 0.25rem;
-    border-left: none;
-    border-right: none;
-    border-bottom: none;
-
-    /* the name: a size up, like a world name in the game */
-    & b {
-        font-size: 1.15rem;
-    }
-
-    /* the date line: right under the name */
-    .world-date {
-        margin-top: 0.15rem;
-        opacity: 0.7;
-    }
-
-    /* the line about the world: quieter, wrapping */
-    .world-about {
-        margin-top: 0.3rem;
-        line-height: 1.45;
-        opacity: 0.5;
-    }
-}
-
-/* the first world has no line above it */
-.archive-list .mc-entry.is-archived:first-child {
-    border-top: none;
-}
-
-/* a world's picture: a little landscape in a frame, like the world list thumbnails */
-.world-thumb {
-    width: 4rem;
-    height: 4rem;
-    border: 0.125rem solid var(--foreground);
-    background: var(--background);
-    box-shadow: 0.1875rem 0.1875rem 0 color-mix(in srgb, #000 40%, transparent);
-}
-
-/* how big the world's backup is, in a box like the server list's */
-.world-size {
-    align-self: start;
-    padding: 0.3rem 0.55rem;
-    border: 0.125rem solid var(--foreground);
-    font: 700 0.8125rem var(--font-pixel);
-    white-space: nowrap;
-}
-
-/* phones: smaller pictures, the size moves under the name */
-@media (max-width: 760px) {
-    .mc-entry.is-archived {
-        grid-template-columns: 3rem minmax(0, 1fr);
-        gap: 0.75rem;
-
-        .world-size {
-            grid-column: 2;
-            justify-self: start;
-            margin-top: 0.4rem;
-        }
-    }
-
-    .world-thumb {
-        width: 3rem;
-        height: 3rem;
     }
 }
