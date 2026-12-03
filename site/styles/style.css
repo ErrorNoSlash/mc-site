@@ -753,6 +753,18 @@ textarea {
     }
 }
 
+/* the arrow in a button or link card (GO ↗, NameMC ↗): when its link or button is pointed at, it turns
+   to point straight to the right and moves a little that way, a clear "go" */
+.go-arrow {
+    display: inline-block;
+    transition: transform 0.3s var(--ease-out);
+}
+
+/* pointing at the link or button it sits in (or reaching it with the keyboard) */
+:is(a, button):is(:hover, :focus-visible) .go-arrow {
+    transform: translateX(0.15em) rotate(45deg);
+}
+
 /* the two halves of the content row */
 .servers,
 .join {
@@ -3570,6 +3582,11 @@ body.fit {
     .theme-icon,
     .prompt-card {
         transition: none;
+    }
+
+    /* the arrows in the buttons stay where they are */
+    :is(a, button):is(:hover, :focus-visible) .go-arrow {
+        transform: none;
     }
 }
 

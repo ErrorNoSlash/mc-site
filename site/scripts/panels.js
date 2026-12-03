@@ -62,7 +62,7 @@ function fillPlayerPanel(name) {
         ["playing on", servers.length ? servers.map(function (server) { return server.name; }).join(", ") : lastStatus.network.name]
     ]));
     const buttons = [h("button", { class: "mc-button", type: "button", "data-popup": "status" }, "Server List")];
-    if (!isBedrock) buttons.unshift(h("a", { class: "mc-button", href: "https://namemc.com/profile/" + encodeURIComponent(name), target: "_blank", rel: "noopener" }, "NameMC ↗"));
+    if (!isBedrock) buttons.unshift(h("a", { class: "mc-button", href: "https://namemc.com/profile/" + encodeURIComponent(name), target: "_blank", rel: "noopener" }, "NameMC ", h("span", { class: "go-arrow", "aria-hidden": "true" }, "↗")));
     document.querySelector("#panel-player-buttons").replaceChildren(...buttons);
 }
 

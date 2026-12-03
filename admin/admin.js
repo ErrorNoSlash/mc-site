@@ -419,7 +419,7 @@ function showPlayer(edition, name, uuid) {
         }, "Add To Whitelist");
     }
     const buttons = [];
-    if (edition === "java") buttons.push(h("a", { class: "mc-button", href: "https://namemc.com/profile/" + encodeURIComponent(uuid || name), target: "_blank", rel: "noopener" }, "NameMC ↗"));
+    if (edition === "java") buttons.push(h("a", { class: "mc-button", href: "https://namemc.com/profile/" + encodeURIComponent(uuid || name), target: "_blank", rel: "noopener" }, "NameMC ", h("span", { class: "go-arrow", "aria-hidden": "true" }, "↗")));
     if (action) buttons.push(action);
     if (!blocked) {
         buttons.push(h("button", {
