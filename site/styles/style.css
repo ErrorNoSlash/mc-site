@@ -3606,11 +3606,11 @@ body.fit {
 /* ------------------------------ */
 /* BIGGER WORLD, BETTER FIELDS    */
 /* ------------------------------ */
-/* computers: the title row (and the moving world behind it) may grow much taller; it still
-   gives way first when the servers or the form need the room */
+/* computers: the title row (and the moving world behind it) stays a little lower than before,
+   so the servers and the form get more of the screen; it still gives way first when they need room */
 @media (min-width: 981px) {
     body.fit .hero {
-        --title-max: clamp(18rem, 44dvh, 32rem);
+        --title-max: clamp(10rem, 18dvh, 13rem);
     }
 }
 
@@ -3661,4 +3661,15 @@ body.fit {
     position: absolute;
     top: clamp(1rem, 1.4vw, 1.5rem);
     right: clamp(1.2rem, 2vw, 2rem);
+}
+
+/* the crossed-out signal for a server that's off: as bright as the bars on the other boxes, the row's dimming aside */
+.server-row .ping-cross {
+    opacity: 1 !important;
+}
+
+/* the crossed-out signal is drawn on a square, so it gets a square box the size of the bars */
+.ping-cross {
+    width: 1.25rem;
+    height: 1.25rem;
 }

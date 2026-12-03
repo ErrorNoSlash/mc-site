@@ -129,6 +129,7 @@ function offText(off) {
 
 /*the five connection bars from the multiplayer screen*/
 function pingBars(online, latencyMs) {
+    if (!online) return pingCross();
     let level = 0;
     if (online) level = latencyMs < 150 ? 5 : latencyMs < 300 ? 4 : latencyMs < 600 ? 3 : latencyMs < 1000 ? 2 : 1;
     const bars = [2, 4, 6, 8, 10].map(function (height, index) {
@@ -136,6 +137,24 @@ function pingBars(online, latencyMs) {
     });
     const icon = pixelSvg(9, 10, bars, online ? level + " of 5 bars, " + latencyMs + " ms" : "not answering");
     icon.classList.add("ping-bars");
+    return icon;
+}
+
+/*not answering: signal bars with a line through them, in place of the ping bars.
+  icon: "cell-signal-slash" (bold) from Phosphor Icons, https://phosphoricons.com,
+  MIT License, Copyright (c) 2023 Phosphor Icons*/
+const signalSlashPath = "M92,152v48a12,12,0,0,1-24,0V152a12,12,0,0,1,24,0ZM40,180a12,12,0,0,0-12,12v8a12,12,0,0,0,24,0v-8A12,12,0,0,0,40,180Zm176.88,27.93-160-176A12,12,0,1,0,39.12,48.07L108,123.84V200a12,12,0,0,0,24,0V150.24l16,17.6V200a12,12,0,0,0,24,0v-5.76l27.12,29.83a12,12,0,0,0,17.76-16.14ZM160,115.74a12,12,0,0,0,12-12V72a12,12,0,0,0-24,0v31.74A12,12,0,0,0,160,115.74Zm40,44a12,12,0,0,0,12-12V32a12,12,0,0,0-24,0V147.74A12,12,0,0,0,200,159.74Z";
+
+function pingCross() {
+    const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    icon.setAttribute("viewBox", "0 0 256 256");
+    icon.setAttribute("fill", "currentColor");
+    icon.setAttribute("role", "img");
+    icon.setAttribute("aria-label", "not answering");
+    const shape = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    shape.setAttribute("d", signalSlashPath);
+    icon.appendChild(shape);
+    icon.classList.add("ping-bars", "ping-cross");
     return icon;
 }
 
