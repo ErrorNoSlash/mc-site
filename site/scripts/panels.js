@@ -16,14 +16,6 @@ function serverIcon(isNetwork) {
     return icon;
 }
 
-/*an archived world: a closed chest*/
-function chestIcon() {
-    const icon = pixelSvg(8, 8, [[0, 1, 8, 7, 0.25], [0, 1, 8, 1, 0.75], [0, 3, 8, 1, 0.75], [0, 7, 8, 1, 0.75],
-        [0, 1, 1, 7, 0.75], [7, 1, 1, 7, 0.75], [3, 3, 2, 2, 0.95]]);
-    icon.classList.add("mc-icon");
-    return icon;
-}
-
 function serverEntry(server, isNetwork, index) {
     const detail = !server.online ? (server.off ? offText(server.off) : "Can't connect to server")
         : isNetwork ? site.javaAddress + (server.motd ? " · " + server.motd : "")
@@ -87,22 +79,62 @@ function sizeText(bytes) {
     return (size >= 10 || unit === 0 ? Math.round(size) : size.toFixed(1)) + " " + units[unit];
 }
 
+/*a world's picture, like the thumbnails in the game's world list: a little 16×16 landscape (sky, a
+  sun, hills with grass on top, dirt, the odd stone and tree), always the same for the same name*/
+function worldThumb(name) {
+    let seed = 0;
+    for (const letter of name) seed = (seed * 31 + letter.charCodeAt(0)) >>> 0;
+    function random() {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        return seed / 4294967296;
+    }
+    // sky: lighter towards the top, a square sun, a cloud
+    const rects = [[0, 0, 16, 16, 0.16], [0, 0, 16, 3, 0.26], [0, 3, 16, 2, 0.21]];
+    rects.push([2 + Math.floor(random() * 4), 2, 2, 2, 0.95]);
+    const cloudX = 8 + Math.floor(random() * 4);
+    rects.push([cloudX, 3, 4, 1, 0.5], [cloudX + 1, 2, 2, 1, 0.5]);
+    // hills: one column at a time, grass on top, dirt under it, the odd stone
+    let ground = 9 + Math.floor(random() * 2);
+    const treeAt = 2 + Math.floor(random() * 11);
+    const heights = [];
+    for (let x = 0; x < 16; x++) {
+        ground = Math.max(7, Math.min(12, ground + Math.round((random() - 0.5) * 2.4)));
+        heights.push(ground);
+        rects.push([x, ground, 1, 1, 0.95]);
+        rects.push([x, ground + 1, 1, 1, 0.7]);
+        rects.push([x, ground + 2, 1, 16 - ground - 2, 0.5]);
+        if (random() > 0.7) rects.push([x, ground + 3 + Math.floor(random() * 3), 1, 1, 0.3]);
+    }
+    // a tree: trunk and a round-ish crown
+    const base = heights[treeAt];
+    rects.push([treeAt, base - 3, 1, 3, 0.6]);
+    rects.push([treeAt - 1, base - 6, 3, 3, 0.85], [treeAt - 2, base - 5, 5, 1, 0.85]);
+    const thumb = pixelSvg(16, 16, rects);
+    thumb.classList.add("world-thumb");
+    return thumb;
+}
+
 function archiveEntry(world) {
-    const archivedOn = new Date(world.archivedAt).toLocaleDateString([], { month: "short", year: "numeric" });
+    const archivedOn = new Date(world.archivedAt).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
     const about = site.serverInfo[world.name.toLowerCase()];
     return h("div", { class: "mc-entry is-archived" },
-        chestIcon(),
+        worldThumb(world.name),
         h("span", { class: "mc-entry-text" },
             h("b", null, world.name),
-            h("small", null, "archived " + archivedOn + (typeof world.size === "number" ? " · " + sizeText(world.size) : "")),
-            about ? h("small", null, about) : null
-        )
+            h("small", { class: "world-date" }, "archived " + archivedOn),
+            about ? h("small", { class: "world-about" }, about) : null
+        ),
+        typeof world.size === "number" ? h("span", { class: "world-size" }, sizeText(world.size)) : null
     );
 }
 
 function fillArchivePanel(worlds) {
     const newestFirst = [...(worlds || [])].sort(function (a, b) { return b.archivedAt.localeCompare(a.archivedAt); });
     document.querySelector("#panel-archive-list").replaceChildren(...newestFirst.map(archiveEntry));
+    // the line above the list: how many worlds, and how much space they take together
+    const total = newestFirst.reduce(function (sum, world) { return sum + (typeof world.size === "number" ? world.size : 0); }, 0);
+    document.querySelector("#panel-archive-count").textContent = newestFirst.length + (newestFirst.length === 1 ? " world" : " worlds")
+        + (total ? " · " + sizeText(total) + " packed away" : "");
 }
 
 /* a server: a line about it from config.js and what the status says, with who's on as heads that

@@ -3673,3 +3673,95 @@ body.fit {
     width: 1.25rem;
     height: 1.25rem;
 }
+
+/* ------------------------------ */
+/* ARCHIVED WORLDS POPUP          */
+/* ------------------------------ */
+/* how many worlds and how much space, between the intro and the list */
+.archive-count {
+    margin: 0 0 0.5rem;
+    font: 700 0.75rem var(--font-pixel);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    opacity: 0.75;
+}
+
+/* the list: a bit more room between the worlds, with a dashed line between them */
+.archive-list {
+    gap: 0;
+    padding: 0.25rem 0.5rem;
+
+    .mc-entry+.mc-entry {
+        border-top: 0.125rem dashed color-mix(in srgb, var(--foreground) 22%, transparent);
+    }
+}
+
+/* one archived world: its picture, its name and lines, its size on the right */
+.mc-entry.is-archived {
+    grid-template-columns: 4rem minmax(0, 1fr) auto;
+    gap: 1rem;
+    padding: 0.75rem 0.25rem;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+
+    /* the name: a size up, like a world name in the game */
+    & b {
+        font-size: 1.15rem;
+    }
+
+    /* the date line: right under the name */
+    .world-date {
+        margin-top: 0.15rem;
+        opacity: 0.7;
+    }
+
+    /* the line about the world: quieter, wrapping */
+    .world-about {
+        margin-top: 0.3rem;
+        line-height: 1.45;
+        opacity: 0.5;
+    }
+}
+
+/* the first world has no line above it */
+.archive-list .mc-entry.is-archived:first-child {
+    border-top: none;
+}
+
+/* a world's picture: a little landscape in a frame, like the world list thumbnails */
+.world-thumb {
+    width: 4rem;
+    height: 4rem;
+    border: 0.125rem solid var(--foreground);
+    background: var(--background);
+    box-shadow: 0.1875rem 0.1875rem 0 color-mix(in srgb, #000 40%, transparent);
+}
+
+/* how big the world's backup is, in a box like the server list's */
+.world-size {
+    align-self: start;
+    padding: 0.3rem 0.55rem;
+    border: 0.125rem solid var(--foreground);
+    font: 700 0.8125rem var(--font-pixel);
+    white-space: nowrap;
+}
+
+/* phones: smaller pictures, the size moves under the name */
+@media (max-width: 760px) {
+    .mc-entry.is-archived {
+        grid-template-columns: 3rem minmax(0, 1fr);
+        gap: 0.75rem;
+
+        .world-size {
+            grid-column: 2;
+            justify-self: start;
+            margin-top: 0.4rem;
+        }
+    }
+
+    .world-thumb {
+        width: 3rem;
+        height: 3rem;
+    }
+}
