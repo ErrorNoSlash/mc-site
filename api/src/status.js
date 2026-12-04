@@ -50,24 +50,24 @@ export function plainText(component) {
 }
 
 export function ping(host, port, timeoutMs = 3000) {
-    return new Promise((resolve) => {
+    return new Promise(function (resolve) {
         const started = Date.now();
         const socket = net.connect({ host, port });
         let buffer = Buffer.alloc(0);
         let finished = false;
 
-        const finish = (result) => {
+        const finish = function (result) {
             if (finished) return;
             finished = true;
             socket.destroy();
             resolve(result);
         };
 
-        socket.setTimeout(timeoutMs, () => finish({ online: false, error: "timeout" }));
-        socket.on("error", (error) => finish({ online: false, error: error.code || error.message }));
-        socket.on("close", () => finish({ online: false, error: "closed" }));
+        socket.setTimeout(timeoutMs, function () { finish({ online: false, error: "timeout" }); });
+        socket.on("error", function (error) { finish({ online: false, error: error.code || error.message }); });
+        socket.on("close", function () { finish({ online: false, error: "closed" }); });
 
-        socket.on("connect", () => {
+        socket.on("connect", function () {
             const portBytes = Buffer.alloc(2);
             portBytes.writeUInt16BE(port);
             // handshake (protocol -1 = "just asking"), next state 1 = status; then the status request
@@ -75,7 +75,7 @@ export function ping(host, port, timeoutMs = 3000) {
             socket.write(packet(0x00));
         });
 
-        socket.on("data", (chunk) => {
+        socket.on("data", function (chunk) {
             buffer = Buffer.concat([buffer, chunk]);
             if (buffer.length > 1024 * 1024) return finish({ online: false, error: "response too large" });
             try {
@@ -108,7 +108,7 @@ function summarise(server, result) {
         online: Number(players.online) || 0,
         max: Number(players.max) || 0,
         names: config.showPlayerNames && Array.isArray(players.sample)
-            ? players.sample.map((player) => plainText(player.name)).filter((name) => /^[.\w]{1,16}$/.test(name))
+            ? players.sample.map(function (player) { return plainText(player.name); }).filter(function (name) { return /^[.\w]{1,16}$/.test(name); })
             : [],
     };
     if (typeof response.favicon === "string" && response.favicon.startsWith("data:image/png;base64,")) {
@@ -126,15 +126,15 @@ export async function getStatus() {
     if (cached && Date.now() - cachedAt < config.statusCacheSeconds * 1000) return cached;
     if (inFlight) return inFlight;
 
-    inFlight = (async () => {
+    inFlight = (async function () {
         // archived worlds (mc-backup --archive) are not pinged or shown; they are listed apart
         const archived = readArchived();
-        const archivedNames = new Set(archived.map((world) => world.name.toLowerCase()));
-        const live = config.servers.filter((server, index) => index === 0 || !archivedNames.has(server.name.toLowerCase()));
-        const results = await Promise.all(live.map((server) => ping(server.host, server.port)));
+        const archivedNames = new Set(archived.map(function (world) { return world.name.toLowerCase(); }));
+        const live = config.servers.filter(function (server, index) { return index === 0 || !archivedNames.has(server.name.toLowerCase()); });
+        const results = await Promise.all(live.map(function (server) { return ping(server.host, server.port); }));
         // a server that isn't answering but was turned off on purpose (mc-off) says so, instead of "down"
-        const off = new Map(readOff().map((entry) => [entry.name.toLowerCase(), entry]));
-        const summaries = live.map((server, index) => {
+        const off = new Map(readOff().map(function (entry) { return [entry.name.toLowerCase(), entry]; }));
+        const summaries = live.map(function (server, index) {
             const summary = summarise(server, results[index]);
             const turnedOff = off.get(server.name.toLowerCase());
             if (index > 0 && !summary.online && turnedOff) summary.off = { since: turnedOff.since, reason: turnedOff.reason };
@@ -144,7 +144,7 @@ export async function getStatus() {
         cached = { updatedAt: new Date().toISOString(), network, servers, archived };
         cachedAt = Date.now();
         return cached;
-    })().finally(() => {
+    })().finally(function () {
         inFlight = null;
     });
     return inFlight;

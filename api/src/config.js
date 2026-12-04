@@ -9,13 +9,13 @@ function trimSlash(value) {
 }
 
 function list(value) {
-    return (value || "").split(",").map((item) => item.trim()).filter(Boolean);
+    return (value || "").split(",").map(function (item) { return item.trim(); }).filter(Boolean);
 }
 
 /* "DS Network=velocity:25565, survival=mc-survival:25565" → [{ name, host, port }]
    The first entry is the proxy everyone joins through. */
 function parseServers(value) {
-    return list(value).map((entry) => {
+    return list(value).map(function (entry) {
         const [name, address] = entry.includes("=") ? entry.split("=") : [entry, entry];
         const [host, port] = address.trim().split(":");
         return { name: name.trim(), host, port: Number(port) || 25565 };

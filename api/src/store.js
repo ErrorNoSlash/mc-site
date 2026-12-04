@@ -8,11 +8,11 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { config } from "./config.js";
 
-const requestsFile = () => path.join(config.dataDir, "requests.json");
-const whitelistFile = () => path.join(config.dataDir, "whitelist.json");
-const activityFile = () => path.join(config.dataDir, "activity.json");
-const loginsFile = () => path.join(config.dataDir, "logins.json");
-const exportFile = () => path.join(config.exportDir, "whitelist.txt");
+function requestsFile() { return path.join(config.dataDir, "requests.json"); }
+function whitelistFile() { return path.join(config.dataDir, "whitelist.json"); }
+function activityFile() { return path.join(config.dataDir, "activity.json"); }
+function loginsFile() { return path.join(config.dataDir, "logins.json"); }
+function exportFile() { return path.join(config.exportDir, "whitelist.txt"); }
 
 export const DEFAULT_MESSAGE =
     "<red>You're not on the whitelist yet.</red><newline><newline>"
@@ -103,7 +103,7 @@ function seedActivity() {
             events.push({ at: request.decidedAt, action: request.status, edition: request.edition, name: request.name, via: request.decidedVia, requestId: request.id });
         }
     }
-    return events.filter((event) => event.at).sort((a, b) => a.at.localeCompare(b.at)).slice(-ACTIVITY_LIMIT);
+    return events.filter(function (event) { return event.at; }).sort(function (a, b) { return a.at.localeCompare(b.at); }).slice(-ACTIVITY_LIMIT);
 }
 
 export function getActivity() {
@@ -112,7 +112,7 @@ export function getActivity() {
 
 /* the file the plugin reads; tabs separate columns, so none may appear inside a value */
 function exportWhitelist() {
-    const clean = (text) => String(text).replace(/[\t\r]/g, " ").replace(/\n/g, "<newline>");
+    const clean = function (text) { return String(text).replace(/[\t\r]/g, " ").replace(/\n/g, "<newline>"); };
     const site = config.siteUrl.replace(/^https?:\/\//, "") || "our website";
     const message = (whitelist.message || DEFAULT_MESSAGE).replaceAll("{site}", site);
 
@@ -120,12 +120,14 @@ function exportWhitelist() {
         "# written by the whitelist API, do not edit: change it on the admin page",
         `enabled\t${whitelist.enforced}`,
         `message\t${clean(message)}`,
-        ...whitelist.players.map((player) => player.edition === "java"
-            ? `java\t${player.uuid}\t${clean(player.name)}`
-            : `bedrock\t${player.uuid || "-"}\t${clean(player.name)}`),
+        ...whitelist.players.map(function (player) {
+            return player.edition === "java"
+                ? `java\t${player.uuid}\t${clean(player.name)}`
+                : `bedrock\t${player.uuid || "-"}\t${clean(player.name)}`;
+        }),
         // the blacklist: turned away whether the whitelist is on or not (older plugins skip these lines)
         `blockmessage\t${clean(BLOCKED_MESSAGE)}`,
-        ...whitelist.blocked.map((player) => `blocked\t${player.edition}\t${player.uuid || "-"}\t${clean(player.name)}`),
+        ...whitelist.blocked.map(function (player) { return `blocked\t${player.edition}\t${player.uuid || "-"}\t${clean(player.name)}`; }),
     ];
     // the plugin notices changes by modification time, so every export gets a strictly newer one
     lastExportTime = Math.max(Date.now(), lastExportTime + 1000);
@@ -156,19 +158,19 @@ export function allRequests() {
 }
 
 export function findRequest(id) {
-    return requests.find((request) => request.id === id);
+    return requests.find(function (request) { return request.id === id; });
 }
 
 /* the newest request for this player, matched by the name as stored */
 export function latestRequestFor(edition, name) {
     const lower = name.toLowerCase();
     return requests
-        .filter((request) => request.edition === edition && request.name.toLowerCase() === lower)
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+        .filter(function (request) { return request.edition === edition && request.name.toLowerCase() === lower; })
+        .sort(function (a, b) { return b.createdAt.localeCompare(a.createdAt); })[0];
 }
 
 export function pendingCount() {
-    return requests.filter((request) => request.status === "pending").length;
+    return requests.filter(function (request) { return request.status === "pending"; }).length;
 }
 
 export function addRequest({ edition, name, enteredName, uuid, note, ipHash }) {
@@ -212,7 +214,7 @@ export function decideRequest(id, approve, via) {
 export function deleteRequest(id) {
     const request = findRequest(id);
     if (!request) return false;
-    requests = requests.filter((item) => item !== request);
+    requests = requests.filter(function (item) { return item !== request; });
     saveRequests();
     record("forgotten", { edition: request.edition, name: request.name });
     return true;
@@ -226,18 +228,18 @@ export function getWhitelist() {
 
 export function findPlayer(edition, name, uuid) {
     const key = playerKey(edition, name, uuid);
-    return whitelist.players.find((player) => player.key === key);
+    return whitelist.players.find(function (player) { return player.key === key; });
 }
 
 /* also matches a Java player by name, for the public "check my request" lookup */
 export function isListedByName(edition, name) {
     const lower = name.toLowerCase();
-    return whitelist.players.some((player) => player.edition === edition && player.name.toLowerCase() === lower);
+    return whitelist.players.some(function (player) { return player.edition === edition && player.name.toLowerCase() === lower; });
 }
 
 export function addPlayer({ edition, name, uuid, source }) {
     const key = playerKey(edition, name, uuid);
-    const existing = whitelist.players.find((player) => player.key === key);
+    const existing = whitelist.players.find(function (player) { return player.key === key; });
     if (existing) {
         existing.name = name; // keeps a Java name up to date after a rename
         saveWhitelist();
@@ -252,9 +254,9 @@ export function addPlayer({ edition, name, uuid, source }) {
 
 /* isPartOfDecision: a request decision already wrote the history line */
 export function removePlayer(key, isPartOfDecision = false) {
-    const player = whitelist.players.find((item) => item.key === key);
+    const player = whitelist.players.find(function (item) { return item.key === key; });
     if (!player) return false;
-    whitelist.players = whitelist.players.filter((item) => item !== player);
+    whitelist.players = whitelist.players.filter(function (item) { return item !== player; });
     saveWhitelist();
     if (!isPartOfDecision) record("removed", { edition: player.edition, name: player.name });
 
@@ -278,8 +280,10 @@ export function removePlayer(key, isPartOfDecision = false) {
 export function findBlocked(edition, name, uuid) {
     const lower = String(name || "").toLowerCase();
     // when both uuids are known only they count: someone who later takes the old name isn't blocked
-    return whitelist.blocked.find((player) => player.edition === edition
-        && (player.uuid && uuid ? player.uuid === uuid : player.name.toLowerCase() === lower));
+    return whitelist.blocked.find(function (player) {
+        return player.edition === edition
+            && (player.uuid && uuid ? player.uuid === uuid : player.name.toLowerCase() === lower);
+    });
 }
 
 /* off the whitelist, any waiting request declined, and turned away from now on */
@@ -287,9 +291,11 @@ export function blockPlayer({ edition, name, uuid, reason, source }) {
     const existing = findBlocked(edition, name, uuid);
     if (existing) return existing;
 
-    const listed = whitelist.players.find((player) => player.edition === edition
-        && ((uuid && player.uuid === uuid) || player.name.toLowerCase() === name.toLowerCase()));
-    if (listed) whitelist.players = whitelist.players.filter((player) => player !== listed);
+    const listed = whitelist.players.find(function (player) {
+        return player.edition === edition
+            && ((uuid && player.uuid === uuid) || player.name.toLowerCase() === name.toLowerCase());
+    });
+    if (listed) whitelist.players = whitelist.players.filter(function (player) { return player !== listed; });
 
     let requestsChanged = false;
     for (const request of requests) {
@@ -319,9 +325,9 @@ export function blockPlayer({ edition, name, uuid, reason, source }) {
 }
 
 export function unblockPlayer(key) {
-    const player = whitelist.blocked.find((item) => item.key === key);
+    const player = whitelist.blocked.find(function (item) { return item.key === key; });
     if (!player) return false;
-    whitelist.blocked = whitelist.blocked.filter((item) => item !== player);
+    whitelist.blocked = whitelist.blocked.filter(function (item) { return item !== player; });
     saveWhitelist();
     record("unblocked", { edition: player.edition, name: player.name });
     return true;
@@ -362,29 +368,33 @@ function readSmallFile(file, maxBytes) {
 }
 
 const UUID_TEXT = /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i;
-const validTime = (value) => Number.isFinite(value) && value > 0 && value < 8.64e15;
+function validTime(value) { return Number.isFinite(value) && value > 0 && value < 8.64e15; }
 
 /* everyone who joined, as the plugin wrote it to seen.tsv */
 export function readSeen() {
     const text = readSmallFile(config.seenFile, SEEN_MAX_BYTES);
     if (!text) return [];
     return text.split("\n")
-        .filter((line) => line && !line.startsWith("#"))
-        .map((line) => {
+        .filter(function (line) { return line && !line.startsWith("#"); })
+        .map(function (line) {
             const [uuid, name, edition, firstSeen, lastSeen, logins, turnedAway] = line.split("\t");
             return { uuid, name, edition, firstSeen: Number(firstSeen), lastSeen: Number(lastSeen), logins: Number(logins), turnedAway };
         })
-        .filter((entry) => UUID_TEXT.test(entry.uuid || "") && /^[.\w ]{1,32}$/.test(entry.name || "")
-            && (entry.edition === "java" || entry.edition === "bedrock")
-            && validTime(entry.firstSeen) && validTime(entry.lastSeen))
+        .filter(function (entry) {
+            return UUID_TEXT.test(entry.uuid || "") && /^[.\w ]{1,32}$/.test(entry.name || "")
+                && (entry.edition === "java" || entry.edition === "bedrock")
+                && validTime(entry.firstSeen) && validTime(entry.lastSeen);
+        })
         .slice(0, 5000)
-        .map((entry) => ({
-            uuid: entry.uuid, name: entry.name, edition: entry.edition,
-            firstSeen: new Date(entry.firstSeen).toISOString(),
-            lastSeen: new Date(entry.lastSeen).toISOString(),
-            logins: Number.isFinite(entry.logins) ? entry.logins : 0,
-            turnedAway: entry.turnedAway === "true",
-        }));
+        .map(function (entry) {
+            return {
+                uuid: entry.uuid, name: entry.name, edition: entry.edition,
+                firstSeen: new Date(entry.firstSeen).toISOString(),
+                lastSeen: new Date(entry.lastSeen).toISOString(),
+                logins: Number.isFinite(entry.logins) ? entry.logins : 0,
+                turnedAway: entry.turnedAway === "true",
+            };
+        });
 }
 
 /* a small list the host scripts write (archived.txt, off.txt): one server per line,
@@ -402,30 +412,34 @@ function readServerList(file, toEntry) {
     if (cached && cached.mtimeMs === mtimeMs) return cached.entries;
     const text = readSmallFile(file, ARCHIVED_MAX_BYTES) || "";
     const entries = text.split("\n")
-        .filter((line) => line && !line.startsWith("#"))
-        .map((line) => line.split("\t"))
-        .filter(([name, date]) => /^[\w.-]{1,40}$/.test(name || "") && validTime(Date.parse(date)))
+        .filter(function (line) { return line && !line.startsWith("#"); })
+        .map(function (line) { return line.split("\t"); })
+        .filter(function ([name, date]) { return /^[\w.-]{1,40}$/.test(name || "") && validTime(Date.parse(date)); })
         .slice(0, 100)
-        .map(([name, date, extra]) => toEntry(name, new Date(Date.parse(date)).toISOString(), extra));
+        .map(function ([name, date, extra]) { return toEntry(name, new Date(Date.parse(date)).toISOString(), extra); });
     listCache.set(file, { mtimeMs, entries });
     return entries;
 }
 
 /* the archived worlds, as mc-backup --archive wrote them: name, when, the archive's size in bytes */
 export function readArchived() {
-    return readServerList(config.archivedFile, (name, archivedAt, size) => ({
-        name,
-        archivedAt,
-        size: Number.isFinite(Number(size)) && Number(size) >= 0 && size !== "" ? Number(size) : null,
-    }));
+    return readServerList(config.archivedFile, function (name, archivedAt, size) {
+        return {
+            name,
+            archivedAt,
+            size: Number.isFinite(Number(size)) && Number(size) >= 0 && size !== "" ? Number(size) : null,
+        };
+    });
 }
 
 /* servers turned off on purpose, as mc-off wrote them: name, since when, and the reason (shown on
    the website as text; control characters dropped, 80 characters at most) */
 export function readOff() {
-    return readServerList(config.offFile, (name, since, reason) => ({
-        name,
-        since,
-        reason: String(reason || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 80),
-    }));
+    return readServerList(config.offFile, function (name, since, reason) {
+        return {
+            name,
+            since,
+            reason: String(reason || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 80),
+        };
+    });
 }

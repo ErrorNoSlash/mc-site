@@ -206,6 +206,18 @@ function unblock(player) {
     return act(adminApi("/api/admin/blocked/" + encodeURIComponent(player.key), { method: "DELETE" }), player.name + " is off the blacklist");
 }
 
+/*takes a player off the whitelist, after asking (an online player gets kicked when the whitelist is on)*/
+async function removePlayer(player) {
+    const kickNote = overview.whitelist.enforced ? " If they're online they get kicked." : "";
+    if (!await askConfirm("Remove " + player.name + "?", "They come off the whitelist." + kickNote, "Remove")) return;
+    act(adminApi("/api/admin/players/" + encodeURIComponent(player.key), { method: "DELETE" }), player.name + " removed");
+}
+
+/*"1 login", "3 logins"*/
+function loginCount(logins) {
+    return logins + (logins === 1 ? " login" : " logins");
+}
+
 /*a blacklisted player: when, why, and the way back*/
 function blockedRow(player) {
     const details = ["blacklisted " + timeAgo(player.blockedAt)];
@@ -235,7 +247,7 @@ function seenFor(player) {
 function listedRow(player) {
     const seen = seenFor(player);
     const played = seen
-        ? "last seen " + timeAgo(seen.lastSeen) + " · " + seen.logins + (seen.logins === 1 ? " login" : " logins")
+        ? "last seen " + timeAgo(seen.lastSeen) + " · " + loginCount(seen.logins)
         : "hasn't joined yet";
     return h("div", { class: "admin-row" },
         who(player,
@@ -246,11 +258,7 @@ function listedRow(player) {
             h("small", { class: "listed-when", title: new Date(player.addedAt).toLocaleString() }, "listed " + timeAgo(player.addedAt)),
             h("button", {
                 class: "pill icon", type: "button", "aria-label": "Remove " + player.name, title: "Remove " + player.name,
-                onclick: async function () {
-                    const kickNote = overview.whitelist.enforced ? " If they're online they get kicked." : "";
-                    if (!await askConfirm("Remove " + player.name + "?", "They come off the whitelist." + kickNote, "Remove")) return;
-                    act(adminApi("/api/admin/players/" + encodeURIComponent(player.key), { method: "DELETE" }), player.name + " removed");
-                }
+                onclick: function () { removePlayer(player); }
             }, "✕")
         )
     );
@@ -264,7 +272,7 @@ function addSeen(entry) {
 }
 
 function seenRow(entry) {
-    const details = ["last seen " + timeAgo(entry.lastSeen), entry.logins + (entry.logins === 1 ? " login" : " logins")];
+    const details = ["last seen " + timeAgo(entry.lastSeen), loginCount(entry.logins)];
     if (entry.turnedAway) details.push("turned away");
     return h("div", { class: "admin-row" },
         who(entry,
@@ -395,11 +403,7 @@ function showPlayer(edition, name, uuid) {
     } else if (listed) {
         action = h("button", {
             class: "mc-button", type: "button",
-            onclick: async function () {
-                const kickNote = overview.whitelist.enforced ? " If they're online they get kicked." : "";
-                if (!await askConfirm("Remove " + name + "?", "They come off the whitelist." + kickNote, "Remove")) return;
-                act(adminApi("/api/admin/players/" + encodeURIComponent(listed.key), { method: "DELETE" }), name + " removed");
-            }
+            onclick: function () { removePlayer(listed); }
         }, "Remove");
     } else if (request && request.status === "pending") {
         action = h("button", {

@@ -13,7 +13,7 @@ import { getStatus } from "./status.js";
 import { lookupJavaProfile } from "./mojang.js";
 import { notifyNewRequest, notifyDecision, notifyTest, notifySecurity, verifyAction, ntfyEnabled } from "./notify.js";
 
-const log = (...parts) => console.log(new Date().toISOString(), ...parts);
+function log(...parts) { console.log(new Date().toISOString(), ...parts); }
 
 /* ---------- small helpers ---------- */
 
@@ -97,7 +97,7 @@ function rateLimit(name, key, limit, windowSeconds) {
         throw new HttpError(429, "Slow down a little and try again later.", { retryAfter: wait });
     }
 }
-setInterval(() => {
+setInterval(function () {
     const now = Date.now();
     for (const [id, bucket] of buckets) if (bucket.resetAt <= now) buckets.delete(id);
     for (const [id, session] of sessions) if (session.expires <= now || session.idleUntil <= now) sessions.delete(id);
@@ -157,7 +157,7 @@ function wrongToken(ip) {
         if (buckets.get(`${limit.name}:${key}`)?.count === limit.limit) {
             const who = limit === lockout ? `${ip} (${placeOf(ip)})` : "several addresses";
             notifySecurity("Admin login locked", `${limit.limit} wrong admin tokens from ${who}. Logging in is blocked for 15 minutes${limit === lockout ? " from there" : " for everyone"}.`)
-                .catch((error) => log("ntfy:", error.message));
+                .catch(function (error) { log("ntfy:", error.message); });
         }
     }
     log("admin: wrong token from", hashIp(ip));
@@ -177,8 +177,8 @@ const sessionCookie = "__Host-mc_admin";
 const sessions = new Map();
 
 function readSessionId(req) {
-    const cookies = String(req.headers.cookie || "").split(";").map((part) => part.trim());
-    const found = cookies.find((part) => part.startsWith(sessionCookie + "="));
+    const cookies = String(req.headers.cookie || "").split(";").map(function (part) { return part.trim(); });
+    const found = cookies.find(function (part) { return part.startsWith(sessionCookie + "="); });
     return found ? found.slice(sessionCookie.length + 1) : "";
 }
 
@@ -210,7 +210,7 @@ function hasSession(req, isAuto = false) {
 
 function activeSessions() {
     const now = Date.now();
-    return [...sessions.values()].filter((session) => session.expires > now && session.idleUntil > now).length;
+    return [...sessions.values()].filter(function (session) { return session.expires > now && session.idleUntil > now; }).length;
 }
 
 /* the admin page lives on the API itself (/admin/), so its calls are same-origin: a browser call to an
@@ -295,18 +295,18 @@ async function decide(id, approve, via) {
     }
     const { request } = store.decideRequest(id, approve, via);
     log(`request ${id} ${request.status} via ${via}: ${request.name} (${request.edition})`);
-    notifyDecision(request, via).catch((error) => log("ntfy:", error.message));
+    notifyDecision(request, via).catch(function (error) { log("ntfy:", error.message); });
     return { request };
 }
 
 /* ---------- routes ---------- */
 
 const routes = [];
-const route = (method, pattern, handler) => routes.push({ method, pattern, handler });
+function route(method, pattern, handler) { routes.push({ method, pattern, handler }); }
 
-route("GET", /^\/api\/health$/, () => ({ ok: true }));
+route("GET", /^\/api\/health$/, function () { return { ok: true }; });
 
-route("GET", /^\/api\/status$/, async (req, res) => {
+route("GET", /^\/api\/status$/, async function (req, res) {
     rateLimit("status", clientIp(req), 120, 60);
     const status = await getStatus();
     const whitelist = store.getWhitelist();
@@ -318,7 +318,7 @@ route("GET", /^\/api\/status$/, async (req, res) => {
     };
 });
 
-route("POST", /^\/api\/requests$/, async (req, res) => {
+route("POST", /^\/api\/requests$/, async function (req, res) {
     const ip = clientIp(req);
     const body = await readJsonBody(req);
 
@@ -356,13 +356,13 @@ route("POST", /^\/api\/requests$/, async (req, res) => {
 
     const request = store.addRequest({ ...player, note, ipHash: hashIp(ip) });
     log(`new request ${request.id}: ${request.name} (${request.edition})`);
-    notifyNewRequest(request, store.pendingCount()).catch((error) => log("ntfy:", error.message));
+    notifyNewRequest(request, store.pendingCount()).catch(function (error) { log("ntfy:", error.message); });
 
     res.statusCode = 201;
     return { status: "pending", name: request.name, edition: request.edition };
 });
 
-route("GET", /^\/api\/requests\/lookup$/, async (req, res, url) => {
+route("GET", /^\/api\/requests\/lookup$/, async function (req, res, url) {
     rateLimit("lookup", clientIp(req), 30, 60);
     const edition = url.searchParams.get("edition");
     let name = String(url.searchParams.get("name") || "").trim();
@@ -379,7 +379,7 @@ route("GET", /^\/api\/requests\/lookup$/, async (req, res, url) => {
 });
 
 /* notification buttons: signed links, so they work without the admin token */
-route("POST", /^\/api\/act\/([\w-]+)\/(approve|deny|block)$/, async (req, res, url, [id, action]) => {
+route("POST", /^\/api\/act\/([\w-]+)\/(approve|deny|block)$/, async function (req, res, url, [id, action]) {
     rateLimit("act", clientIp(req), 30, 60);
     if (!verifyAction(id, action, url.searchParams.get("exp"), url.searchParams.get("sig"))) {
         throw new HttpError(403, "This link is invalid or has expired.");
@@ -389,7 +389,7 @@ route("POST", /^\/api\/act\/([\w-]+)\/(approve|deny|block)$/, async (req, res, u
         if (!request) throw new HttpError(404, "No such request.");
         store.blockPlayer({ edition: request.edition, name: request.name, uuid: request.uuid, reason: "", source: "ntfy" });
         log(`blacklisted ${request.name} (${request.edition}) via ntfy`);
-        notifyDecision(store.findRequest(id), "ntfy").catch((error) => log("ntfy:", error.message));
+        notifyDecision(store.findRequest(id), "ntfy").catch(function (error) { log("ntfy:", error.message); });
         return { ok: true, status: "blocked" };
     }
     const { request, alreadyDecided } = await decide(id, action === "approve", "ntfy");
@@ -399,9 +399,9 @@ route("POST", /^\/api\/act\/([\w-]+)\/(approve|deny|block)$/, async (req, res, u
 /* ---------- admin ---------- */
 
 /* what the login form asks for: the token, and the authenticator code when 2FA is set up */
-route("GET", /^\/api\/admin\/login$/, () => ({ code: Boolean(totpSecret) }));
+route("GET", /^\/api\/admin\/login$/, function () { return { code: Boolean(totpSecret) }; });
 
-route("POST", /^\/api\/admin\/login$/, async (req, res) => {
+route("POST", /^\/api\/admin\/login$/, async function (req, res) {
     const ip = clientIp(req);
     if (req.headers.origin !== adminOrigin(req)) throw new HttpError(403, "Log in from the admin page.");
     checkLockouts(ip);
@@ -420,18 +420,18 @@ route("POST", /^\/api\/admin\/login$/, async (req, res) => {
     log("admin: logged in from", hashIp(ip), remember ? "(remembered)" : "");
     // an alert for every login, so one that wasn't you stands out
     notifySecurity("Admin login", `Someone logged in to the admin from ${ip} (${placeOf(ip)})${totpSecret ? " with token and code" : " with the token"}${remember ? ", remembered for 30 days" : ""}. Not you? Open the admin and press "log out everywhere".`)
-        .catch((error) => log("ntfy:", error.message));
+        .catch(function (error) { log("ntfy:", error.message); });
     return { ok: true };
 });
 
-route("POST", /^\/api\/admin\/logout$/, (req, res) => {
+route("POST", /^\/api\/admin\/logout$/, function (req, res) {
     if (!fromAdminPage(req)) throw new HttpError(403, "Log out from the admin page.");
     endSession(req, res);
     return { ok: true };
 });
 
 /* ends every login on every device, this one too */
-route("POST", /^\/api\/admin\/logout-everywhere$/, (req, res) => {
+route("POST", /^\/api\/admin\/logout-everywhere$/, function (req, res) {
     requireAdmin(req);
     const count = activeSessions();
     sessions.clear();
@@ -440,19 +440,21 @@ route("POST", /^\/api\/admin\/logout-everywhere$/, (req, res) => {
     return { ok: true };
 });
 
-route("GET", /^\/api\/admin\/overview$/, (req, res, url) => {
+route("GET", /^\/api\/admin\/overview$/, function (req, res, url) {
     requireAdmin(req, url.searchParams.get("auto") === "1");
     const whitelist = store.getWhitelist();
-    const listedUuids = new Set(whitelist.players.map((player) => player.uuid).filter(Boolean));
-    const listedKeys = new Set(whitelist.players.map((player) => player.key));
-    const seen = store.readSeen().map((entry) => ({
-        ...entry,
-        listed: listedUuids.has(entry.uuid)
-            || (entry.edition === "bedrock" && listedKeys.has(store.playerKey("bedrock", entry.name))),
-        blocked: Boolean(store.findBlocked(entry.edition, entry.name, entry.uuid)),
-    }));
+    const listedUuids = new Set(whitelist.players.map(function (player) { return player.uuid; }).filter(Boolean));
+    const listedKeys = new Set(whitelist.players.map(function (player) { return player.key; }));
+    const seen = store.readSeen().map(function (entry) {
+        return {
+            ...entry,
+            listed: listedUuids.has(entry.uuid)
+                || (entry.edition === "bedrock" && listedKeys.has(store.playerKey("bedrock", entry.name))),
+            blocked: Boolean(store.findBlocked(entry.edition, entry.name, entry.uuid)),
+        };
+    });
     return {
-        requests: [...store.allRequests()].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 500),
+        requests: [...store.allRequests()].sort(function (a, b) { return b.createdAt.localeCompare(a.createdAt); }).slice(0, 500),
         whitelist: { ...whitelist, defaultMessage: store.DEFAULT_MESSAGE, blockedMessage: store.BLOCKED_MESSAGE },
         // what {site} in the kick message becomes, for the preview
         siteHost: config.siteUrl.replace(/^https?:\/\//, ""),
@@ -469,20 +471,20 @@ route("GET", /^\/api\/admin\/overview$/, (req, res, url) => {
     };
 });
 
-route("POST", /^\/api\/admin\/requests\/([\w-]+)\/(approve|deny)$/, async (req, res, url, [id, action]) => {
+route("POST", /^\/api\/admin\/requests\/([\w-]+)\/(approve|deny)$/, async function (req, res, url, [id, action]) {
     requireAdmin(req);
     const { request } = await decide(id, action === "approve", "admin");
     return { request };
 });
 
-route("DELETE", /^\/api\/admin\/requests\/([\w-]+)$/, (req, res, url, [id]) => {
+route("DELETE", /^\/api\/admin\/requests\/([\w-]+)$/, function (req, res, url, [id]) {
     requireAdmin(req);
     if (!store.deleteRequest(id)) throw new HttpError(404, "No such request.");
     return { ok: true };
 });
 
 /* add a player by hand, or straight from the "seen" list (then uuid and exact name are known) */
-route("POST", /^\/api\/admin\/players$/, async (req) => {
+route("POST", /^\/api\/admin\/players$/, async function (req) {
     requireAdmin(req);
     const body = await readJsonBody(req);
     let player;
@@ -499,7 +501,7 @@ route("POST", /^\/api\/admin\/players$/, async (req) => {
     return { player: added };
 });
 
-route("DELETE", /^\/api\/admin\/players\/(.+)$/, (req, res, url, [key]) => {
+route("DELETE", /^\/api\/admin\/players\/(.+)$/, function (req, res, url, [key]) {
     requireAdmin(req);
     if (!store.removePlayer(decodeURIComponent(key))) throw new HttpError(404, "Not on the whitelist.");
     log(`removed ${decodeURIComponent(key)}`);
@@ -507,13 +509,13 @@ route("DELETE", /^\/api\/admin\/players\/(.+)$/, (req, res, url, [key]) => {
 });
 
 /* blacklist someone: from a request, the seen list, the whitelist, or by name */
-route("POST", /^\/api\/admin\/blocked$/, async (req) => {
+route("POST", /^\/api\/admin\/blocked$/, async function (req) {
     requireAdmin(req);
     const body = await readJsonBody(req);
     let player;
     let source = "admin";
     const request = body.requestId ? store.findRequest(String(body.requestId)) : null;
-    const listed = body.key ? store.getWhitelist().players.find((item) => item.key === body.key) : null;
+    const listed = body.key ? store.getWhitelist().players.find(function (item) { return item.key === body.key; }) : null;
     if (request) {
         player = { edition: request.edition, name: request.name, uuid: request.uuid };
         source = "request";
@@ -531,14 +533,14 @@ route("POST", /^\/api\/admin\/blocked$/, async (req) => {
     return { player: blocked };
 });
 
-route("DELETE", /^\/api\/admin\/blocked\/(.+)$/, (req, res, url, [key]) => {
+route("DELETE", /^\/api\/admin\/blocked\/(.+)$/, function (req, res, url, [key]) {
     requireAdmin(req);
     if (!store.unblockPlayer(decodeURIComponent(key))) throw new HttpError(404, "Not on the blacklist.");
     log(`took ${decodeURIComponent(key)} off the blacklist`);
     return { ok: true };
 });
 
-route("POST", /^\/api\/admin\/test-notification$/, async (req) => {
+route("POST", /^\/api\/admin\/test-notification$/, async function (req) {
     requireAdmin(req);
     rateLimit("ntfy-test", clientIp(req), 5, 60);
     try {
@@ -550,7 +552,7 @@ route("POST", /^\/api\/admin\/test-notification$/, async (req) => {
     return { ok: true };
 });
 
-route("PUT", /^\/api\/admin\/settings$/, async (req) => {
+route("PUT", /^\/api\/admin\/settings$/, async function (req) {
     requireAdmin(req);
     const body = await readJsonBody(req);
     const update = {};
@@ -627,7 +629,7 @@ async function serveAdminPage(res, relative) {
     }
 }
 
-const server = http.createServer(async (req, res) => {
+const server = http.createServer(async function (req, res) {
     // the API only answers with data: nothing may run it as a page, frame it or read the address it came from
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
@@ -688,12 +690,12 @@ try {
     process.exit(1);
 }
 
-server.listen(config.port, () => {
+server.listen(config.port, function () {
     const whitelist = store.getWhitelist();
     log(`whitelist API on :${config.port}, ${whitelist.players.length} players, enforced=${whitelist.enforced}, ntfy=${ntfyEnabled() ? config.ntfy.topic : "off"}`);
     log(config.adminNetworks.length ? `admin only from ${config.adminNetworks.join(", ")}` : "admin from anywhere (ADMIN_NETWORKS is empty)");
 });
 
 for (const signal of ["SIGTERM", "SIGINT"]) {
-    process.on(signal, () => server.close(() => process.exit(0)));
+    process.on(signal, function () { server.close(function () { process.exit(0); }); });
 }

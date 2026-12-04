@@ -32,7 +32,7 @@ fs.writeFileSync(path.join(dir, "archived/off.txt"), "anarchy\t2026-11-27T18:00:
 let api;
 let cookie = "";
 
-before(async () => {
+before(async function () {
     api = spawn(process.execPath, [path.join(repo, "api/src/server.js")], {
         env: {
             ...process.env, PORT: String(port), ADMIN_TOKEN: token, ADMIN_TOTP_SECRET: secret, ADMIN_ORIGIN: origin,
@@ -48,13 +48,13 @@ before(async () => {
             await fetch(origin + "/api/health");
             return;
         } catch {
-            await new Promise((resolve) => setTimeout(resolve, 100));
+            await new Promise(function (resolve) { setTimeout(resolve, 100); });
         }
     }
     throw new Error("the API didn't start");
 });
 
-after(() => {
+after(function () {
     api?.kill();
     fs.rmSync(dir, { recursive: true, force: true });
 });
@@ -73,30 +73,30 @@ async function call(pathname, { method = "GET", body, headers = {} } = {}) {
     return { status: response.status, headers: response.headers, text, data };
 }
 
-const code = () => codeFor(base32Decode(secret), Math.floor(Date.now() / 30_000));
-const asAdmin = (extra = {}) => ({ ...home, cookie, origin, "sec-fetch-site": "same-origin", ...extra });
-const signed = (id, action) => {
+function code() { return codeFor(base32Decode(secret), Math.floor(Date.now() / 30_000)); }
+function asAdmin(extra = {}) { return { ...home, cookie, origin, "sec-fetch-site": "same-origin", ...extra }; }
+function signed(id, action) {
     const exp = Math.floor(Date.now() / 1000) + 600;
     const sig = crypto.createHmac("sha256", token).update(`act:${id}:${action}:${exp}`).digest("base64url");
     return `/api/act/${id}/${action}?exp=${exp}&sig=${sig}`;
-};
+}
 
-test("status: archived worlds left out, a turned-off server marked off", async () => {
+test("status: archived worlds left out, a turned-off server marked off", async function () {
     const { data } = await call("/api/status");
-    assert.deepEqual(data.servers.map((server) => server.name), ["survival", "anarchy"]);
+    assert.deepEqual(data.servers.map(function (server) { return server.name; }), ["survival", "anarchy"]);
     assert.equal(data.servers[0].off, undefined);
     assert.deepEqual(data.servers[1].off, { since: "2026-11-27T18:00:00.000Z", reason: "back in december" });
     assert.equal(data.archived[0].name, "survival-old");
 });
 
-test("a request needs a note saying who is asking", async () => {
+test("a request needs a note saying who is asking", async function () {
     const none = await call("/api/requests", { method: "POST", body: { edition: "bedrock", name: "Some One" } });
     assert.equal(none.status, 400);
     const ok = await call("/api/requests", { method: "POST", body: { edition: "bedrock", name: "Some One", note: "friend of Soelaas" } });
     assert.equal(ok.status, 201);
 });
 
-test("the admin page only exists on the home network and the VPN", async () => {
+test("the admin page only exists on the home network and the VPN", async function () {
     assert.equal((await call("/admin/", { headers: away })).status, 404);
     const page = await call("/admin/", { headers: home });
     assert.equal(page.status, 200);
@@ -106,8 +106,8 @@ test("the admin page only exists on the home network and the VPN", async () => {
     assert.equal((await call("/api/admin/overview", { headers: away })).status, 403);
 });
 
-test("login takes the token and a fresh authenticator code, from the admin page only", async () => {
-    const login = (body, headers = {}) => call("/api/admin/login", { method: "POST", body, headers: { ...home, origin, ...headers } });
+test("login takes the token and a fresh authenticator code, from the admin page only", async function () {
+    const login = function (body, headers = {}) { return call("/api/admin/login", { method: "POST", body, headers: { ...home, origin, ...headers } }); };
     assert.equal((await login({ token })).status, 401);
     assert.equal((await login({ token: "x".repeat(48), code: code() })).status, 401);
     assert.equal((await login({ token, code: code() }, { origin: site })).status, 403);
@@ -118,15 +118,15 @@ test("login takes the token and a fresh authenticator code, from the admin page 
     assert.equal((await login({ token, code: fresh })).status, 401, "a code works once");
 });
 
-test("admin calls with the cookie only work from the admin page", async () => {
+test("admin calls with the cookie only work from the admin page", async function () {
     assert.equal((await call("/api/admin/overview", { headers: asAdmin() })).status, 200);
     assert.equal((await call("/api/admin/overview", { headers: asAdmin({ "sec-fetch-site": "same-site" }) })).status, 403);
     assert.equal((await call("/api/admin/settings", { method: "PUT", body: { enforced: true }, headers: asAdmin({ origin: site }) })).status, 403);
     assert.equal((await call("/api/admin/settings", { method: "PUT", body: { enforced: true }, headers: asAdmin() })).status, 200);
-    assert.equal(await call("/api/admin/login", { headers: { ...home, origin: site } }).then((r) => r.headers.get("access-control-allow-origin")), null);
+    assert.equal(await call("/api/admin/login", { headers: { ...home, origin: site } }).then(function (r) { return r.headers.get("access-control-allow-origin"); }), null);
 });
 
-test("blacklist: from the seen list, then nobody can add, approve or let them ask", async () => {
+test("blacklist: from the seen list, then nobody can add, approve or let them ask", async function () {
     const block = await call("/api/admin/blocked", { method: "POST", headers: asAdmin(), body: { fromSeen: true, edition: "java", name: "Griefer", uuid: griefer, reason: "burned the spawn" } });
     assert.equal(block.status, 200);
     const add = await call("/api/admin/players", { method: "POST", headers: asAdmin(), body: { fromSeen: true, edition: "java", name: "Griefer", uuid: griefer } });
@@ -140,9 +140,9 @@ test("blacklist: from the seen list, then nobody can add, approve or let them as
     assert.equal((await call(`/api/admin/blocked/${encodeURIComponent(key)}`, { method: "DELETE", headers: asAdmin() })).status, 200);
 });
 
-test("the Block button in a notification blacklists the requester", async () => {
+test("the Block button in a notification blacklists the requester", async function () {
     const { data } = await call("/api/admin/overview", { headers: asAdmin() });
-    const request = data.requests.find((item) => item.status === "pending");
+    const request = data.requests.find(function (item) { return item.status === "pending"; });
     assert.ok(request, "the request from the earlier test");
     assert.equal((await call(signed(request.id, "block").replace(/sig=.*/, "sig=wrong"), { method: "POST" })).status, 403);
     assert.equal((await call(signed(request.id, "block"), { method: "POST" })).status, 200);

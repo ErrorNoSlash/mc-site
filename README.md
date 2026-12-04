@@ -138,7 +138,7 @@ A rank later on: `ranks.fish NAME admin` (or `mod`, `member`). Survival has Poly
 | the splash texts  | the `splashes` list in `site/scripts/config.js`                     |
 | the player heads  | `headsUrl` in `site/scripts/config.js` (`""` for plain pixel heads) |
 | the panorama      | the constants at the top of `site/scripts/panorama.js`              |
-| the colours       | the CSS variables at the top of `site/styles/style.css`             |
+| colours and lines | the CSS variables at the top of `site/styles/style.css`             |
 | the servers shown | `STATUS_SERVERS` in the compose file                                |
 | the ranks' look   | `server/config/velocitab/tab_groups.yml` and `server/config/worlds/styled-chat.json` |
 | who may do what   | `server/ranks.fish`, then run it again                              |

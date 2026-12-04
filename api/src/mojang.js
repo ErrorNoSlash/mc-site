@@ -1,8 +1,8 @@
 // Looks up a Java account by name, so typos are caught and the whitelist can match by UUID.
 
 const LOOKUPS = [
-    (name) => `https://api.mojang.com/users/profiles/minecraft/${encodeURIComponent(name)}`,
-    (name) => `https://api.minecraftservices.com/minecraft/profile/lookup/name/${encodeURIComponent(name)}`,
+    function (name) { return `https://api.mojang.com/users/profiles/minecraft/${encodeURIComponent(name)}`; },
+    function (name) { return `https://api.minecraftservices.com/minecraft/profile/lookup/name/${encodeURIComponent(name)}`; },
 ];
 
 const cache = new Map(); // lower-case name → { at, profile }
