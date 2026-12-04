@@ -2843,6 +2843,81 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     display: none;
 }
 
+/* rotate notice (the contact site's and the portfolio's): only on touch devices that are short and wide (a
+   phone turned sideways), never for a desktop window or the keyboard opening in portrait. drawn blocky here,
+   on the preloader's texture. over the page, its popups and cards (80), under the preloader (100) */
+.rotate-notice {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 96;
+    padding: 0.5rem;
+    background: var(--texture) 0 0 / 2rem 2rem, var(--background);
+    touch-action: none;
+    overscroll-behavior: contain;
+
+    /* the frame: the site's line around the icon and the text, side by side in the middle */
+    .rotate-notice-frame {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 2.5rem;
+        padding: 1rem;
+        border: var(--line);
+    }
+
+    /* the phone: a square block outline (no round corners, like the game) that turns upright and back */
+    .rotate-notice-icon {
+        position: relative;
+        flex: none;
+        width: 2.75rem;
+        height: 5rem;
+        border: 0.1875rem solid var(--foreground);
+        animation: rotate-phone 2.8s ease-in-out infinite;
+
+        /* the speaker at the top of the phone */
+        & span {
+            position: absolute;
+            top: 0.375rem;
+            left: 50%;
+            width: 0.75rem;
+            height: 0.1875rem;
+            background: var(--foreground);
+            transform: translateX(-50%);
+        }
+    }
+
+    /* the three lines of text sit tight */
+    .rotate-notice-text p {
+        margin: 0;
+    }
+
+    /* the command line, in the pixel mono like the nav's prompt */
+    .rotate-notice-prompt {
+        font: 400 0.8125rem / 1.4 var(--font-mono);
+    }
+
+    /* the big line, in the pixel title font */
+    .rotate-notice-title {
+        margin: 0.375rem 0 0.25rem;
+        font: 700 clamp(1.75rem, 6vw, 2.75rem) / 1 var(--font-display);
+    }
+
+    /* the small hint under it, softer */
+    .rotate-notice-hint {
+        font: 400 0.6875rem / 1.4 var(--font-mono);
+        opacity: 0.7;
+    }
+}
+
+/* a phone held sideways: ask to rotate it back (the same test as the other sites) */
+@media (orientation: landscape) and (hover: none) and (pointer: coarse) and (min-width: 520px) and (max-width: 950px) and (max-height: 500px) {
+    .rotate-notice {
+        display: flex;
+    }
+}
+
 /* cursor (fine pointers only): the contact site's cursor, drawn like the game's crosshair and block outline.
    sized in px, not rem: the page's text grows and shrinks with the window, the cursor stays the same */
 .cursor-dot,
@@ -2974,6 +3049,24 @@ body.cursor-on-link {
 @keyframes turn {
     to {
         transform: translateX(calc(-1 * var(--panorama-width)));
+    }
+}
+
+/* rotate-phone: turns the phone on the rotate notice upright and back */
+@keyframes rotate-phone {
+
+    0%,
+    15% {
+        transform: rotate(-90deg);
+    }
+
+    45%,
+    85% {
+        transform: rotate(0deg);
+    }
+
+    100% {
+        transform: rotate(-90deg);
     }
 }
 
@@ -3697,6 +3790,11 @@ body.fit {
     .theme-icon,
     .prompt-card {
         transition: none;
+    }
+
+    /* the phone on the rotate notice stands still, upright */
+    .rotate-notice-icon {
+        animation: none;
     }
 
     /* the arrows in the buttons stay where they are */
