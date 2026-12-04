@@ -70,20 +70,38 @@
     color-scheme: light;
 }
 
-/* switching between light and dark (theme.js): no element fades its own colours for those two frames, the
-   whole page changes at once (one restyle instead of one every frame, which made phones stutter) */
+/* THEME SWITCH (theme.js): for the length of a switch nothing fades and nothing moves (the question card
+   is gone at once, the marquee and caret wait), so the page is restyled once and the picture in the circle
+   stays still while it grows, which phones need to keep up */
 .theme-switching,
 .theme-switching *,
 .theme-switching *::before,
 .theme-switching *::after {
     transition: none !important;
+    animation-play-state: paused !important;
 }
 
-/* the switch itself: no cross-fade, theme.js grows the new colours out of the toggle as a circle */
-::view-transition-old(root),
-::view-transition-new(root) {
+/* the old colours stay as they are under the circle */
+::view-transition-old(root) {
     animation: none;
+}
+
+/* the new colours grow out of the toggle as a circle (theme.js sets where, how big and how long). in css,
+   so the circle is there from the very first frame */
+::view-transition-new(root) {
     mix-blend-mode: normal;
+    animation: theme-reveal var(--reveal-time, 0.6s) var(--ease-out) both;
+}
+
+/* from nothing at the toggle to the far corner of the screen */
+@keyframes theme-reveal {
+    from {
+        clip-path: circle(0 at var(--reveal-x) var(--reveal-y));
+    }
+
+    to {
+        clip-path: circle(var(--reveal-radius) at var(--reveal-x) var(--reveal-y));
+    }
 }
 
 /* every element counts padding and border inside its width */

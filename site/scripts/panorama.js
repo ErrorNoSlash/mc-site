@@ -334,6 +334,11 @@ function drawPanorama() {
     // a few ms of columns at a time, so the page stays smooth while it draws, on slow machines too
     function chunk() {
         if (thisJob !== drawJob || isHidden()) return;
+        // the theme is switching (theme.js): wait until the circle has grown, so it stays smooth
+        if (document.documentElement.classList.contains("theme-switching")) {
+            setTimeout(chunk, 100);
+            return;
+        }
         const until = performance.now() + 8;
         for (; column < columns && performance.now() < until; column++) {
             const yaw = column / columns * Math.PI * 2;

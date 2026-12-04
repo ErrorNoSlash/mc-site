@@ -33,15 +33,18 @@ function cardAnswer(text, action, filled) {
 // slides it in; with focusFrom (what it came from) the suggested answer takes the focus
 function showCard(card, focusFrom) {
     card.focusFrom = focusFrom || null;
+    card.style.transition = "";
     requestAnimationFrame(function () {
         card.classList.add("is-shown");
         if (focusFrom) card.querySelector(".is-filled").focus({ preventScroll: true });
     });
 }
 
-// slides it out, true when it was showing; giveFocusBack: the focus goes back to what it came from
-function hideCard(card, giveFocusBack) {
+// slides it out, true when it was showing; giveFocusBack: the focus goes back to what it came from;
+// atOnce: gone without sliding (the theme switch takes a picture of the page right after)
+function hideCard(card, giveFocusBack, atOnce) {
     if (!card || !card.classList.contains("is-shown")) return false;
+    if (atOnce) card.style.transition = "none";
     card.classList.remove("is-shown");
     if (giveFocusBack && card.focusFrom) card.focusFrom.focus();
     return true;
