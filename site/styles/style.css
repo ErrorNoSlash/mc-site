@@ -70,6 +70,22 @@
     color-scheme: light;
 }
 
+/* switching between light and dark (theme.js): no element fades its own colours for those two frames, the
+   whole page changes at once (one restyle instead of one every frame, which made phones stutter) */
+.theme-switching,
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+    transition: none !important;
+}
+
+/* the switch itself: no cross-fade, theme.js grows the new colours out of the toggle as a circle */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+
 /* every element counts padding and border inside its width */
 *,
 *::before,

@@ -1,7 +1,8 @@
 /*the light / dark toggle in the nav: dark is the default, light is remembered once picked.
   firstPaint.js already applied the saved choice before the page was drawn; this handles the button.
   going to light asks first: the site is made for dark, light is there for people who prefer it or
-  need it for accessibility. pages and canvases that draw with the colors listen for "themechange"*/
+  need it for accessibility. the new colours grow out of the toggle as a circle. pages and canvases
+  that draw with the colors listen for "themechange"*/
 
 const themeButtons = document.querySelectorAll(".theme-toggle");
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -19,8 +20,17 @@ function labelThemeButtons() {
     });
 }
 
+// the fades of single elements come back once the switch is drawn (taking them off and on restyles the
+// whole page, so that happens once, after the circle, not in the middle of it)
+function endThemeSwitch() {
+    document.documentElement.classList.remove("theme-switching");
+}
+
+// sets the theme. no colour fades on single elements while switching: with them the whole page was
+// restyled on every frame of the fade, which made phones stutter
 function setTheme(theme) {
     const html = document.documentElement;
+    html.classList.add("theme-switching");
     if (theme === "light") html.dataset.theme = "light";
     else delete html.dataset.theme;
     const bar = document.querySelector('meta[name="theme-color"]');
@@ -33,19 +43,39 @@ function setTheme(theme) {
     window.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
 }
 
-// a soft cross-fade where the browser can do it, an instant switch otherwise
-function switchTheme(theme) {
-    if (document.startViewTransition && !reduceMotion.matches) {
-        document.startViewTransition(function () { setTheme(theme); });
-    } else {
+// the new colours grow out of the toggle as a circle where the browser can do it (one picture of the page,
+// drawn by the graphics chip, so it stays smooth on phones), an instant switch otherwise
+function switchTheme(theme, button) {
+    if (!document.startViewTransition || reduceMotion.matches) {
         setTheme(theme);
+        afterTwoFrames(endThemeSwitch);
+        return;
     }
+    const box = button.getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    const y = box.top + box.height / 2;
+    // far enough to reach the corner of the screen furthest from the toggle
+    const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    const ease = getComputedStyle(document.documentElement).getPropertyValue("--ease-out").trim() || "ease-out";
+    const transition = document.startViewTransition(function () { setTheme(theme); });
+    transition.ready.then(function () {
+        document.documentElement.animate(
+            { clipPath: ["circle(0px at " + x + "px " + y + "px)", "circle(" + radius + "px at " + x + "px " + y + "px)"] },
+            { duration: 600, easing: ease, pseudoElement: "::view-transition-new(root)" }
+        );
+    }).catch(function () { });
+    transition.finished.finally(endThemeSwitch);
+}
+
+// runs something once the next frame has been drawn
+function afterTwoFrames(callback) {
+    requestAnimationFrame(function () { requestAnimationFrame(callback); });
 }
 
 // the card under the toggle (card.js): switch to light, or stay dark (the suggested answer, focused first)
 function openThemeWarn(button) {
     themeWarn = themeWarn || makeCard("theme", "dialog", button.dataset.warnHead, button.dataset.warnBody, [
-        cardAnswer(button.dataset.warnYes, function () { hideCard(themeWarn, true); switchTheme("light"); }),
+        cardAnswer(button.dataset.warnYes, function () { hideCard(themeWarn, true); switchTheme("light", button); }),
         cardAnswer(button.dataset.warnNo, function () { hideCard(themeWarn, true); }, true)
     ]);
     // just under the toggle, right edges lined up (kept on screen on small phones)
@@ -60,7 +90,7 @@ themeButtons.forEach(function (button) {
         e.stopPropagation();
         if (document.documentElement.dataset.theme === "light") {
             // back to dark needs no question
-            switchTheme("dark");
+            switchTheme("dark", button);
         } else if (!hideCard(themeWarn)) {
             openThemeWarn(button);
         }
@@ -75,7 +105,9 @@ window.addEventListener("scroll", function () { hideCard(themeWarn); }, { passiv
 
 // another tab switched: follow it
 window.addEventListener("storage", function (e) {
-    if (e.key === "theme") setTheme(e.newValue === "light" ? "light" : "dark");
+    if (e.key !== "theme") return;
+    setTheme(e.newValue === "light" ? "light" : "dark");
+    afterTwoFrames(endThemeSwitch);
 });
 
 labelThemeButtons();

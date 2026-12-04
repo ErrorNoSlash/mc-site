@@ -44,30 +44,50 @@ const world = new Uint8Array(worldSize * worldSize * worldHeight);
 const at = function (x, y, z) { return (z * worldSize + y) * worldSize + x; };
 const surface = new Uint8Array(worldSize * worldSize);
 
-function buildWorld() {
+// builds the hills a few rows at a time (a few ms each, so a phone never freezes while the page loads),
+// then the trees and the camera, then calls done
+function buildWorld(done) {
+    let row = 0;
+    function slice() {
+        const until = performance.now() + 8;
+        for (; row < worldSize && performance.now() < until; row++) buildRow(row);
+        if (row < worldSize) {
+            setTimeout(slice, 0);
+            return;
+        }
+        plantTrees();
+        camera = placeCamera();
+        done();
+    }
+    slice();
+}
+
+// one row of the hills: grass, sand or snow on top, dirt under it, stone below, water in the low parts
+function buildRow(y) {
     const seed = 4;
-    for (let y = 0; y < worldSize; y++) {
-        for (let x = 0; x < worldSize; x++) {
-            let n = smoothNoise(x / 34, y / 34, seed) * 0.62
-                + smoothNoise(x / 15, y / 15, seed + 1) * 0.26
-                + smoothNoise(x / 6, y / 6, seed + 2) * 0.12;
-            // a few proper hills
-            n = Math.pow(Math.max(0, n - 0.18) / 0.82, 1.45);
-            const top = Math.min(worldHeight - 10, 7 + Math.floor(n * 34));
-            surface[y * worldSize + x] = top;
-            for (let z = 0; z <= Math.max(top, waterLevel - 1); z++) {
-                let block;
-                if (z > top) block = blocks.water;
-                else if (z === top) block = top >= 30 ? blocks.snow : top < waterLevel + 1 ? blocks.sand : blocks.grass;
-                else if (z > top - 4) block = top < waterLevel + 1 ? blocks.sand : blocks.dirt;
-                else block = blocks.stone;
-                // bare stone on the steep high parts
-                if (z === top && top >= 25 && top < 30 && hash(x, y, 31) < 0.5) block = blocks.stone;
-                world[at(x, y, z)] = block;
-            }
+    for (let x = 0; x < worldSize; x++) {
+        let n = smoothNoise(x / 34, y / 34, seed) * 0.62
+            + smoothNoise(x / 15, y / 15, seed + 1) * 0.26
+            + smoothNoise(x / 6, y / 6, seed + 2) * 0.12;
+        // a few proper hills
+        n = Math.pow(Math.max(0, n - 0.18) / 0.82, 1.45);
+        const top = Math.min(worldHeight - 10, 7 + Math.floor(n * 34));
+        surface[y * worldSize + x] = top;
+        for (let z = 0; z <= Math.max(top, waterLevel - 1); z++) {
+            let block;
+            if (z > top) block = blocks.water;
+            else if (z === top) block = top >= 30 ? blocks.snow : top < waterLevel + 1 ? blocks.sand : blocks.grass;
+            else if (z > top - 4) block = top < waterLevel + 1 ? blocks.sand : blocks.dirt;
+            else block = blocks.stone;
+            // bare stone on the steep high parts
+            if (z === top && top >= 25 && top < 30 && hash(x, y, 31) < 0.5) block = blocks.stone;
+            world[at(x, y, z)] = block;
         }
     }
-    // oak trees: a log and a leafy top, never in water or on rock
+}
+
+// oak trees: a log and a leafy top, never in water or on rock
+function plantTrees() {
     for (let y = 3; y < worldSize - 3; y++) {
         for (let x = 3; x < worldSize - 3; x++) {
             const ground = surface[y * worldSize + x];
@@ -222,6 +242,9 @@ function trace(dx, dy, dz, yaw) {
 const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(function (b) { return (b + 0.5) / 16; });
 let palette = [];
 let drawJob = 0;
+// the finished picture of each theme at the current size: switching back to a theme already drawn is
+// instant, no tracing again (cleared when the size changes)
+const finishedPictures = new Map();
 
 function parseColor(text) {
     text = text.trim();
@@ -265,11 +288,16 @@ function measurePixelSize() {
 }
 
 /* renders the whole 360° strip, a chunk of columns at a time, starting where the view starts */
+let worldBuilding = false;
 function drawPanorama() {
     if (isHidden()) return;
     if (!camera) {
-        buildWorld();
-        camera = placeCamera();
+        // the world first (in slices); when it is done it draws, with the size and theme of that moment
+        if (!worldBuilding) {
+            worldBuilding = true;
+            buildWorld(drawPanorama);
+        }
+        return;
     }
     const thisJob = ++drawJob;
     readColors();
@@ -282,12 +310,23 @@ function drawPanorama() {
     const focal = columns / (Math.PI * 2);
     const horizon = rows * 0.42;       // eye level a little above the middle, like the menu: hills and trees against the sky
 
-    panoramaCanvas.width = columns * 2;          // twice, so the slide can loop without a gap
-    panoramaCanvas.height = rows;
-    panorama.style.setProperty("--panorama-width", columns * pixelSize + "px");
-    panorama.style.setProperty("--panorama-height", rows * pixelSize + "px");
-    panoramaContext.fillStyle = "rgb(" + palette[0].join(",") + ")";
-    panoramaContext.fillRect(0, 0, panoramaCanvas.width, rows);
+    const pictureKey = isNight + " " + columns + "x" + rows;
+    const sameSize = panoramaCanvas.width === columns * 2 && panoramaCanvas.height === rows;
+    if (!sameSize) {
+        // a new size starts from a plain background (setting the size clears the canvas anyway)
+        finishedPictures.clear();
+        panoramaCanvas.width = columns * 2;          // twice, so the slide can loop without a gap
+        panoramaCanvas.height = rows;
+        panorama.style.setProperty("--panorama-width", columns * pixelSize + "px");
+        panorama.style.setProperty("--panorama-height", rows * pixelSize + "px");
+        panoramaContext.fillStyle = "rgb(" + palette[0].join(",") + ")";
+        panoramaContext.fillRect(0, 0, panoramaCanvas.width, rows);
+    } else if (finishedPictures.has(pictureKey)) {
+        // this theme was drawn before at this size: put it back at once
+        panoramaContext.putImageData(finishedPictures.get(pictureKey), 0, 0);
+        return;
+    }
+    // same size, new theme: the new picture sweeps in over the old one, column by column
 
     const strip = panoramaContext.createImageData(1, rows);
     let column = 0;
@@ -314,8 +353,12 @@ function drawPanorama() {
             panoramaContext.putImageData(strip, column, 0);
             panoramaContext.putImageData(strip, column + columns, 0);
         }
-        if (column < columns) setTimeout(chunk, 0);
-        else panorama.classList.add("is-ready");
+        if (column < columns) {
+            setTimeout(chunk, 0);
+        } else {
+            panorama.classList.add("is-ready");
+            finishedPictures.set(pictureKey, panoramaContext.getImageData(0, 0, panoramaCanvas.width, rows));
+        }
     }
     chunk();
 }
