@@ -336,7 +336,7 @@ services:
   # mc-backup includes it. pinned: MariaDB 11.8 (long-term support)
   mc-luckperms-db:
     container_name: "MC-luckperms-db"
-    image: mariadb:11.8.10
+    image: mariadb:13.0.2
     environment:
       MARIADB_DATABASE: "luckperms"
       MARIADB_USER: "luckperms"
