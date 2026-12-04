@@ -1306,7 +1306,7 @@ html.is-framed body {
     /* each half on one line: the name and the year lined up on their text, the blocks side by side */
     &>span {
         display: inline-flex;
-        align-items: baseline;
+        align-items: center;
         gap: 0.375rem;
     }
 
