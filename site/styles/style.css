@@ -34,6 +34,16 @@
 
 /* COLORS (same as the contact site): dark by default, light when picked with the toggle */
 :root {
+    /* the layers, the same on every site: bootstrap's z-index scale (the usual one), with the full-screen
+       covers above it and the custom cursor above everything. small numbers (-1 to 10) inside one part
+       only order that part's own pieces */
+    --z-sticky: 1020;
+    --z-modal: 1055;
+    --z-toast: 1090;
+    --z-preloader: 1100;
+    --z-curtain: 1110;
+    --z-rotate: 1120;
+    --z-cursor: 2147483647;
     --black: #040507;
 
     --background: var(--black);
@@ -1358,7 +1368,7 @@ html.is-framed body {
 .veil {
     position: fixed;
     inset: 0;
-    z-index: 50;
+    z-index: var(--z-modal);
     display: grid;
     place-items: center;
     padding: clamp(0.75rem, 3vw, 2rem);
@@ -2779,7 +2789,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 .preloader {
     position: fixed;
     inset: 0;
-    z-index: 100;
+    z-index: var(--z-preloader);
     display: flex;
     padding: clamp(0.5rem, 2vw, 1.5rem);
     background: var(--texture) 0 0 / 2rem 2rem, var(--background);
@@ -2845,12 +2855,12 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 
 /* rotate notice (the contact site's and the portfolio's): only on touch devices that are short and wide (a
    phone turned sideways), never for a desktop window or the keyboard opening in portrait. drawn blocky here,
-   on the preloader's texture. over the page, its popups and cards (80), under the preloader (100) */
+   on the preloader's texture. over everything but the cursor, the preloader included (the layers in :root) */
 .rotate-notice {
     display: none;
     position: fixed;
     inset: 0;
-    z-index: 96;
+    z-index: var(--z-rotate);
     padding: 0.5rem;
     background: var(--texture) 0 0 / 2rem 2rem, var(--background);
     touch-action: none;
@@ -2927,7 +2937,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     position: fixed;
     top: 0;
     left: 0;
-    z-index: 99;
+    z-index: var(--z-cursor);
     /* inverts what is under it: the cursor is black on white parts of the page and white on dark parts.
        a filter on its own few pixels, not a blend mode: blending made the browser redraw the whole page on every frame.
        the masks below give it its shape */
@@ -3739,8 +3749,8 @@ body.fit {
 /* the cards from card.js (here only the light mode question, under the toggle): drawn blocky, like the game */
 .prompt-card {
     position: fixed;
-    /* over the page and its popups (50), under the preloader, the curtain and the custom cursor (90 to 99) */
-    z-index: 80;
+    /* over the page and its popups, under the preloader, the curtain and the custom cursor (the layers in :root) */
+    z-index: var(--z-toast);
     width: min(21rem, calc(100vw - 1.5rem));
     padding: 0.875rem 0.875rem 0.9375rem;
     border: var(--line-width, 0.0625rem) solid var(--foreground);
