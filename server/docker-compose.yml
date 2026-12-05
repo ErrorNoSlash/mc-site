@@ -227,6 +227,10 @@ services:
     depends_on: *ranks-db
     ports:
       - "25565:25565/tcp"
+      # Bedrock (Geyser) on 19132, over both: current Bedrock connects with NetherNet, which finds the server
+      # over TCP ("built-in signaling" in the log) and then plays over UDP. UDP alone and Bedrock can't join.
+      # the router forwards both to this machine too
+      - "19132:19132/tcp"
       - "19132:19132/udp"
     volumes:
       - /data/minecraft/velocity:/server
