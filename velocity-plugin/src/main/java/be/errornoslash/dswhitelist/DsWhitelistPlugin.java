@@ -4,6 +4,7 @@ import com.google.inject.Inject;
 import com.velocitypowered.api.event.ResultedEvent;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.connection.LoginEvent;
+import com.velocitypowered.api.event.player.ServerPostConnectEvent;
 import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
 import com.velocitypowered.api.event.proxy.ProxyPingEvent;
 import com.velocitypowered.api.event.proxy.ProxyShutdownEvent;
@@ -50,6 +51,9 @@ import org.slf4j.Logger;
  * in by itself (see Motd), and hovering the player count lists who's online with their rank badges
  * (see OnlineList).
  *
+ * /worlds picks a world without typing /server: a native menu for Bedrock players, which also opens
+ * by itself when they land in the lobby, and a clickable list in chat for Java players (see WorldPicker).
+ *
  * Both files are read-only here and treated as untrusted: they are size-capped, a bad line
  * is skipped, and the kick message may only use colours and text styles (no click, hover,
  * insertion or other interactive tags).
@@ -57,14 +61,15 @@ import org.slf4j.Logger;
 @Plugin(
         id = "ds-whitelist",
         name = "DS Whitelist",
-        version = "1.2.0",
-        description = "Whitelist managed by the server website, and the server list entry",
+        version = "1.3.0",
+        description = "Whitelist managed by the server website, the server list entry and the world picker",
         authors = {"Dias Stas"},
         // optional, loaded first when they're there: ViaVersion for the version range in the MOTD,
-        // LuckPerms for the rank badges in the server list's player hover
+        // LuckPerms for the rank badges in the server list's player hover, Floodgate for the Bedrock menu
         dependencies = {
                 @Dependency(id = "viaversion", optional = true),
-                @Dependency(id = "luckperms", optional = true)})
+                @Dependency(id = "luckperms", optional = true),
+                @Dependency(id = "floodgate", optional = true)})
 public final class DsWhitelistPlugin {
 
     // the kick message may only colour and style text
@@ -91,6 +96,7 @@ public final class DsWhitelistPlugin {
     private final SeenLog seenLog;
     private final Motd motd;
     private final OnlineList onlineList;
+    private final WorldPicker worldPicker;
 
     private volatile Whitelist whitelist = Whitelist.MISSING;
     private long loadedModified = Long.MIN_VALUE;
@@ -111,6 +117,7 @@ public final class DsWhitelistPlugin {
         this.seenLog = new SeenLog(dataDirectory.resolve("seen.tsv"));
         this.motd = new Motd(proxy, logger);
         this.onlineList = new OnlineList(proxy, logger);
+        this.worldPicker = new WorldPicker(proxy, this, logger);
     }
 
     private static Path pathFromEnvironment(String name, Path fallback) {
@@ -128,6 +135,7 @@ public final class DsWhitelistPlugin {
         }
         reloadIfChanged();
         reloadArchivedIfChanged();
+        worldPicker.register();
         proxy.getScheduler()
                 .buildTask(this, this::tick)
                 .delay(3, TimeUnit.SECONDS)
@@ -144,6 +152,12 @@ public final class DsWhitelistPlugin {
     public void onProxyPing(ProxyPingEvent event) {
         motd.apply(event);
         onlineList.apply(event);
+    }
+
+    /* every switch of world: a Bedrock player left in the lobby gets the world picker */
+    @Subscribe
+    public void onServerPostConnect(ServerPostConnectEvent event) {
+        worldPicker.arrived(event.getPlayer());
     }
 
     @Subscribe

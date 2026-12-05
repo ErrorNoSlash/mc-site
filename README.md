@@ -57,8 +57,9 @@ sudo chown $USER: /data/minecraft/archived   # mc-backup --archive writes the li
 **2. The plugin.** Download it from **Actions → Build plugin → the latest green run → Artifacts → ds-whitelist**, and copy the jar into Velocity's plugins folder. It needs Velocity 4 on Java 25, which `itzg/mc-proxy:java25` has.
 
 ```bash
-cp ds-whitelist-1.2.0.jar /data/minecraft/velocity/plugins/
-gh attestation verify ds-whitelist-1.2.0.jar -R ErrorNoSlash/mc-site   # optional: proves it was built here
+rm -f /data/minecraft/velocity/plugins/ds-whitelist-*.jar   # an older version, if there is one
+cp ds-whitelist-1.3.0.jar /data/minecraft/velocity/plugins/
+gh attestation verify ds-whitelist-1.3.0.jar -R ErrorNoSlash/mc-site   # optional: proves it was built here
 ```
 
 **3. The API.** Clone this repo next to your Minecraft `docker-compose.yml` as `mc-site/`, and copy the `whitelist-api` service, Velocity's extra mounts and the `mc-api` network from [`server/docker-compose.yml`](server/docker-compose.yml). The API gets a small network of its own with only Nginx Proxy Manager and Ntfy on it:
@@ -225,6 +226,8 @@ Data lives in `/data/minecraft/whitelist/` (`requests.json`, `whitelist.json`, `
 A server you only want off for a while: `mc-off anarchy back in december` ([`server/power.fish`](server/power.fish)) stops it, keeps `mc-up` from starting it, and the site shows it as **OFF** with that reason and the date, instead of **DOWN** (which stays for a server that should be up but isn't answering). `mc-on anarchy`, then `mc-up`, turns it back on; `mc-off` alone lists what is off. Nothing happens to the world.
 
 **Blacklist.** On the admin page, **block** (on a request, a player who joined, or in a player's popup) declines them, takes them off the whitelist and turns them away from then on, whitelist on or off; online, they're kicked. The **blacklist** tab beside the whitelist shows who is on it (with your reason, which only you see) and takes them off again. A blacklisted player can't send a request; checking their request just shows "declined".
+
+**Worlds.** `/worlds` (or `/menu`) shows every world with who plays there and whether it's up, and takes you to the one you pick; `/lobby` (or `/hub`) goes back to the lobby. Bedrock players get it as a menu with a button per world, and it opens by itself when they land in the lobby, so nobody on a phone has to type `/server survival`. Java players get the list in chat, each world clickable. It's in the Velocity plugin ([`WorldPicker`](velocity-plugin/src/main/java/be/errornoslash/dswhitelist/WorldPicker.java)); a new world shows up in it by itself, with grass for an icon until it gets its own block in `ICONS`.
 
 **Logs.** `mc-logs` ([`server/logs.fish`](server/logs.fish)) shows the last lines of the proxy, the API and every server; `mc-logs survival` follows one live (or `proxy`, `api`), `mc-logs -f` follows them all at once, `-g word` keeps only lines with that word, `-n 500` goes further back.
 
