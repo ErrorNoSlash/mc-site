@@ -21,7 +21,7 @@ dependencies {
     // pinned to a release; the plugin only calls methods that have been in it since 5.0
     compileOnly("com.viaversion:viaversion-api:5.12.3")
     // LuckPerms' API (Maven Central), for the rank badges in the server list hover
-    compileOnly("net.luckperms:api:5.4")
+    compileOnly("net.luckperms:api:5.5")
     // Floodgate's API, the same 2.2.5 the proxy runs; it brings Cumulus, the Bedrock forms
     compileOnly("org.geysermc.floodgate:api:2.2.5-SNAPSHOT")
 }
