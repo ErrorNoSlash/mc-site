@@ -17,8 +17,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextColor;
-import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.slf4j.Logger;
 
 /*
@@ -27,15 +26,19 @@ import org.slf4j.Logger;
  * lobby, the first world in velocity.toml's "try" list.
  *
  * Bedrock players get a native Bedrock menu, a button per world with a block for an icon (a Geyser
- * form, through Floodgate: see BedrockMenu), and it opens by itself when they land in the lobby and
- * stay there, so a phone player picks a world with one tap. Java players get the list in chat, each
- * world clickable. Archived worlds are off the proxy's server list (DsWhitelistPlugin), so they never
- * show here.
+ * form, through Floodgate: see BedrockMenu); Java players get the list in chat, drawn like the tab list,
+ * a click on a world taking them there. Either opens by itself when a player lands in the lobby and
+ * stays there, so nobody has to know a command. Archived worlds are off the proxy's server list
+ * (DsWhitelistPlugin), so they never show here.
  */
 final class WorldPicker {
 
-    // the site's accent colour, as in the server list entry (DS_MOTD)
-    static final TextColor ACCENT = TextColor.color(0x09add3);
+    private static final MiniMessage MINI_MESSAGE = MiniMessage.miniMessage();
+
+    // the chat list's top and bottom: the tab list's border (server/config/velocitab/tab_groups.yml), a
+    // struck-through line of spaces capped with a ♦ on each end, in the site's colours
+    private static final String BORDER = "<#09add3>♦</#09add3><#0b7f99><st>                                          "
+            + "</st></#0b7f99><#09add3>♦</#09add3>";
 
     // the block on each world's button in the Bedrock menu (textures from the game itself, so nothing to
     // download); a world that isn't listed gets grass
@@ -48,8 +51,8 @@ final class WorldPicker {
 
     // a world that hasn't answered in this time is shown as offline
     private static final long PING_TIMEOUT_SECONDS = 2;
-    // how long a Bedrock player stays in the lobby before the menu opens by itself: SmartRejoin sends
-    // returning players on to their last world within a moment, and they shouldn't get the menu
+    // how long a player stays in the lobby before the picker opens by itself: SmartRejoin sends
+    // returning players on to their last world within a moment, and they shouldn't get the picker
     private static final long LOBBY_WAIT_SECONDS = 4;
 
     /* One world as the picker shows it: its server, whether it answered, how many play there. */
@@ -104,8 +107,9 @@ final class WorldPicker {
                 String typed = invocation.arguments().length == 0 ? "" : invocation.arguments()[0].toLowerCase(Locale.ROOT);
                 List<String> names = new ArrayList<>();
                 for (RegisteredServer server : proxy.getAllServers()) {
-                    // the names players know: the lobby as "lobby"
-                    String name = label(server.getServerInfo().getName());
+                    // the names you type: the lobby as "lobby"
+                    String name = server.getServerInfo().getName();
+                    name = name.equals(lobby()) ? "lobby" : name;
                     if (invocation.arguments().length <= 1 && name.startsWith(typed)) {
                         names.add(name);
                     }
@@ -121,10 +125,11 @@ final class WorldPicker {
         logger.info("World picker: /worlds and /lobby" + (bedrock == null ? "" : ", a Bedrock menu for Floodgate players"));
     }
 
-    /* A player switched worlds: a Bedrock player who landed in the lobby, and is still there after a
-       moment, gets the menu by itself (when they join, or when their world went down under them). */
+    /* A player switched worlds: one who landed in the lobby, and is still there after a moment, gets the
+       picker by itself (when they join, or when their world went down under them): the menu on Bedrock,
+       the list in chat on Java. */
     void arrived(Player player) {
-        if (bedrock == null || !lobby().equals(here(player)) || !bedrock.isBedrock(player)) {
+        if (!lobby().equals(here(player))) {
             return;
         }
         proxy.getScheduler()
@@ -184,25 +189,36 @@ final class WorldPicker {
                 .thenApply(done -> pings.stream().map(CompletableFuture::join).toList());
     }
 
-    /* The list in chat: a world per line, the name a link that takes you there. */
+    /* The list in chat, drawn like the tab list: the border, the title, then a world per line. A click
+       anywhere on a world's line takes you there (it runs /worlds NAME); where you are and worlds that are
+       down can't be clicked. Names are escaped, and the click is added outside the markup, so a world's
+       name can never change what the line does. */
     private Component chatList(List<World> worlds, String here) {
-        Component list = Component.text("DS NETWORK", ACCENT, TextDecoration.BOLD)
-                .append(Component.text("  pick a world", NamedTextColor.GRAY));
+        Component list = MINI_MESSAGE.deserialize(BORDER
+                + "<newline>   <bold><gradient:#09add3:#9beaff>DS NETWORK</gradient></bold>"
+                + " <dark_gray>·</dark_gray> <gray>pick a world</gray><newline>");
         for (World world : worlds) {
-            boolean current = world.name().equals(here);
-            Component name = Component.text(label(world.name()), current ? NamedTextColor.GREEN
-                    : world.up() ? NamedTextColor.WHITE : NamedTextColor.DARK_GRAY);
-            if (!current && world.up()) {
-                name = name.clickEvent(ClickEvent.runCommand("/worlds " + world.name()))
-                        .hoverEvent(HoverEvent.showText(Component.text("Go to " + label(world.name()), ACCENT)));
+            String name = MINI_MESSAGE.escapeTags(label(world.name()));
+            String status = MINI_MESSAGE.escapeTags(world.status(here));
+            Component line;
+            if (world.name().equals(here)) {
+                // where you are: green, nothing to click
+                line = MINI_MESSAGE.deserialize("   <green>♦ " + name + "</green>  <gray>" + status + "</gray>");
+            } else if (!world.up()) {
+                // down: dimmed, nothing to click
+                line = MINI_MESSAGE.deserialize("   <dark_gray>♦ " + name + "</dark_gray>  <red>" + status + "</red>");
+            } else {
+                // the rest: the whole line is the link, with a hint on hover
+                line = MINI_MESSAGE.deserialize("   <#09add3>➜</#09add3> <white><bold>" + name + "</bold></white>  <gray>"
+                                + status + "</gray>")
+                        .clickEvent(ClickEvent.runCommand("/worlds " + world.name()))
+                        .hoverEvent(HoverEvent.showText(MINI_MESSAGE.deserialize("<#09add3>Click to play on " + name)));
             }
-            list = list.appendNewline()
-                    .append(Component.text(" » ", NamedTextColor.DARK_GRAY))
-                    .append(name)
-                    .append(Component.text("  " + world.status(here), world.up() || current
-                            ? NamedTextColor.GRAY : NamedTextColor.RED));
+            list = list.appendNewline().append(line);
         }
-        return list;
+        return list.appendNewline().appendNewline()
+                .append(MINI_MESSAGE.deserialize("   <dark_gray>click a world, or type</dark_gray> <gray>/worlds</gray>"
+                        + " <dark_gray>any time</dark_gray><newline>" + BORDER));
     }
 
     /* The lobby's server name: the first world in velocity.toml's "try" list. */
@@ -216,9 +232,16 @@ final class WorldPicker {
         return player.getCurrentServer().map(connection -> connection.getServerInfo().getName()).orElse("");
     }
 
-    /* What a world is called to players: the lobby is "lobby", whatever its server is named. */
+    /* What a world is called to players, as in the tab list: "Lobby" for the lobby, whatever its server
+       is named, and the rest capitalised, anything after a dash in brackets ("survival-old" is
+       "Survival (old)"). */
     String label(String name) {
-        return name.equals(lobby()) ? "lobby" : name;
+        if (name.equals(lobby())) {
+            return "Lobby";
+        }
+        String[] parts = name.split("-", 2);
+        String first = parts[0].isEmpty() ? name : Character.toUpperCase(parts[0].charAt(0)) + parts[0].substring(1);
+        return parts.length == 1 ? first : first + " (" + parts[1].replace('-', ' ') + ")";
     }
 
     /* The block on a world's button in the Bedrock menu. */
