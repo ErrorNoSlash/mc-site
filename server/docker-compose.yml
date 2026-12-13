@@ -185,9 +185,12 @@ services:
     environment:
       TYPE: "VELOCITY"
       MINECRAFT_VERSION: "26.1.2"
-      # pinned: Velocity 4.3.1 build 45 · viaversion MBRBVfoZ = 5.12.3 · viabackwards Z5xofDU6 = 5.12.3 ·
+      # pinned: Velocity 4.3.1 build 45 · viaversion 5.13.0 · viabackwards 5.13.0 (both by version number:
+      # 5.13.0 adds Java 26.4, and on the proxy ViaVersion lets 26.4 in, translated to what Velocity 4.3.1 speaks) ·
       # smartrejoin v6EKVYwb = 1.4.2 · luckperms tamnmXad = v5.5.71 · velocitab 7gyD0ard = 1.7.11 (a dev build:
-      # the newest for Velocity 4 / 26.x) · Geyser 2.12.1 build 1309 · Floodgate 2.2.5 build 141.
+      # the newest for Velocity 4 / 26.x) · Geyser 2.12.2 build 1333 (Bedrock 26.70 from build 1326) ·
+      # Floodgate 2.2.5 build 141.
+      # a new Java version needs a newer ViaVersion and ViaBackwards (same version for both): bump them here
       # a new Bedrock version needs a newer Geyser: bump its version and build here
       # (newest: https://download.geysermc.org/v2/projects/geyser/versions/latest/builds/latest)
       VELOCITY_VERSION: "4.3.1"
@@ -203,8 +206,8 @@ services:
       # widths: change the text, and the spaces may need adjusting)
       DS_MOTD: "                  <gradient:#09add3:#9beaff>DS Network</gradient> <#ff5f57>[<versions>]</#ff5f57><newline>     <bold><#ffd166>WHITELISTED</#ffd166> <dark_gray>·</dark_gray> <aqua>JOIN.ERRORNOSLASH.BE</aqua></bold>"
       MODRINTH_PROJECTS: |
-        viaversion:MBRBVfoZ
-        viabackwards:Z5xofDU6
+        viaversion:5.13.0
+        viabackwards:5.13.0
         smartrejoin:v6EKVYwb
         luckperms:tamnmXad
         velocitab:7gyD0ard
@@ -217,7 +220,7 @@ services:
       # the repo version wins
       SYNC_SKIP_NEWER_IN_DESTINATION: "false"
       PLUGINS: |
-        https://download.geysermc.org/v2/projects/geyser/versions/2.12.1/builds/1309/downloads/velocity
+        https://download.geysermc.org/v2/projects/geyser/versions/2.12.2/builds/1333/downloads/velocity
         https://download.geysermc.org/v2/projects/floodgate/versions/2.2.5/builds/141/downloads/velocity
     configs:
       - source: velocity-toml
