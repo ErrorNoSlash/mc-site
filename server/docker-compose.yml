@@ -185,7 +185,7 @@ services:
     environment:
       TYPE: "VELOCITY"
       MINECRAFT_VERSION: "26.1.2"
-      # pinned: Velocity 4.3.1 build 45 · viaversion 5.13.0 · viabackwards 5.13.0 (both by version number:
+      # pinned: Velocity 4.4.0 build 1 · viaversion 5.13.0 · viabackwards 5.13.0 (both by version number:
       # 5.13.0 adds Java 26.4, and on the proxy ViaVersion lets 26.4 in, translated to what Velocity 4.3.1 speaks) ·
       # smartrejoin v6EKVYwb = 1.4.2 · luckperms tamnmXad = v5.5.71 · velocitab 7gyD0ard = 1.7.11 (a dev build:
       # the newest for Velocity 4 / 26.x) · Geyser 2.12.2 build 1333 (Bedrock 26.70 from build 1326) ·
@@ -193,8 +193,8 @@ services:
       # a new Java version needs a newer ViaVersion and ViaBackwards (same version for both): bump them here
       # a new Bedrock version needs a newer Geyser: bump its version and build here
       # (newest: https://download.geysermc.org/v2/projects/geyser/versions/latest/builds/latest)
-      VELOCITY_VERSION: "4.3.1"
-      VELOCITY_BUILD_ID: "45"
+      VELOCITY_VERSION: "4.4.0"
+      VELOCITY_BUILD_ID: "1"
       # the whitelist plugin reads these read-only (the API can't write anywhere in the proxy's folder)
       DS_WHITELIST_FILE: "/whitelist/whitelist.txt"
       DS_ARCHIVED_FILE: "/archived/archived.txt"
@@ -209,8 +209,8 @@ services:
         viaversion:5.13.0
         viabackwards:5.13.0
         smartrejoin:v6EKVYwb
-        luckperms:tamnmXad
-        velocitab:7gyD0ard
+        luckperms:tjCAiB2t
+        velocitab:dPLBr8aM
       <<: *luckperms-env
       LUCKPERMS_SERVER: "proxy"
       # small changes to plugins' own config files, made on every start (server/config/patches):

@@ -8,6 +8,9 @@
 # what it looks at, all pinned in the stack's docker-compose.yml:
 #   the worlds' mods and the proxy's plugins (MODRINTH_PROJECTS), Geyser and Floodgate (PLUGINS),
 #   Velocity itself (VELOCITY_VERSION, VELOCITY_BUILD_ID) and the Fabric loader (FABRIC_LOADER_VERSION).
+# and the jars put in a world's mods folder by hand (VeinMiner, Fabric API): found by their checksum on
+#   Modrinth, swapped for the newer jar (the old one waits in the world's mods.before-update folder), and the
+#   world restarted. a jar that isn't on Modrinth is listed, but can't be checked.
 #   the images themselves are Dependabot's (it opens a pull request for those).
 #
 # what counts as a conflict, so it isn't taken:
@@ -23,7 +26,7 @@
 # go back and the stack starts again as it was.
 #
 # before changing a world's mods, the worlds that run are backed up (mc-backup). the compose file's old
-# version stays next to it as docker-compose.yml.before-update. the mc-site repo's copy of the compose
+# version stays next to it as docker-compose.yml.before-update, an old jar in its world's mods.before-update. the mc-site repo's copy of the compose
 # file isn't touched here: at the end it prints the one command that makes the same change there.
 
 set -l stack (set -q MC_STACK; and echo $MC_STACK; or echo $HOME/Docker/stacks/minecraft)
@@ -83,6 +86,55 @@ function fetch --argument-names url
     curl -fsSL --globoff --max-time 30 -A $agent $url
 end
 
+# the same, sending a JSON file (Modrinth's lookups by checksum)
+function post --argument-names url body
+    if set -q MC_UPDATE_FIXTURES
+        cat $MC_UPDATE_FIXTURES/(string replace -ra '[^A-Za-z0-9]' _ -- $url) 2>/dev/null
+        return
+    end
+    curl -fsSL --max-time 30 -A $agent -H 'Content-Type: application/json' --data @$body $url
+end
+
+# a file from a download service, saved
+function download --argument-names url dest
+    if set -q MC_UPDATE_FIXTURES
+        cat $MC_UPDATE_FIXTURES/(string replace -ra '[^A-Za-z0-9]' _ -- $url) >$dest 2>/dev/null
+        return
+    end
+    curl -fsSL --max-time 300 -A $agent -o $dest $url
+end
+
+# a Modrinth project's name, by its id (for the messages)
+function project_name --argument-names id
+    set -l name (fetch "https://api.modrinth.com/v2/project/$id" | jq -r '.slug // empty' 2>/dev/null)
+    test -n "$name"; and echo $name; or echo $id
+end
+
+# the versions of a Modrinth project newer than the one in use, newest first: not less stable than it
+# (release 3, beta 2, alpha 1) and, for the worlds, made for all of their Minecraft versions
+function newer_versions --argument-names all pin need
+    jq -c --slurpfile p $pin --argjson need $need '
+        def rank: {"release":3,"beta":2,"alpha":1}[.] // 0;
+        ($p[0]) as $pin
+        | map(select(.date_published > $pin.date_published
+                     and (.version_type | rank) >= ($pin.version_type | rank)
+                     and (($need - .game_versions) | length == 0)))
+        | sort_by(.date_published) | reverse' $all
+end
+
+# what's wrong with taking a version (its file, then what's installed): what it needs that isn't there,
+# and what it says it can't run next to
+function problems_of
+    set -l file $argv[1]
+    set -l installed $argv[2..-1]
+    for dep in (jq -r '.dependencies[]? | select(.dependency_type == "required") | .project_id // empty' $file)
+        contains -- $dep $installed; or echo "needs "(project_name $dep)", which isn't installed"
+    end
+    for dep in (jq -r '.dependencies[]? | select(.dependency_type == "incompatible") | .project_id // empty' $file)
+        contains -- $dep $installed; and echo "can't run next to "(project_name $dep)
+    end
+end
+
 # true when version a is newer than b (1.10 after 1.9, 4.3.2-SNAPSHOT after 4.3.1)
 function newer --argument-names a b
     test "$a" != "$b"; and test (printf '%s\n' $a $b | sort -V | tail -n 1) = "$a"
@@ -99,7 +151,7 @@ set -g u_name; set -g u_change; set -g u_state; set -g u_note; set -g u_scope
 set -g rep_old; set -g rep_new; set -g rep_row
 
 function add_row --argument-names name change state note scope
-    contains -- $name $skip; and set state skipped; and set note "skipped (--skip)"
+    contains -- (string split -f1 ' ' -- $name) $skip; and set state skipped; and set note "skipped (--skip)"
     set -a u_name $name; set -a u_change $change; set -a u_state $state; set -a u_note "$note"; set -a u_scope $scope
 end
 
@@ -143,12 +195,20 @@ for start in (lines_matching '^\s+MODRINTH_PROJECTS: \|\s*$')
     end
 end
 
+# the worlds: the services with TYPE "FABRIC" (each belongs to the nearest "  name:" line above it)
+set -g fabric_services
+for n in (lines_matching '^\s+TYPE: "FABRIC"')
+    for m in (seq $n -1 1)
+        set -l service (string match -rg '^  ([a-z0-9-]+):\s*$' -- $lines[$m])
+        test -n "$service"; and begin; set -a fabric_services $service; break; end
+    end
+end
+
 # ─── 1. mods and plugins on Modrinth ─────────────────────────────────────────────────────────
 say "checking what's newer (worlds on "(string join ", " $mc_versions)")"
 
 # per entry: the pinned version and the newest one it may move to (files in $tmp)
 set -l mc_json (printf '%s\n' $mc_versions | jq -R . | jq -sc .)
-set -l rank_jq 'def rank: {"release":3,"beta":2,"alpha":1}[.] // 0;'
 for n in (seq (count $mr_slug))
     set -l slug $mr_slug[$n]; set -l pin $mr_pin[$n]; set -l loader $mr_loader[$n]
     set -l base $tmp/$loader-$slug
@@ -165,12 +225,7 @@ for n in (seq (count $mr_slug))
     # the worlds' versions count for mods; a proxy plugin's game versions don't say what Velocity it needs
     set -l need $mc_json
     test $loader = velocity; and set need '[]'
-    jq -c --slurpfile p $base.pin.json --argjson need $need "$rank_jq"'
-        ($p[0]) as $pin
-        | map(select(.date_published > $pin.date_published
-                     and (.version_type | rank) >= ($pin.version_type | rank)
-                     and (($need - .game_versions) | length == 0)))
-        | sort_by(.date_published) | reverse' $base.all.json >$base.newer.json
+    newer_versions $base.all.json $base.pin.json $need >$base.newer.json
 end
 
 # ViaVersion and ViaBackwards only take a version both have
@@ -195,6 +250,56 @@ if contains viaversion $mr_slug; and contains viabackwards $mr_slug
     end
 end
 
+# ─── the jars put in a world's mods folder by hand ─────────────────────────────────────────────
+# found by their checksum on Modrinth. the ones the compose file lists are itzg's to manage: left alone
+set -g data_dir (set -q MC_DATA; and echo $MC_DATA; or echo /data/minecraft)
+set -l pinned_fabric_ids
+for n in (seq (count $mr_slug))
+    test $mr_loader[$n] = fabric; and test -s $tmp/fabric-$mr_slug[$n].pin.json
+    and set -a pinned_fabric_ids (jq -r '.project_id' $tmp/fabric-$mr_slug[$n].pin.json)
+end
+set -g jar_world; set -g jar_path; set -g jar_hash
+for service in $fabric_services
+    set -l world (string replace -r '^mc-' '' -- $service)
+    for jar in $data_dir/$world/mods/*.jar
+        set -l hash (sha1sum $jar 2>/dev/null | string split -f1 ' ')
+        test -n "$hash"; or continue
+        set -a jar_world $world; set -a jar_path $jar; set -a jar_hash $hash
+    end
+end
+# one group per project and version in use (a mod can be on one version in one world, another in the next)
+set -g g_pid; set -g g_vid; set -g jar_group; set -g manual_ids
+if test (count $jar_hash) -gt 0
+    printf '%s\n' $jar_hash | sort -u | jq -R . | jq -sc '{hashes: ., algorithm: "sha1"}' >$tmp/hashes.json
+    post "https://api.modrinth.com/v2/version_files" $tmp/hashes.json >$tmp/jars.json
+    jq -e 'type == "object"' $tmp/jars.json >/dev/null 2>&1; or echo '{}' >$tmp/jars.json
+    for k in (seq (count $jar_hash))
+        set -l pid (jq -r --arg h $jar_hash[$k] '.[$h].project_id // empty' $tmp/jars.json)
+        set -l vid (jq -r --arg h $jar_hash[$k] '.[$h].id // empty' $tmp/jars.json)
+        if test -z "$pid"
+            set -a jar_group 0      # not on Modrinth
+            continue
+        end
+        if contains -- $pid $pinned_fabric_ids
+            set -a jar_group -1     # listed in the compose file
+            continue
+        end
+        set -a manual_ids $pid
+        set -l g 0
+        for i in (seq (count $g_pid))
+            test $g_pid[$i] = $pid; and test $g_vid[$i] = $vid; and set g $i
+        end
+        if test $g -eq 0
+            set -a g_pid $pid; set -a g_vid $vid; set g (count $g_pid)
+            jq -c --arg h $jar_hash[$k] '.[$h]' $tmp/jars.json >$tmp/jar-$g.pin.json
+            fetch "https://api.modrinth.com/v2/project/$pid/version?loaders=%5B%22fabric%22%5D" >$tmp/jar-$g.all.json
+            jq -e 'type == "array"' $tmp/jar-$g.all.json >/dev/null 2>&1; or echo '[]' >$tmp/jar-$g.all.json
+            newer_versions $tmp/jar-$g.all.json $tmp/jar-$g.pin.json $mc_json >$tmp/jar-$g.newer.json
+        end
+        set -a jar_group $g
+    end
+end
+
 # what each list has installed (Modrinth project ids), to check what a new version needs
 for loader in fabric velocity
     set -l ids
@@ -203,8 +308,8 @@ for loader in fabric velocity
         set -l f $tmp/$loader-$mr_slug[$n].pin.json
         test -s $f; and set -a ids (jq -r '.project_id' $f)
     end
-    # Fabric API sits in every world's mods folder without being listed
-    test $loader = fabric; and set -a ids P7dR8mSH
+    # Fabric API sits in every world's mods folder without being listed, like the other jars put there by hand
+    test $loader = fabric; and set -a ids P7dR8mSH $manual_ids
     set -g installed_$loader $ids
 end
 
@@ -251,20 +356,9 @@ for n in (seq (count $mr_slug))
     jq -c '.[0]' $base.newer.json >$base.new.json
     set -l to (jq -r '.version_number' $base.new.json)
     set -l new_id (jq -r '.id' $base.new.json)
-    set -l installed (eval echo \$installed_$loader | string split ' ')
-
-    # what it needs that isn't there, and what it can't run next to
-    set -l problems
-    for dep in (jq -r '.dependencies[]? | select(.dependency_type == "required") | .project_id // empty' $base.new.json)
-        contains -- $dep $installed; and continue
-        set -l dep_name (fetch "https://api.modrinth.com/v2/project/$dep" | jq -r '.slug // empty' 2>/dev/null)
-        set -a problems "needs "(test -n "$dep_name"; and echo $dep_name; or echo $dep)", which isn't installed"
-    end
-    for dep in (jq -r '.dependencies[]? | select(.dependency_type == "incompatible") | .project_id // empty' $base.new.json)
-        contains -- $dep $installed; or continue
-        set -l dep_name (fetch "https://api.modrinth.com/v2/project/$dep" | jq -r '.slug // empty' 2>/dev/null)
-        set -a problems "can't run next to "(test -n "$dep_name"; and echo $dep_name; or echo $dep)
-    end
+    set -l installed $installed_fabric
+    test $loader = velocity; and set installed $installed_velocity
+    set -l problems (problems_of $base.new.json $installed)
 
     set -l type (jq -r '.version_type' $base.new.json)
     set -l note
@@ -281,6 +375,48 @@ for n in (seq (count $mr_slug))
     # the comment that names it: "spark gonLOAU1 = 1.10.170" or "viaversion 5.13.0"
     add_rep "$slug $old_pin = $from" "$slug $new_pin = $to"
     add_rep "$slug $from " "$slug $to "
+end
+
+# the jars in the mods folders: one row per mod and version, the worlds it's in as a note
+set -g jr_row; set -g jr_path; set -g jr_world; set -g jr_url; set -g jr_file; set -g jr_sha1
+for g in (seq (count $g_pid))
+    set -l worlds (for k in (seq (count $jar_hash)); test "$jar_group[$k]" = $g; and echo $jar_world[$k]; end | sort -u)
+    set -l name (project_name $g_pid[$g])
+    set -l where "in mods/ of "(string join ", " $worlds)
+    set -l from (jq -r '.version_number' $tmp/jar-$g.pin.json)
+    if not test -s $tmp/jar-$g.newer.json; or test (jq 'length' $tmp/jar-$g.newer.json) -eq 0
+        add_row $name "$from" current "up to date, $where" mods
+        continue
+    end
+    jq -c '.[0]' $tmp/jar-$g.newer.json >$tmp/jar-$g.new.json
+    set -l to (jq -r '.version_number' $tmp/jar-$g.new.json)
+    set -l problems (problems_of $tmp/jar-$g.new.json $installed_fabric)
+    if test (count $problems) -gt 0
+        add_row $name "$from → $to" conflict (string join "; " $problems)", $where" mods
+        continue
+    end
+    # its main file (Modrinth marks one primary), and the checksum the download has to match
+    set -l file (jq -r '(.files | map(select(.primary)) | first) // .files[0] | "\(.url) \(.filename) \(.hashes.sha1)"' $tmp/jar-$g.new.json | string split ' ')
+    if test (count $file) -lt 3; or test "$file[3]" = null
+        add_row $name "$from → $to" error "Modrinth gives no file for it, $where" mods
+        continue
+    end
+    set -l type (jq -r '.version_type' $tmp/jar-$g.new.json)
+    set -l note $where
+    test $type != release; and set note "($type) $where"
+    add_row $name "$from → $to" ok "$note" mods
+    for k in (seq (count $jar_hash))
+        test "$jar_group[$k]" = $g; or continue
+        set -a jr_row (count $u_name); set -a jr_path $jar_path[$k]; set -a jr_world $jar_world[$k]
+        set -a jr_url $file[1]; set -a jr_file $file[2]; set -a jr_sha1 $file[3]
+    end
+end
+# a jar that isn't on Modrinth can't be checked: listed so it isn't forgotten
+for k in (seq (count $jar_hash))
+    test "$jar_group[$k]" = 0; or continue
+    set -l jar (path basename $jar_path[$k])
+    contains -- $jar $u_name; and continue
+    add_row $jar "?" current "not on Modrinth: check it by hand (in $jar_world[$k])" mods
 end
 
 # ─── 2. Geyser and Floodgate ─────────────────────────────────────────────────────────────────
@@ -380,18 +516,14 @@ if not set -q _flag_yes
 end
 
 # ─── apply ───────────────────────────────────────────────────────────────────────────────────
-# which parts change: the worlds (their mods, the loader), the proxy (its plugins, Geyser, Velocity)
+# which parts change: the worlds (mods and loader in the compose file: all of them are recreated; a jar in
+# a mods folder: only that world, restarted), the proxy (its plugins, Geyser, Velocity)
 set -l scopes (for n in $takes; echo $u_scope[$n]; end | sort -u)
+set -g jar_worlds (for j in (seq (count $jr_row)); contains -- $jr_row[$j] $takes; and echo $jr_world[$j]; end | sort -u)
 set -l watch_services
-if contains worlds $scopes
-    for n in (seq (count $lines))
-        string match -qr '^\s+TYPE: "FABRIC"' -- $lines[$n]; or continue
-        # the service this TYPE belongs to: the nearest "  name:" line above it
-        for m in (seq $n -1 1)
-            set -l service (string match -rg '^  ([a-z0-9-]+):\s*$' -- $lines[$m])
-            test -n "$service"; and begin; set -a watch_services $service; break; end
-        end
-    end
+contains worlds $scopes; and set -a watch_services $fabric_services
+for world in $jar_worlds
+    contains -- mc-$world $watch_services; or set -a watch_services mc-$world
 end
 contains proxy $scopes; and set -a watch_services velocity
 
@@ -400,18 +532,61 @@ function container_of --argument-names service
     docker ps -a --filter label=com.docker.compose.project=minecraft --filter label=com.docker.compose.service=$service --format '{{.Names}}' | head -n 1
 end
 
-if contains worlds $scopes
-    set -l worlds
-    for service in $watch_services
-        test $service = velocity; and continue
-        set -l c (container_of $service)
-        test -n "$c"; and test (docker inspect -f '{{.State.Running}}' $c 2>/dev/null) = true; or continue
-        set -a worlds (string replace -r '^mc-' '' -- $service)
+# the new jars first, each checked against its checksum: a failed download changes nothing
+for j in (seq (count $jr_row))
+    contains -- $jr_row[$j] $takes; or continue
+    set -l dl $tmp/dl-$jr_sha1[$j].jar
+    test -f $dl; and continue
+    download $jr_url[$j] $dl
+    if test "$(sha1sum $dl 2>/dev/null | string split -f1 ' ')" != $jr_sha1[$j]
+        fail "the download of $jr_file[$j] didn't match its checksum, so nothing changed"
+        rm -rf $tmp
+        exit 1
     end
-    if test (count $worlds) -gt 0
-        say "backing up "(string join ", " $worlds)" first"
-        fish $here/backup.fish $worlds; or begin; fail "the backup failed, so nothing changed"; rm -rf $tmp; exit 1; end
+end
+
+set -l worlds
+for service in $watch_services
+    test $service = velocity; and continue
+    set -l c (container_of $service)
+    test -n "$c"; and test (docker inspect -f '{{.State.Running}}' $c 2>/dev/null) = true; or continue
+    set -a worlds (string replace -r '^mc-' '' -- $service)
+end
+if test (count $worlds) -gt 0
+    say "backing up "(string join ", " $worlds)" first"
+    fish $here/backup.fish $worlds; or begin; fail "the backup failed, so nothing changed"; rm -rf $tmp; exit 1; end
+end
+
+# a command in a folder of the worlds: as you when you may write there, otherwise with sudo
+function in_dir --argument-names dir
+    if test -w $dir
+        $argv[2..-1]
+    else
+        sudo $argv[2..-1]
     end
+end
+
+# the jars: the old one into the world's mods.before-update (emptied first: it holds the last update's),
+# the new one in its place with the same owner
+set -g swapped_new; set -g swapped_old; set -g swapped_back
+set -l emptied
+for j in (seq (count $jr_row))
+    contains -- $jr_row[$j] $takes; or continue
+    set -l mods (path dirname $jr_path[$j])
+    set -l keep (path dirname $mods)/mods.before-update
+    if not contains -- $keep $emptied
+        in_dir (path dirname $mods) rm -rf $keep
+        in_dir (path dirname $mods) mkdir -p $keep
+        set -a emptied $keep
+    end
+    set -l owner (stat -c '%u %g' $jr_path[$j] | string split ' ')
+    in_dir $mods mv $jr_path[$j] $keep/
+    if test -w $mods
+        cp $tmp/dl-$jr_sha1[$j].jar $mods/$jr_file[$j]
+    else
+        sudo install -m 644 -o $owner[1] -g $owner[2] $tmp/dl-$jr_sha1[$j].jar $mods/$jr_file[$j]
+    end
+    set -a swapped_new $mods/$jr_file[$j]; set -a swapped_old $keep/(path basename $jr_path[$j]); set -a swapped_back $jr_path[$j]
 end
 
 # text for sed (in the command printed for the repo): what it would read as special, escaped
@@ -440,7 +615,14 @@ else
 end
 
 function stack_up
-    env -C $stack_dir sops exec-env $secrets 'docker compose -f docker-compose.yml up -d' >/dev/null 2>&1
+    env -C $stack_dir sops exec-env $secrets 'docker compose -f docker-compose.yml up -d' >/dev/null 2>&1; or return 1
+    # a world whose mods folder changed, but not its settings, isn't recreated: it's restarted to load them
+    contains worlds $scopes_taken; and return 0
+    for world in $jar_worlds
+        set -l c (container_of mc-$world)
+        test -n "$c"; and test (docker inspect -f '{{.State.Running}}' $c 2>/dev/null) = true; or continue
+        docker restart $c >/dev/null 2>&1; or return 1
+    end
 end
 
 # waits for every container in $argv to start: true when all did, false (and why) when one didn't
@@ -495,24 +677,36 @@ function watch_start
     return 0
 end
 
+set -g scopes_taken $scopes
 set -l since (date -u +%Y-%m-%dT%H:%M:%SZ)
 say "starting with the new versions ("(string join ", " $watch_services)")"
 if stack_up; and watch_start $since $watch_services
-    say "done: "(count $takes)" update(s) in. the old compose file is $compose.before-update"
-    say "save it to ~/Docker: docker-save \"mc-update\""
-    say "and the same change in the mc-site repo (on theseus, in ~/personal-projects/mc-site):"
-    echo "    sed -i $sed_args server/docker-compose.yml"
+    say "done: "(count $takes)" update(s) in"
+    for world in $jar_worlds
+        say "the old jars of $world are in $data_dir/$world/mods.before-update"
+    end
+    if test (count $sed_args) -gt 0
+        say "the old compose file is $compose.before-update. save the new one to ~/Docker: docker-save \"mc-update\""
+        say "and the same change in the mc-site repo (on theseus, in ~/personal-projects/mc-site):"
+        echo "    sed -i $sed_args server/docker-compose.yml"
+    end
     rm -rf $tmp
     exit 0
 end
 
-# something didn't start: everything back as it was
+# something didn't start: everything back as it was, the jars and the compose file
 fail "putting the old versions back"
+for j in (seq (count $swapped_new))
+    set -l mods (path dirname $swapped_back[$j])
+    in_dir $mods rm -f $swapped_new[$j]
+    in_dir $mods mv $swapped_old[$j] $swapped_back[$j]
+end
 cp $compose.before-update $compose.failed-update
 cat $compose.before-update >$compose
 set since (date -u +%Y-%m-%dT%H:%M:%SZ)
 if stack_up; and watch_start $since $watch_services
-    say "back as it was: nothing changed. the version that didn't work is in $compose.failed-update"
+    say "back as it was: nothing changed"
+    test (count $sed_args) -gt 0; and say "the compose file that didn't work is in $compose.failed-update"
 else
     fail "the old versions didn't start cleanly either: check mc-logs"
 end
