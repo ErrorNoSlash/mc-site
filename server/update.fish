@@ -630,11 +630,19 @@ function watch_start
     set -l since $argv[1]
     set -l services $argv[2..-1]
     set -l waiting
+    # how often each has restarted by itself so far: one more while it starts means it crashed
+    set -l restarts
     for service in $services
         set -l c (container_of $service)
-        test -n "$c"; and test (docker inspect -f '{{.State.Running}}' $c 2>/dev/null) = true; and set -a waiting $service
+        test -n "$c"; and test (docker inspect -f '{{.State.Running}}' $c 2>/dev/null) = true; or continue
+        set -a waiting $service
+        set -a restarts (docker inspect -f '{{.RestartCount}}' $c 2>/dev/null; or echo 0)
     end
-    set -l broken '(Incompatible mods found|Mod resolution encountered|requires .* which is missing|Can.t create plugin|Couldn.t pass .*Event|Unable to load plugin|Failed to download|NoSuchMethodError|NoClassDefFoundError|ClassNotFoundException|UnsupportedClassVersionError|Exception in thread "main")'
+    set -l services_started $waiting
+    # only what stops a start: Fabric refusing the mods, a crash, a failed download, a plugin the proxy can't
+    # load. not warnings: Fabric logs missing classes at every start (client-only screens, other mods'
+    # optional parts), and those are harmless
+    set -l broken '(Incompatible mods found|Mod resolution (encountered|failed)|Failed to start the minecraft server|Minecraft Crash Report|This crash report has been saved|Exception in thread "main"|/FATAL\]|Failed to download|Can.t create plugin|Couldn.t pass ProxyInitializeEvent|Unable to load plugin)'
     # a world takes a while: the download, then loading its map. the proxy is quicker
     set -l deadline (math (date +%s) + 600)
     while test (count $waiting) -gt 0
@@ -649,8 +657,14 @@ function watch_start
                 docker logs --since $since $c 2>&1 | grep -E -A 6 -m 1 -- $broken | string replace -r '^' '    '
                 return 1
             end
-            set -l state (docker inspect -f '{{.State.Status}}' $c 2>/dev/null)
-            if test "$state" = exited; or test "$state" = dead
+            set -l state (docker inspect -f '{{.State.Status}} {{.RestartCount}}' $c 2>/dev/null | string split ' ')
+            set -l before $restarts[(contains -i -- $service $services_started)]
+            if test "$state[1]" = restarting; or test "$state[2]" -gt "$before" 2>/dev/null
+                fail "$service crashed and is restarting"
+                docker logs --since $since $c 2>&1 | tail -n 12 | string replace -r '^' '    '
+                return 1
+            end
+            if test "$state[1]" = exited; or test "$state[1]" = dead
                 fail "$service stopped while starting"
                 docker logs --since $since $c 2>&1 | tail -n 8 | string replace -r '^' '    '
                 return 1
