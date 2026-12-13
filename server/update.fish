@@ -1,0 +1,520 @@
+# mc-update: brings the Minecraft stack's mods and plugins up to date, one version at a time, safely.
+#
+#   mc-update                       what's newer, whether it's safe to take; asks before changing anything
+#   mc-update --check               only look, change nothing
+#   mc-update --yes                 don't ask
+#   mc-update --skip velocitab,geyser   leave these where they are (by name, as in the list)
+#
+# what it looks at, all pinned in the stack's docker-compose.yml:
+#   the worlds' mods and the proxy's plugins (MODRINTH_PROJECTS), Geyser and Floodgate (PLUGINS),
+#   Velocity itself (VELOCITY_VERSION, VELOCITY_BUILD_ID) and the Fabric loader (FABRIC_LOADER_VERSION).
+#   the images themselves are Dependabot's (it opens a pull request for those).
+#
+# what counts as a conflict, so it isn't taken:
+#   - a mod that doesn't list the worlds' Minecraft version (VERSION) on Modrinth
+#   - a version that needs a mod or plugin that isn't installed, or that says it can't run next to one that is
+#   - a ViaVersion without the same ViaBackwards version (they only work as a pair)
+#   - a less stable version than the one pinned: a release only moves to a newer release, a beta to a beta
+#     or a release
+#   - a Velocity build that isn't stable, or a new major Velocity (its plugins need updates first)
+#   - the same mod twice, or Fabric API in the list (every world has it already: a second copy stops it)
+# and then the real test: after the change the stack starts, and every world and the proxy that changed
+# has to come up without errors (the proxy with the whitelist loaded). if one doesn't, the old versions
+# go back and the stack starts again as it was.
+#
+# before changing a world's mods, the worlds that run are backed up (mc-backup). the compose file's old
+# version stays next to it as docker-compose.yml.before-update. the mc-site repo's copy of the compose
+# file isn't touched here: at the end it prints the one command that makes the same change there.
+
+set -l stack (set -q MC_STACK; and echo $MC_STACK; or echo $HOME/Docker/stacks/minecraft)
+set -g compose $stack/docker-compose.yml
+set -g stack_dir $stack
+set -g secrets (set -q MC_SECRETS; and echo $MC_SECRETS; or echo $HOME/nixos-config/secrets.yaml)
+set -g here (status dirname)
+# the download services ask who's asking (PaperMC requires it)
+set -g agent "mc-update (github.com/ErrorNoSlash/mc-site)"
+
+# jq and curl come from nixpkgs when the system doesn't have them
+if not command -q jq; or not command -q curl
+    exec nix shell nixpkgs#jq nixpkgs#curl -c fish (status filename) $argv
+end
+
+argparse c/check y/yes 's/skip=+' h/help -- $argv; or exit 1
+if set -q _flag_help
+    sed -n '1,/^$/p' (status filename) | string replace -r '^# ?' ''
+    exit 0
+end
+set -g skip (string split , -- $_flag_skip)
+
+function say
+    set_color brcyan; echo -n "mc-update "; set_color normal; echo $argv
+end
+
+function fail
+    set_color red; echo -n "mc-update "; set_color normal; echo $argv >&2
+end
+
+# one line of the list: name, what changes, and what that means
+function row --argument-names state name change note
+    switch $state
+        case ok
+            set_color green; echo -n "  ✓ "
+        case conflict
+            set_color red; echo -n "  ✗ "
+        case hold
+            set_color yellow; echo -n "  ! "
+        case skipped
+            set_color brblack; echo -n "  - "
+        case '*'
+            set_color brblack; echo -n "  = "
+    end
+    set_color normal
+    printf '%-20s %s' $name $change
+    test -n "$note"; and begin; set_color brblack; echo -n "  $note"; set_color normal; end
+    echo
+end
+
+# a download service's answer (MC_UPDATE_FIXTURES: saved answers instead, for testing the script)
+function fetch --argument-names url
+    if set -q MC_UPDATE_FIXTURES
+        cat $MC_UPDATE_FIXTURES/(string replace -ra '[^A-Za-z0-9]' _ -- $url) 2>/dev/null
+        return
+    end
+    curl -fsSL --globoff --max-time 30 -A $agent $url
+end
+
+# true when version a is newer than b (1.10 after 1.9, 4.3.2-SNAPSHOT after 4.3.1)
+function newer --argument-names a b
+    test "$a" != "$b"; and test (printf '%s\n' $a $b | sort -V | tail -n 1) = "$a"
+end
+
+test -f $compose; or begin; fail "no compose file at $compose (set MC_STACK if the stack lives elsewhere)"; exit 1; end
+set -g lines (cat $compose)
+set -g tmp (mktemp -d)
+
+# ─── what the compose file pins ────────────────────────────────────────────────────────────────
+# every update is a row (u_*), and the exact text it changes in the compose file (rep_*: the old text,
+# the new text, and the row it belongs to). comments that name a version change along with it.
+set -g u_name; set -g u_change; set -g u_state; set -g u_note; set -g u_scope
+set -g rep_old; set -g rep_new; set -g rep_row
+
+function add_row --argument-names name change state note scope
+    contains -- $name $skip; and set state skipped; and set note "skipped (--skip)"
+    set -a u_name $name; set -a u_change $change; set -a u_state $state; set -a u_note "$note"; set -a u_scope $scope
+end
+
+function add_rep --argument-names old new
+    test "$old" = "$new"; and return
+    set -a rep_old $old; set -a rep_new $new; set -a rep_row (count $u_name)
+end
+
+# the worlds' Minecraft version(s): every mod has to support all of them
+set -g mc_versions (string match -rg '^\s+VERSION: "([^"]+)"' -- $lines | sort -u)
+
+# sections: the x-... blocks and the services; one with TYPE "VELOCITY" is the proxy, the rest are worlds
+# line numbers of the lines that match a pattern
+function lines_matching --argument-names pattern
+    for i in (seq (count $lines))
+        string match -qr -- $pattern $lines[$i]; and echo $i
+    end
+end
+
+set -l headers (lines_matching '^(x-[a-z0-9-]+|  [a-z0-9-]+):')
+set -a headers (math (count $lines) + 1)
+
+# the Modrinth lists: slug:pin per line under MODRINTH_PROJECTS
+set -g mr_slug; set -g mr_pin; set -g mr_loader
+for start in (lines_matching '^\s+MODRINTH_PROJECTS: \|\s*$')
+    set -l loader fabric
+    for h in (seq (math (count $headers) - 1))
+        if test $headers[$h] -le $start; and test $headers[(math $h + 1)] -gt $start
+            set -l section $lines[$headers[$h]..(math $headers[(math $h + 1)] - 1)]
+            string match -q -r '^\s+TYPE: "VELOCITY"' -- $section; and set loader velocity
+        end
+    end
+    # the entries: the lines under it, indented further than MODRINTH_PROJECTS itself
+    set -l indent (string length -- (string match -r '^\s*' -- $lines[$start]))
+    set -l i (math $start + 1)
+    while test $i -le (count $lines)
+        set -l entry (string match -rg '^\s{'(math $indent + 1)',}([a-z0-9._-]+)(?::(\S+))?\s*$' -- $lines[$i])
+        test -n "$entry[1]"; or break
+        set -a mr_slug $entry[1]; set -a mr_pin "$entry[2]"; set -a mr_loader $loader
+        set i (math $i + 1)
+    end
+end
+
+# ─── 1. mods and plugins on Modrinth ─────────────────────────────────────────────────────────
+say "checking what's newer (worlds on "(string join ", " $mc_versions)")"
+
+# per entry: the pinned version and the newest one it may move to (files in $tmp)
+set -l mc_json (printf '%s\n' $mc_versions | jq -R . | jq -sc .)
+set -l rank_jq 'def rank: {"release":3,"beta":2,"alpha":1}[.] // 0;'
+for n in (seq (count $mr_slug))
+    set -l slug $mr_slug[$n]; set -l pin $mr_pin[$n]; set -l loader $mr_loader[$n]
+    set -l base $tmp/$loader-$slug
+    fetch "https://api.modrinth.com/v2/project/$slug/version?loaders=%5B%22$loader%22%5D" >$base.all.json
+    jq -e 'type == "array"' $base.all.json >/dev/null 2>&1; or begin
+        echo '[]' >$base.all.json
+    end
+    jq -c --arg pin "$pin" 'map(select(.id == $pin or .version_number == $pin)) | first // empty' $base.all.json >$base.pin.json
+    if test -n "$pin"; and not test -s $base.pin.json
+        # pinned to a version that's no longer in the loader's list: ask for it by itself
+        fetch "https://api.modrinth.com/v2/version/$pin" | jq -c 'select(.id?)' >$base.pin.json 2>/dev/null
+    end
+    test -s $base.pin.json; or continue
+    # the worlds' versions count for mods; a proxy plugin's game versions don't say what Velocity it needs
+    set -l need $mc_json
+    test $loader = velocity; and set need '[]'
+    jq -c --slurpfile p $base.pin.json --argjson need $need "$rank_jq"'
+        ($p[0]) as $pin
+        | map(select(.date_published > $pin.date_published
+                     and (.version_type | rank) >= ($pin.version_type | rank)
+                     and (($need - .game_versions) | length == 0)))
+        | sort_by(.date_published) | reverse' $base.all.json >$base.newer.json
+end
+
+# ViaVersion and ViaBackwards only take a version both have
+if contains viaversion $mr_slug; and contains viabackwards $mr_slug
+    set -l vv (jq -r '.[].version_number' $tmp/velocity-viaversion.newer.json 2>/dev/null)
+    set -l vb (jq -r '.[].version_number' $tmp/velocity-viabackwards.newer.json 2>/dev/null)
+    set -l both
+    for v in $vv
+        contains -- $v $vb; and set -a both $v
+    end
+    set -l pick (printf '%s\n' $both | sort -V | tail -n 1)
+    for p in viaversion viabackwards
+        set -l f $tmp/velocity-$p.newer.json
+        test -f $f; or continue
+        if test -n "$pick"
+            jq -c --arg v $pick 'map(select(.version_number == $v))' $f >$f.pair; and mv $f.pair $f
+        else if test (jq 'length' $f) -gt 0
+            # one of the two has something newer, the other doesn't yet: wait for it
+            echo '"pair"' >$tmp/velocity-$p.pairwait
+            echo '[]' >$f
+        end
+    end
+end
+
+# what each list has installed (Modrinth project ids), to check what a new version needs
+for loader in fabric velocity
+    set -l ids
+    for n in (seq (count $mr_slug))
+        test $mr_loader[$n] = $loader; or continue
+        set -l f $tmp/$loader-$mr_slug[$n].pin.json
+        test -s $f; and set -a ids (jq -r '.project_id' $f)
+    end
+    # Fabric API sits in every world's mods folder without being listed
+    test $loader = fabric; and set -a ids P7dR8mSH
+    set -g installed_$loader $ids
+end
+
+for n in (seq (count $mr_slug))
+    set -l slug $mr_slug[$n]; set -l pin $mr_pin[$n]; set -l loader $mr_loader[$n]
+    set -l base $tmp/$loader-$slug
+    set -l scope (test $loader = velocity; and echo proxy; or echo worlds)
+    set -l label $slug
+    # the same name in both lists (luckperms): say which
+    if test (count (string match -- $slug $mr_slug)) -gt 1
+        set label "$slug ("(test $loader = velocity; and echo proxy; or echo worlds)")"
+    end
+
+    if test -z "$pin"
+        add_row $label "not pinned" current "takes the newest at every start" $scope
+        continue
+    end
+    if test $loader = fabric; and test $slug = fabric-api
+        add_row $label "listed" conflict "every world has Fabric API already: a second copy stops the world" $scope
+        continue
+    end
+    set -l same 0
+    for m in (seq (count $mr_slug))
+        test $mr_slug[$m] = $slug; and test $mr_loader[$m] = $loader; and set same (math $same + 1)
+    end
+    if test $same -gt 1
+        add_row $label "listed twice" conflict "two copies of one mod stop the world" $scope
+        continue
+    end
+    if not test -s $base.pin.json
+        add_row $label "$pin" error "couldn't find this version on Modrinth" $scope
+        continue
+    end
+    set -l from (jq -r '.version_number' $base.pin.json)
+    if test -f $base.pairwait
+        add_row $label "$from" hold "ViaVersion and ViaBackwards don't have the same newer version yet" $scope
+        continue
+    end
+    if not test -s $base.newer.json; or test (jq 'length' $base.newer.json) -eq 0
+        add_row $label "$from" current "up to date" $scope
+        continue
+    end
+
+    jq -c '.[0]' $base.newer.json >$base.new.json
+    set -l to (jq -r '.version_number' $base.new.json)
+    set -l new_id (jq -r '.id' $base.new.json)
+    set -l installed (eval echo \$installed_$loader | string split ' ')
+
+    # what it needs that isn't there, and what it can't run next to
+    set -l problems
+    for dep in (jq -r '.dependencies[]? | select(.dependency_type == "required") | .project_id // empty' $base.new.json)
+        contains -- $dep $installed; and continue
+        set -l dep_name (fetch "https://api.modrinth.com/v2/project/$dep" | jq -r '.slug // empty' 2>/dev/null)
+        set -a problems "needs "(test -n "$dep_name"; and echo $dep_name; or echo $dep)", which isn't installed"
+    end
+    for dep in (jq -r '.dependencies[]? | select(.dependency_type == "incompatible") | .project_id // empty' $base.new.json)
+        contains -- $dep $installed; or continue
+        set -l dep_name (fetch "https://api.modrinth.com/v2/project/$dep" | jq -r '.slug // empty' 2>/dev/null)
+        set -a problems "can't run next to "(test -n "$dep_name"; and echo $dep_name; or echo $dep)
+    end
+
+    set -l type (jq -r '.version_type' $base.new.json)
+    set -l note
+    test $type != release; and set note "($type)"
+    if test (count $problems) -gt 0
+        add_row $label "$from → $to" conflict (string join "; " $problems) $scope
+        continue
+    end
+    add_row $label "$from → $to" ok "$note" $scope
+    # the pin keeps its style: a version id stays an id, a version number a number
+    set -l old_pin $pin; set -l new_pin $to
+    test (jq -r '.id' $base.pin.json) = "$pin"; and set new_pin $new_id
+    add_rep "$slug:$old_pin" "$slug:$new_pin"
+    # the comment that names it: "spark gonLOAU1 = 1.10.170" or "viaversion 5.13.0"
+    add_rep "$slug $old_pin = $from" "$slug $new_pin = $to"
+    add_rep "$slug $from " "$slug $to "
+end
+
+# ─── 2. Geyser and Floodgate ─────────────────────────────────────────────────────────────────
+for project in geyser floodgate
+    set -l found (string match -rg "download\.geysermc\.org/v2/projects/$project/versions/([^/]+)/builds/([0-9]+)/" -- $lines)
+    test -n "$found[1]"; or continue
+    set -l pinned $found[1]; set -l build $found[2]
+    set -l latest (fetch "https://download.geysermc.org/v2/projects/$project/versions/latest/builds/latest" | jq -r '"\(.version) \(.build)"' 2>/dev/null | string split ' ')
+    set -l name (string sub -l 1 -- $project | string upper)(string sub -s 2 -- $project)
+    if test -z "$latest[2]"; or test "$latest[2]" = null
+        add_row $project "$pinned b$build" error "couldn't ask GeyserMC what's newest" proxy
+        continue
+    end
+    if test "$latest[1]" = "$pinned"; and test "$latest[2]" -le "$build"
+        add_row $project "$pinned b$build" current "up to date" proxy
+        continue
+    end
+    if test (string split -f1 . -- $latest[1]) != (string split -f1 . -- $pinned)
+        add_row $project "$pinned b$build → $latest[1] b$latest[2]" hold "a new major version: check the release notes, then change it by hand" proxy
+        continue
+    end
+    add_row $project "$pinned b$build → $latest[1] b$latest[2]" ok "" proxy
+    add_rep "projects/$project/versions/$pinned/builds/$build/" "projects/$project/versions/$latest[1]/builds/$latest[2]/"
+    add_rep "$name $pinned build $build" "$name $latest[1] build $latest[2]"
+end
+
+# ─── 3. Velocity ─────────────────────────────────────────────────────────────────────────────
+set -l v_version (string match -rg '^\s+VELOCITY_VERSION: "([^"]+)"' -- $lines)[1]
+set -l v_build (string match -rg '^\s+VELOCITY_BUILD_ID: "([^"]+)"' -- $lines)[1]
+if test -n "$v_version"; and test -n "$v_build"
+    set -l versions (fetch "https://fill.papermc.io/v3/projects/velocity" | jq -r '.versions | to_entries[] | .value[]' 2>/dev/null | sort -V -r)
+    set -l major (string split -f1 . -- $v_version)
+    # a newer major version (Velocity 5 after 4) changes the plugin API: it's only mentioned, never taken
+    set -l next_major
+    for v in $versions
+        test (string split -f1 . -- $v) -gt $major 2>/dev/null; and begin; set next_major $v; break; end
+    end
+    set -l note
+    test -n "$next_major"; and set note "Velocity $next_major is out: a new major version, its plugins need versions for it first"
+    # this major version: the newest version (this one or later) with a stable build
+    set -l best_version; set -l best_build
+    for v in $versions
+        test (string split -f1 . -- $v) = $major; or continue
+        test "$v" = "$v_version"; or newer $v $v_version; or continue
+        set -l b (fetch "https://fill.papermc.io/v3/projects/velocity/versions/$v/builds" | jq -r 'map(select(.channel == "STABLE" or .channel == "RECOMMENDED")) | max_by(.id) | .id // empty' 2>/dev/null)
+        if test -n "$b"
+            set best_version $v; set best_build $b
+            break
+        end
+    end
+    if test (count $versions) -eq 0
+        add_row velocity "$v_version b$v_build" error "couldn't ask PaperMC what's newest" proxy
+    else if test -z "$best_version"; or begin; test "$best_version" = "$v_version"; and test "$best_build" -le "$v_build"; end
+        add_row velocity "$v_version b$v_build" (test -n "$note"; and echo hold; or echo current) (test -n "$note"; and echo $note; or echo "up to date") proxy
+    else
+        add_row velocity "$v_version b$v_build → $best_version b$best_build" ok "$note" proxy
+        add_rep "VELOCITY_VERSION: \"$v_version\"" "VELOCITY_VERSION: \"$best_version\""
+        add_rep "VELOCITY_BUILD_ID: \"$v_build\"" "VELOCITY_BUILD_ID: \"$best_build\""
+        add_rep "Velocity $v_version build $v_build" "Velocity $best_version build $best_build"
+    end
+end
+
+# ─── 4. the Fabric loader ────────────────────────────────────────────────────────────────────
+set -l loader_version (string match -rg '^\s+FABRIC_LOADER_VERSION: "([^"]+)"' -- $lines)[1]
+if test -n "$loader_version"
+    set -l latest (fetch "https://meta.fabricmc.net/v2/versions/loader" | jq -r 'map(select(.stable)) | first | .version // empty' 2>/dev/null)
+    if test -z "$latest"
+        add_row fabric-loader "$loader_version" error "couldn't ask Fabric what's newest" worlds
+    else if newer $latest $loader_version
+        add_row fabric-loader "$loader_version → $latest" ok "" worlds
+        add_rep "FABRIC_LOADER_VERSION: \"$loader_version\"" "FABRIC_LOADER_VERSION: \"$latest\""
+        add_rep "fabric loader $loader_version" "fabric loader $latest"
+    else
+        add_row fabric-loader "$loader_version" current "up to date" worlds
+    end
+end
+
+# ─── the list ────────────────────────────────────────────────────────────────────────────────
+for n in (seq (count $u_name))
+    row $u_state[$n] $u_name[$n] $u_change[$n] $u_note[$n]
+end
+
+set -l takes (for n in (seq (count $u_name)); test $u_state[$n] = ok; and echo $n; end)
+if test (count $takes) -eq 0
+    say "nothing to update"
+    rm -rf $tmp
+    exit 0
+end
+if set -q _flag_check
+    say (count $takes)" update(s) ready; run mc-update without --check to take them"
+    rm -rf $tmp
+    exit 0
+end
+if not set -q _flag_yes
+    read -l -P (set_color brcyan)"mc-update "(set_color normal)"take the "(count $takes)" update(s) marked ✓? [y/N] " answer
+    string match -qi 'y*' -- $answer; or begin; say "nothing changed"; rm -rf $tmp; exit 0; end
+end
+
+# ─── apply ───────────────────────────────────────────────────────────────────────────────────
+# which parts change: the worlds (their mods, the loader), the proxy (its plugins, Geyser, Velocity)
+set -l scopes (for n in $takes; echo $u_scope[$n]; end | sort -u)
+set -l watch_services
+if contains worlds $scopes
+    for n in (seq (count $lines))
+        string match -qr '^\s+TYPE: "FABRIC"' -- $lines[$n]; or continue
+        # the service this TYPE belongs to: the nearest "  name:" line above it
+        for m in (seq $n -1 1)
+            set -l service (string match -rg '^  ([a-z0-9-]+):\s*$' -- $lines[$m])
+            test -n "$service"; and begin; set -a watch_services $service; break; end
+        end
+    end
+end
+contains proxy $scopes; and set -a watch_services velocity
+
+# the containers that run now (a world that's off or archived isn't started, so isn't watched either)
+function container_of --argument-names service
+    docker ps -a --filter label=com.docker.compose.project=minecraft --filter label=com.docker.compose.service=$service --format '{{.Names}}' | head -n 1
+end
+
+if contains worlds $scopes
+    set -l worlds
+    for service in $watch_services
+        test $service = velocity; and continue
+        set -l c (container_of $service)
+        test -n "$c"; and test (docker inspect -f '{{.State.Running}}' $c 2>/dev/null) = true; or continue
+        set -a worlds (string replace -r '^mc-' '' -- $service)
+    end
+    if test (count $worlds) -gt 0
+        say "backing up "(string join ", " $worlds)" first"
+        fish $here/backup.fish $worlds; or begin; fail "the backup failed, so nothing changed"; rm -rf $tmp; exit 1; end
+    end
+end
+
+# text for sed (in the command printed for the repo): what it would read as special, escaped
+function sed_pattern --argument-names text
+    string replace -ra '([][.*^$\\|/])' '\\\\$1' -- $text
+end
+function sed_text --argument-names text
+    string replace -ra '([&\\|/])' '\\\\$1' -- $text
+end
+
+# the new compose file: every change of every row that's taken
+cp $compose $compose.before-update
+set -l text (cat $compose | string collect)
+set -l sed_args
+for r in (seq (count $rep_old))
+    contains -- $rep_row[$r] $takes; or continue
+    string match -q -- "*$rep_old[$r]*" $text; or continue
+    set text (string replace -a -- $rep_old[$r] $rep_new[$r] $text | string collect)
+    set -a sed_args -e "'s|"(sed_pattern $rep_old[$r])"|"(sed_text $rep_new[$r])"|g'"
+end
+# written into the file (not a new file over it), so a link to it stays a link; and ending the way it did
+if test -n "$(tail -c 1 $compose.before-update)"
+    printf '%s' $text >$compose
+else
+    printf '%s\n' $text >$compose
+end
+
+function stack_up
+    env -C $stack_dir sops exec-env $secrets 'docker compose -f docker-compose.yml up -d' >/dev/null 2>&1
+end
+
+# waits for every container in $argv to start: true when all did, false (and why) when one didn't
+function watch_start
+    set -l since $argv[1]
+    set -l services $argv[2..-1]
+    set -l waiting
+    for service in $services
+        set -l c (container_of $service)
+        test -n "$c"; and test (docker inspect -f '{{.State.Running}}' $c 2>/dev/null) = true; and set -a waiting $service
+    end
+    set -l broken '(Incompatible mods found|Mod resolution encountered|requires .* which is missing|Can.t create plugin|Couldn.t pass .*Event|Unable to load plugin|Failed to download|NoSuchMethodError|NoClassDefFoundError|ClassNotFoundException|UnsupportedClassVersionError|Exception in thread "main")'
+    # a world takes a while: the download, then loading its map. the proxy is quicker
+    set -l deadline (math (date +%s) + 600)
+    while test (count $waiting) -gt 0
+        set -l still
+        for service in $waiting
+            set -l c (container_of $service)
+            set -l log (docker logs --since $since $c 2>&1 | string collect)
+            set -l bad (string match -r -- $broken $log)[1]
+            if test -n "$bad"
+                fail "$service didn't start: $bad"
+                # the line, and the few after it (they usually name the mod that's missing or broken)
+                docker logs --since $since $c 2>&1 | grep -E -A 6 -m 1 -- $broken | string replace -r '^' '    '
+                return 1
+            end
+            set -l state (docker inspect -f '{{.State.Status}}' $c 2>/dev/null)
+            if test "$state" = exited; or test "$state" = dead
+                fail "$service stopped while starting"
+                docker logs --since $since $c 2>&1 | tail -n 8 | string replace -r '^' '    '
+                return 1
+            end
+            if string match -qr 'Done \(' -- $log
+                # the proxy without the whitelist would let anyone in: that counts as broken
+                if test $service = velocity; and not string match -q '*Whitelist loaded*' -- $log
+                    fail "the proxy started, but the whitelist didn't load"
+                    return 1
+                end
+                say "$service started"
+                continue
+            end
+            set -a still $service
+        end
+        set waiting $still
+        test (count $waiting) -eq 0; and break
+        if test (date +%s) -gt $deadline
+            fail "still not started after 10 minutes: "(string join ", " $waiting)
+            return 1
+        end
+        sleep 5
+    end
+    return 0
+end
+
+set -l since (date -u +%Y-%m-%dT%H:%M:%SZ)
+say "starting with the new versions ("(string join ", " $watch_services)")"
+if stack_up; and watch_start $since $watch_services
+    say "done: "(count $takes)" update(s) in. the old compose file is $compose.before-update"
+    say "save it to ~/Docker: docker-save \"mc-update\""
+    say "and the same change in the mc-site repo (on theseus, in ~/personal-projects/mc-site):"
+    echo "    sed -i $sed_args server/docker-compose.yml"
+    rm -rf $tmp
+    exit 0
+end
+
+# something didn't start: everything back as it was
+fail "putting the old versions back"
+cp $compose.before-update $compose.failed-update
+cat $compose.before-update >$compose
+set since (date -u +%Y-%m-%dT%H:%M:%SZ)
+if stack_up; and watch_start $since $watch_services
+    say "back as it was: nothing changed. the version that didn't work is in $compose.failed-update"
+else
+    fail "the old versions didn't start cleanly either: check mc-logs"
+end
+rm -rf $tmp
+exit 1
