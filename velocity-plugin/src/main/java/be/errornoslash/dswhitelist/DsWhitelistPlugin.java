@@ -54,6 +54,10 @@ import org.slf4j.Logger;
  * /worlds picks a world without typing /server: a native menu for Bedrock players, which also opens
  * by itself when they land in the lobby, and a clickable list in chat for Java players (see WorldPicker).
  *
+ * /vanish hides staff on the whole network, not just in their world: the tab list, the counts and the
+ * server list too, and every world they go to (see Vanish). /invsee and /endersee open someone's
+ * inventory or ender chest through the worlds' InvView mod (see InvSee).
+ *
  * Both files are read-only here and treated as untrusted: they are size-capped, a bad line
  * is skipped, and the kick message may only use colours and text styles (no click, hover,
  * insertion or other interactive tags).
@@ -61,15 +65,17 @@ import org.slf4j.Logger;
 @Plugin(
         id = "ds-whitelist",
         name = "DS Whitelist",
-        version = "1.3.0",
-        description = "Whitelist managed by the server website, the server list entry and the world picker",
+        version = "1.4.0",
+        description = "Whitelist managed by the server website, the server list entry, the world picker and network-wide vanish",
         authors = {"Dias Stas"},
         // optional, loaded first when they're there: ViaVersion for the version range in the MOTD,
-        // LuckPerms for the rank badges in the server list's player hover, Floodgate for the Bedrock menu
+        // LuckPerms for the rank badges in the server list's player hover and for keeping vanish,
+        // Floodgate for the Bedrock menu, Velocitab for hiding vanished players in the tab list
         dependencies = {
                 @Dependency(id = "viaversion", optional = true),
                 @Dependency(id = "luckperms", optional = true),
-                @Dependency(id = "floodgate", optional = true)})
+                @Dependency(id = "floodgate", optional = true),
+                @Dependency(id = "velocitab", optional = true)})
 public final class DsWhitelistPlugin {
 
     // the kick message may only colour and style text
@@ -97,6 +103,8 @@ public final class DsWhitelistPlugin {
     private final Motd motd;
     private final OnlineList onlineList;
     private final WorldPicker worldPicker;
+    private final Vanish vanish;
+    private final InvSee invSee;
 
     private volatile Whitelist whitelist = Whitelist.MISSING;
     private long loadedModified = Long.MIN_VALUE;
@@ -116,8 +124,10 @@ public final class DsWhitelistPlugin {
         this.archivedFile = pathFromEnvironment("DS_ARCHIVED_FILE", dataDirectory.resolve("archived.txt"));
         this.seenLog = new SeenLog(dataDirectory.resolve("seen.tsv"));
         this.motd = new Motd(proxy, logger);
-        this.onlineList = new OnlineList(proxy, logger);
-        this.worldPicker = new WorldPicker(proxy, this, logger);
+        this.vanish = new Vanish(proxy, this, logger);
+        this.onlineList = new OnlineList(proxy, vanish, logger);
+        this.worldPicker = new WorldPicker(proxy, this, vanish, logger);
+        this.invSee = new InvSee(proxy, this, vanish);
     }
 
     private static Path pathFromEnvironment(String name, Path fallback) {
@@ -136,6 +146,8 @@ public final class DsWhitelistPlugin {
         reloadIfChanged();
         reloadArchivedIfChanged();
         worldPicker.register();
+        vanish.register();
+        invSee.register();
         proxy.getScheduler()
                 .buildTask(this, this::tick)
                 .delay(3, TimeUnit.SECONDS)

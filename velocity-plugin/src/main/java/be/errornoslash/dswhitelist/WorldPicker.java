@@ -73,12 +73,15 @@ final class WorldPicker {
     private final ProxyServer proxy;
     private final Object plugin;
     private final Logger logger;
+    // vanished staff aren't counted for players who can't see them
+    private final Vanish vanish;
     // only with Floodgate on the proxy (checked once every plugin is loaded); without it, the chat list
     private BedrockMenu bedrock;
 
-    WorldPicker(ProxyServer proxy, Object plugin, Logger logger) {
+    WorldPicker(ProxyServer proxy, Object plugin, Vanish vanish, Logger logger) {
         this.proxy = proxy;
         this.plugin = plugin;
+        this.vanish = vanish;
         this.logger = logger;
     }
 
@@ -144,7 +147,7 @@ final class WorldPicker {
 
     /* The picker itself: the Bedrock menu for Bedrock players, the chat list for everyone else. */
     void open(Player player) {
-        worlds().thenAccept(worlds -> {
+        worlds(player).thenAccept(worlds -> {
             if (!player.isActive()) {
                 return;
             }
@@ -170,8 +173,9 @@ final class WorldPicker {
                         .append(Component.text("See /worlds", NamedTextColor.GRAY))));
     }
 
-    /* Every world, pinged at once: the lobby last, the rest a-z. */
-    private CompletableFuture<List<World>> worlds() {
+    /* Every world, pinged at once: the lobby last, the rest a-z. The counts are the players this viewer
+       sees (vanished staff left out). */
+    private CompletableFuture<List<World>> worlds(Player viewer) {
         String lobby = lobby();
         List<RegisteredServer> servers = new ArrayList<>(proxy.getAllServers());
         servers.sort(Comparator
@@ -183,7 +187,7 @@ final class WorldPicker {
             pings.add(server.ping()
                     .orTimeout(PING_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                     .handle((ping, error) -> new World(server, server.getServerInfo().getName(), error == null,
-                            server.getPlayersConnected().size())));
+                            vanish.visible(server.getPlayersConnected(), viewer))));
         }
         return CompletableFuture.allOf(pings.toArray(CompletableFuture[]::new))
                 .thenApply(done -> pings.stream().map(CompletableFuture::join).toList());
@@ -223,12 +227,17 @@ final class WorldPicker {
 
     /* The lobby's server name: the first world in velocity.toml's "try" list. */
     String lobby() {
+        return lobbyOf(proxy);
+    }
+
+    /* the same for the rest of the plugin (Vanish, InvSee), which have no picker at hand */
+    static String lobbyOf(ProxyServer proxy) {
         List<String> order = proxy.getConfiguration().getAttemptConnectionOrder();
         return order.isEmpty() ? "limbo" : order.get(0);
     }
 
-    /* The world a player is in right now ("" while they switch). */
-    private static String here(Player player) {
+    /* The world a player is in right now ("" while they switch); Vanish and InvSee ask too. */
+    static String here(Player player) {
         return player.getCurrentServer().map(connection -> connection.getServerInfo().getName()).orElse("");
     }
 

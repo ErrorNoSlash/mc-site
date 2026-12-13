@@ -9,9 +9,12 @@
 # the ranks live in the shared database, so this counts on every world and on the proxy at once.
 #
 # what each rank may do (each one also has everything of the rank below it):
-#   member  /tpa /tpahere /tpaccept /tpdeny, /home (3 homes), /warp, /back, /spawn, /rtp, /afk, /bed, /rules
-#   mod     5 homes, /top, /enderchest, /workbench, /nickname (with colours), other players' homes
-#   admin   10 homes, every Essential Commands command, /velocitab reload
+#   member  /tpa /tpahere /tpaccept /tpdeny, /home (3 homes), /warp, /back, /spawn, /rtp, /afk, /bed, /rules,
+#           /worlds (not /server: its hover counts vanished staff too)
+#   mod     5 homes, /top, /enderchest, /workbench, /nickname (with colours), other players' homes,
+#           /vanish (and seeing others who are), /invsee and /endersee to look (not take)
+#   admin   10 homes, every Essential Commands command, /velocitab reload, taking items with /invsee,
+#           /vanish on|off NAME, /vanish reload
 #   owner   everything (on the proxy too: /lpv, /server, ...). being op on a world still comes from /op
 # how the ranks look (tab list, chat, above heads) is in docker-compose.yml, not here.
 
@@ -82,12 +85,28 @@ for node in home.limit.5 top enderchest workbench nickname.self nickname.style.c
     lp group mod permission set essentialcommands.$node true
 end
 
+# mod: vanish (the Vanish mod on the worlds and the proxy plugin both check these), seeing who's vanished,
+# and looking into inventories and ender chests (InvView): can_modify false keeps it to looking
+for node in vanish.command.vanish vanish.feature.view invview.command.root invview.command.inv invview.command.echest
+    lp group mod permission set $node true
+end
+lp group mod permission set invview.can_modify false
+
+# /server lists every world with a player count that includes vanished staff: members use /worlds, which
+# leaves them out. mods and up see vanished players anyway, so they keep /server
+lp group default permission set velocity.command.server false
+lp group mod permission set velocity.command.server true
+
 # admin: all of Essential Commands, and reloading the tab list
 lp group admin permission set essentialcommands.home.limit.10 true
 lp group admin permission set 'essentialcommands.*' true
 lp group admin permission set 'velocitab.command.*' true
+# ...taking items out of inventories, and vanishing someone else or reloading Vanish's settings
+lp group admin permission set invview.can_modify true
+lp group admin permission set vanish.command.vanish.other true
+lp group admin permission set vanish.command.vanish.reload true
 
-# owner: everything
+# owner: everything (which includes invview.protected: nobody can open an owner's inventory)
 lp group owner permission set '*' true
 
 # anarchy without homes and teleports? uncomment these (server= limits them to that world):

@@ -18,6 +18,8 @@ import org.slf4j.Logger;
  *
  * The client only understands the old "§" colour codes here, so the badge colours are the closest
  * of those. Without LuckPerms on the proxy, the names are listed without badges.
+ *
+ * Vanished staff are left out of the list and the count (see Vanish).
  */
 final class OnlineList {
 
@@ -33,21 +35,32 @@ final class OnlineList {
 
     private final ProxyServer proxy;
     private final Logger logger;
+    private final Vanish vanish;
     private boolean warned;
 
-    OnlineList(ProxyServer proxy, Logger logger) {
+    OnlineList(ProxyServer proxy, Vanish vanish, Logger logger) {
         this.proxy = proxy;
+        this.vanish = vanish;
         this.logger = logger;
     }
 
     void apply(ProxyPingEvent event) {
         List<Entry> entries = new ArrayList<>();
         boolean ranks = proxy.getPluginManager().isLoaded("luckperms");
+        int hidden = 0;
         for (Player player : proxy.getAllPlayers()) {
+            if (vanish.isVanished(player)) {
+                hidden++;
+                continue;
+            }
             LuckPermsRanks.Rank rank = ranks ? rankOf(player.getUniqueId()) : null;
             entries.add(new Entry(player, rank));
         }
+        ServerPing.Builder ping = event.getPing().asBuilder().clearSamplePlayers();
+        // the count without the vanished, never below nobody
+        ping.onlinePlayers(Math.max(0, ping.getOnlinePlayers() - hidden));
         if (entries.isEmpty()) {
+            event.setPing(ping.build());
             return;
         }
         // highest rank first, then a-z
@@ -63,7 +76,7 @@ final class OnlineList {
         if (entries.size() > MAX_SHOWN) {
             sample.add(new ServerPing.SamplePlayer("§7... and " + (entries.size() - MAX_SHOWN) + " more", new UUID(0, 0)));
         }
-        event.setPing(event.getPing().asBuilder().clearSamplePlayers().samplePlayers(sample).build());
+        event.setPing(ping.samplePlayers(sample).build());
     }
 
     private static String label(Entry entry) {
