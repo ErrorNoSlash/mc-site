@@ -135,9 +135,11 @@
     gap: 0.5rem;
     padding: 1.1rem var(--pad);
 
+    /* the number in the game's own font (Monocraft): each digit square and easy to tell apart, where the
+       rounder display font made a 0 look like a D */
     & b {
-        font: 900 clamp(2rem, 3.6vw, 3.25rem) / 1 var(--font-display);
-        letter-spacing: -0.02em;
+        font: 700 clamp(1.9rem, 3vw, 2.75rem) / 1 var(--font-pixel);
+        font-variant-numeric: tabular-nums;
     }
 }
 
@@ -162,8 +164,10 @@
     align-items: center;
     gap: 0.75rem;
 
+    /* a word, not a number: the display font, like ON and the site's title */
     & b {
-        font-size: clamp(1.75rem, 3vw, 2.75rem);
+        font: 900 clamp(1.75rem, 3vw, 2.75rem) / 1 var(--font-display);
+        letter-spacing: -0.02em;
     }
 }
 
