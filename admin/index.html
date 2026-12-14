@@ -19,6 +19,7 @@
     <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
 
     <link rel="stylesheet" href="styles/style.css">
+    <link rel="stylesheet" href="admin.css">
     <link rel="stylesheet" href="cursor.css">
 
     <!-- fonts: served from this site, the stylesheet says which is which -->
@@ -40,6 +41,22 @@
 <body class="admin-page">
     <!-- the cursor, mouse only: one small square (cursor.js and cursor.css, the blog's and the docs') -->
     <div class="cursor-dot" data-cursor-dot></div>
+
+    <!-- the admin's line icons, used by name (admin.js: icon("check")) -->
+    <svg class="icon-sprite" aria-hidden="true" focusable="false">
+        <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
+        <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+        <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+        <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></symbol>
+        <symbol id="i-unlock" viewBox="0 0 24 24"><path d="M5 11h14v10H5z"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></symbol>
+        <symbol id="i-mail" viewBox="0 0 24 24"><path d="M3 5h18v14H3z"/><path d="M3 6l9 7 9-7"/></symbol>
+        <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+        <symbol id="i-door" viewBox="0 0 24 24"><path d="M6 21V3h12v18M3 21h18"/><path d="M14 12h.01"/></symbol>
+        <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.3 7a8 8 0 1 0 11.4 0"/></symbol>
+        <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></symbol>
+    </svg>
 
     <main class="sheet">
 
@@ -105,24 +122,33 @@
         </div>
 
         <!-- everything below needs the token -->
-        <div id="admin-view" data-page="players" hidden>
+        <div id="admin-view" data-page="overview" hidden>
 
-            <!-- phones and tablets: the admin is split into three pages, picked here (admin.js) -->
-            <nav class="row admin-tabs" aria-label="Pages">
-                <button class="pill" type="button" data-show="players" aria-pressed="true">players<span id="tab-waiting"></span></button>
-                <button class="pill" type="button" data-show="history" aria-pressed="false">history</button>
-                <button class="pill" type="button" data-show="message" aria-pressed="false">message</button>
+            <!-- the pages, and a search that narrows the player list (admin.js; "/" jumps to it) -->
+            <nav class="row admin-pages" aria-label="Pages">
+                <span class="page-tabs">
+                    <button class="pill" type="button" data-show="overview" aria-pressed="true">overview<span class="tab-count" id="tab-needs"></span></button>
+                    <button class="pill" type="button" data-show="history" aria-pressed="false">history</button>
+                    <button class="pill" type="button" data-show="message" aria-pressed="false">message</button>
+                </span>
+                <label class="player-search">
+                    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+                    <input type="search" id="player-search" placeholder="find a player" aria-label="Find a player" autocomplete="off" spellcheck="false">
+                    <kbd aria-hidden="true">/</kbd>
+                </label>
             </nav>
 
-            <!-- the title, the numbers and the switch in one row -->
-            <div class="row stats" data-page="players">
+            <!-- the five numbers worth acting on, and the switch -->
+            <div class="row stats" data-page="overview">
                 <div class="cell stat stat-title">
                     <span class="caption">* ds network</span>
                     <span class="stat-word"><b>ADMIN</b><span class="sticker">op only!</span></span>
+                    <span class="stat-hint" id="hint-network"></span>
                 </div>
-                <div class="cell stat"><span class="caption">waiting</span><b id="stat-pending">0</b></div>
-                <div class="cell stat"><span class="caption">whitelisted</span><b id="stat-listed">0</b></div>
-                <div class="cell stat"><span class="caption">seen, not listed</span><b id="stat-unlisted">0</b></div>
+                <div class="cell stat is-needs"><span class="caption">needs you</span><b id="stat-needs">0</b><span class="stat-hint" id="hint-needs"></span></div>
+                <div class="cell stat"><span class="caption">online now</span><b id="stat-online">-</b><span class="stat-hint" id="hint-online"></span></div>
+                <div class="cell stat"><span class="caption">whitelisted</span><b id="stat-listed">0</b><span class="stat-hint" id="hint-listed"></span></div>
+                <div class="cell stat"><span class="caption">worlds up</span><b id="stat-worlds">-</b><span class="stat-hint" id="hint-worlds"></span></div>
                 <button class="enforce" type="button" id="enforce" aria-pressed="false">
                     <span class="caption">whitelist is</span>
                     <span class="enforce-state"><b id="enforce-label">OFF</b><span class="switch" aria-hidden="true"></span></span>
@@ -130,64 +156,68 @@
                 </button>
             </div>
 
-            <section class="row admin-block" aria-labelledby="pending-head" data-page="players">
-                <!-- one line when nothing is waiting, a big card per request when something is -->
-                <div class="block-head">
-                    <span id="pending-head">dias@mc:~$ /whitelist requests</span>
-                    <span class="pending-empty" id="pending-empty">nothing waiting · new requests ping your phone and desktop</span>
-                    <span class="block-tools">
-                        <span class="caption" id="ntfy-state"></span>
-                        <button class="pill small" type="button" id="ntfy-test">test</button>
-                    </span>
-                </div>
-                <div class="request-cards" id="pending-list"></div>
-            </section>
-
-            <div class="row admin-grid grow">
-                <!-- the whitelist, or with the tab beside it the blacklist (admin.js): the form above
-                     the list adds to whichever one is showing -->
-                <section class="admin-block" aria-labelledby="listed-head" data-page="players">
-                    <div class="block-head">
-                        <span id="listed-head">dias@mc:~$ /whitelist list</span>
-                        <span class="list-tabs" role="group" aria-label="Which list">
-                            <button class="pill small" type="button" data-list="whitelist" aria-pressed="true">whitelist <span id="listed-count"></span></button>
-                            <button class="pill small" type="button" data-list="blacklist" aria-pressed="false">blacklist <span id="blocked-count"></span></button>
-                        </span>
-                    </div>
-                    <form class="add-form" id="add-form">
-                        <!-- java or bedrock: two pills instead of a dropdown, whose list the browser draws its own way -->
-                        <span class="edition-switch" role="group" aria-label="Edition">
-                            <button class="pill" type="button" data-edition="java" aria-pressed="true">java</button>
-                            <button class="pill" type="button" data-edition="bedrock" aria-pressed="false">bedrock</button>
-                        </span>
-                        <input type="hidden" name="edition" value="java">
-                        <input type="text" name="name" placeholder="name or gamertag" aria-label="Name or gamertag" autocomplete="off" spellcheck="false" required>
-                        <input type="text" name="reason" placeholder="why (only you see this)" aria-label="Why, only you see this" autocomplete="off" maxlength="100" hidden>
-                        <button class="pill is-main" type="submit" id="add-button">add</button>
-                    </form>
-                    <div id="listed-list"></div>
-                    <div id="blocked-list" hidden></div>
-                </section>
-
-                <!-- the right column: who joined without being listed, then everything that changed -->
-                <div class="admin-side" data-page="history">
-                    <section class="admin-block" aria-labelledby="seen-head">
+            <!-- the overview: the work on the left (what needs you, then the players), the servers on the right -->
+            <div class="row overview" data-page="overview">
+                <div class="overview-main">
+                    <section class="admin-section needs" aria-labelledby="needs-head">
                         <div class="block-head">
-                            <span id="seen-head">dias@mc:~$ /seen --not-listed</span>
-                            <button class="pill small" type="button" id="add-all-seen" hidden>add all</button>
+                            <span id="needs-head">dias@mc:~$ /needs-you</span>
+                            <span class="head-tools">
+                                <button class="pill small" type="button" id="add-all-seen" hidden>add all</button>
+                                <span class="caption" id="ntfy-state"></span>
+                                <button class="pill small" type="button" id="ntfy-test">test</button>
+                            </span>
                         </div>
-                        <div id="seen-list"></div>
+                        <div class="needs-list" id="needs-list"></div>
                     </section>
 
-                    <section class="admin-block history" aria-labelledby="history-head">
-                        <div class="block-head"><span id="history-head">dias@mc:~$ /whitelist history</span></div>
-                        <ol class="history-list" id="history-list"></ol>
+                    <!-- the whitelist, or the blacklist (the last filter): the form adds to whichever one shows -->
+                    <section class="admin-section players" aria-labelledby="listed-head">
+                        <div class="block-head">
+                            <span id="listed-head">dias@mc:~$ /whitelist list</span>
+                            <span class="filters" role="group" aria-label="Show">
+                                <button type="button" data-filter="all" aria-pressed="true">all <span id="count-all"></span></button>
+                                <button type="button" data-filter="online" aria-pressed="false">online <span id="count-online"></span></button>
+                                <button type="button" data-filter="java" aria-pressed="false">java <span id="count-java"></span></button>
+                                <button type="button" data-filter="bedrock" aria-pressed="false">bedrock <span id="count-bedrock"></span></button>
+                                <button type="button" data-filter="blacklist" aria-pressed="false">blacklist <span id="count-blocked"></span></button>
+                            </span>
+                        </div>
+                        <form class="add-form" id="add-form">
+                            <!-- java or bedrock: two pills instead of a dropdown, whose list the browser draws its own way -->
+                            <span class="edition-switch" role="group" aria-label="Edition">
+                                <button class="pill" type="button" data-edition="java" aria-pressed="true">java</button>
+                                <button class="pill" type="button" data-edition="bedrock" aria-pressed="false">bedrock</button>
+                            </span>
+                            <input type="hidden" name="edition" value="java">
+                            <input type="text" name="name" placeholder="name or gamertag" aria-label="Name or gamertag" autocomplete="off" spellcheck="false" required>
+                            <input type="text" name="reason" placeholder="why (only you see this)" aria-label="Why, only you see this" autocomplete="off" maxlength="100" hidden>
+                            <button class="pill is-main" type="submit" id="add-button">add</button>
+                        </form>
+                        <div class="player-table" id="player-table" role="table" aria-labelledby="listed-head"></div>
+                    </section>
+                </div>
+
+                <div class="overview-side">
+                    <section class="admin-section worlds" aria-labelledby="worlds-head">
+                        <div class="block-head"><span id="worlds-head">dias@mc:~$ /worlds</span><span class="caption" id="worlds-updated"></span></div>
+                        <div class="world-list" id="world-list"></div>
+                    </section>
+                    <section class="admin-section recent" aria-labelledby="recent-head">
+                        <div class="block-head"><span id="recent-head">dias@mc:~$ /history</span><button class="pill small" type="button" data-show="history">all</button></div>
+                        <ol class="history-list" id="recent-list"></ol>
                     </section>
                 </div>
             </div>
 
+            <!-- everything that changed, newest first -->
+            <section class="row admin-section history-page" aria-labelledby="history-head" data-page="history">
+                <div class="block-head"><span id="history-head">dias@mc:~$ /whitelist history</span></div>
+                <ol class="history-list" id="history-list"></ol>
+            </section>
+
             <!-- the kick message: the editor on the left, what a turned-away player sees on the right -->
-            <section class="row admin-block" aria-labelledby="message-head" data-page="message">
+            <section class="row admin-section" aria-labelledby="message-head" data-page="message">
                 <div class="block-head"><span id="message-head">dias@mc:~$ /kick-message</span></div>
                 <div class="message-row">
                     <form class="message-editor" id="message-form">

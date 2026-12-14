@@ -191,6 +191,7 @@ A rank later on: `ranks.fish NAME admin` (or `mod`, `member`). Survival has Poly
 | `DELETE` | `/api/admin/players/:key`                   | session / token  |
 | `POST`   | `/api/admin/blocked` (a request, a player, or by name) | session / token |
 | `DELETE` | `/api/admin/blocked/:key`                   | session / token  |
+| `DELETE` | `/api/admin/seen/:uuid` (off the seen list until they come back) | session / token |
 | `PUT`    | `/api/admin/settings` `{enforced, message}` | session / token  |
 | `POST`   | `/api/admin/test-notification`              | session / token  |
 
@@ -225,7 +226,9 @@ Data lives in `/data/minecraft/whitelist/` (`requests.json`, `whitelist.json`, `
 
 A server you only want off for a while: `mc-off anarchy back in december` ([`server/power.fish`](server/power.fish)) stops it, keeps `mc-up` from starting it, and the site shows it as **OFF** with that reason and the date, instead of **DOWN** (which stays for a server that should be up but isn't answering). `mc-on anarchy`, then `mc-up`, turns it back on; `mc-off` alone lists what is off. Nothing happens to the world.
 
-**Blacklist.** On the admin page, **block** (on a request, a player who joined, or in a player's popup) declines them, takes them off the whitelist and turns them away from then on, whitelist on or off; online, they're kicked. The **blacklist** tab beside the whitelist shows who is on it (with your reason, which only you see) and takes them off again. A blacklisted player can't send a request; checking their request just shows "declined".
+**Admin page.** The overview starts with what needs you: each waiting request (with whether the account is real, which listed players its note names, and whether they joined before) and each player who isn't listed, as one card with the safe button first. Under it the players, as a table with where each one is right now, filtered by online, Java, Bedrock or the blacklist; `/` jumps to the search. On the right the worlds, with who is in each (the lobby too), and the latest history. The full history and the kick message have pages of their own. The worlds come from the same pings as the public page, so vanished staff don't show as online there.
+
+**Blacklist.** On the admin page, **block** (on a request, a player who joined, or in a player's popup) declines them, takes them off the whitelist and turns them away from then on, whitelist on or off; online, they're kicked. The **blacklist** filter above the player table shows who is on it (with your reason, which only you see) and takes them off again. A blacklisted player can't send a request; checking their request just shows "declined".
 
 **Turned away.** When someone who isn't on the whitelist tries to join, ntfy tells you once, with **Add**, **Block** and **Delete** (at most 10 an hour, so a wave of strangers can't bury your phone). They also show under "seen, not listed" on the admin page, with the same three buttons. **Delete** takes them off that list until they try again, and that next try notifies you again; without it, you hear about each player only the first time. What was announced and deleted is kept in the API's `seen-alerts.json`.
 

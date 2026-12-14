@@ -1,5 +1,5 @@
-/*admin page: approve requests, manage the whitelist, turn it on and off.
-  on phones and tablets it is split into three pages, picked with the tabs under the menu.
+/*admin page: what needs you (requests, players turned away), the players, the worlds and the history on one
+  overview, the full history and the kick message on pages of their own (the tabs under the menu).
   logging in swaps the token for a session cookie the page itself can't read; the token is never kept*/
 
 // the page is served by the API itself (/admin/ on mc-api), so every call goes to where it came from
@@ -9,16 +9,17 @@ site.apiBase = location.origin;
 const oldTokenKey = "whitelistAdminToken";
 
 const loginScreen = document.querySelector("#login-screen");
-const pageTabs = document.querySelectorAll(".admin-tabs [data-show]");
+const pageTabs = document.querySelectorAll(".page-tabs [data-show]");
 const loginForm = document.querySelector("#login-form");
 const loginOutput = document.querySelector("#login-output");
 const adminView = document.querySelector("#admin-view");
 const logoutButton = document.querySelector("#logout");
 const securityLine = document.querySelector("#security-line");
 const addForm = document.querySelector("#add-form");
-const listTabs = document.querySelectorAll(".list-tabs [data-list]");
-// which list the left block shows: "whitelist" or "blacklist"
-let shownList = "whitelist";
+const filterButtons = document.querySelectorAll(".filters [data-filter]");
+const searchBox = document.querySelector("#player-search");
+// which players the table shows: all, online, java, bedrock, or the blacklist
+let playerFilter = "all";
 const notice = document.querySelector("#notice");
 const enforceButton = document.querySelector("#enforce");
 const messageForm = document.querySelector("#message-form");
@@ -150,46 +151,80 @@ function entryHead(entry) {
     });
 }
 
-/*head + text, like a player in the tab list*/
-function who(entry, ...children) {
-    return h("div", { class: "who" },
-        entryHead(entry),
-        h("div", null, ...children)
-    );
-}
-
 function editionTag(edition) {
     return h("span", { class: "tag" }, edition);
 }
 
-/*a waiting request: a big card, it is the thing to act on*/
-function pendingRow(request) {
-    const details = ["asked " + timeAgo(request.createdAt)];
-    if (request.edition === "bedrock") details.push("gamertag “" + request.enteredName + "”");
-    else if (request.uuid) details.push("real Mojang account");
+/*one line icon from the sprite in index.html (h() makes html elements, an svg needs its own namespace)*/
+function icon(name) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "icon");
+    svg.setAttribute("aria-hidden", "true");
+    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    use.setAttribute("href", "#i-" + name);
+    svg.append(use);
+    return svg;
+}
 
-    return h("article", { class: "request-card" },
-        entryHead(request),
-        h("div", { class: "request-text" },
-            h("div", null, h("b", null, request.name), editionTag(request.edition)),
-            h("small", null, details.join(" · ")),
-            request.note ? h("span", { class: "note" }, request.note) : null
+/*a button that is only an icon, its words in the tooltip and for screen readers*/
+function iconButton(name, label, onclick) {
+    return h("button", { class: "icon-button", type: "button", title: label, "aria-label": label, onclick: onclick }, icon(name));
+}
+
+/*the players listed by name, so a note or a Bedrock name can be matched against them*/
+function listedNames() {
+    return overview.whitelist.players.map(function (player) { return player.name; });
+}
+
+/*a card in "needs you": who, what it is, a line about it, and the buttons (the safe one first, filled)*/
+function needCard(entry, kind, sub, extra, buttons) {
+    return h("article", { class: "need-card is-" + kind.replace(/\W+/g, "-") },
+        entryHead(entry),
+        h("div", { class: "need-text" },
+            h("div", { class: "need-name" }, h("b", null, entry.name), editionTag(entry.edition), h("span", { class: "need-kind" }, kind)),
+            h("small", null, sub),
+            extra
         ),
-        h("div", { class: "actions" },
-            h("button", {
-                class: "pill big is-main", type: "button",
-                onclick: function () { act(adminApi("/api/admin/requests/" + request.id + "/approve", { method: "POST" }), request.name + " is whitelisted"); }
-            }, "approve"),
-            h("button", {
-                class: "pill big", type: "button",
-                onclick: function () { act(adminApi("/api/admin/requests/" + request.id + "/deny", { method: "POST" }), request.name + " denied"); }
-            }, "deny"),
-            h("button", {
-                class: "pill big", type: "button", title: "Deny and blacklist",
-                onclick: function () { block(request.name, { requestId: request.id }); }
-            }, "block")
-        )
+        h("div", { class: "actions" }, ...buttons)
     );
+}
+
+/*a waiting request, with what helps to decide: whether the account is real, who in their note is listed,
+  and whether they joined or asked before*/
+function requestCard(request) {
+    const sub = ["asked " + timeAgo(request.createdAt)];
+    const earlier = overview.requests.filter(function (item) {
+        return item.id !== request.id && item.edition === request.edition && item.name.toLowerCase() === request.name.toLowerCase();
+    });
+    sub.push(earlier.length ? "asked " + (earlier.length + 1) + " times" : "first request");
+
+    const note = (request.note || "").toLowerCase();
+    // a Java and a Bedrock name of one person count once, by the Java one ("Soelaas", not "Soelaas, .Soelaas")
+    const bare = function (name) { return name.replace(/^\./, "").toLowerCase(); };
+    const named = listedNames()
+        .sort(function (a, b) { return Number(a.startsWith(".")) - Number(b.startsWith(".")); })
+        .filter(function (name, index, all) { return note.includes(bare(name)) && all.findIndex(function (other) { return bare(other) === bare(name); }) === index; });
+    const joined = overview.seen.some(function (entry) { return entry.edition === request.edition && entry.name.toLowerCase() === request.name.toLowerCase(); });
+    const facts = [
+        request.edition === "bedrock" ? ["gamertag", "“" + request.enteredName + "”"] : ["account", request.uuid ? "real, Mojang" : "not checked"],
+        named.length ? ["knows", named.join(", ") + " (listed)"] : null,
+        ["joined before", joined ? "yes" : "no"]
+    ].filter(Boolean);
+
+    return needCard(request, "request", sub.join(" · "), [
+        request.note ? h("span", { class: "note" }, request.note) : null,
+        h("span", { class: "facts" }, ...facts.map(function (fact) { return h("span", null, fact[0] + " ", h("b", null, fact[1])); }))
+    ], [
+        h("button", {
+            class: "pill is-main", type: "button",
+            onclick: function () { act(adminApi("/api/admin/requests/" + request.id + "/approve", { method: "POST" }), request.name + " is whitelisted"); }
+        }, icon("check"), "approve"),
+        h("button", {
+            class: "pill", type: "button",
+            onclick: function () { act(adminApi("/api/admin/requests/" + request.id + "/deny", { method: "POST" }), request.name + " denied"); }
+        }, "deny"),
+        iconButton("ban", "Deny and blacklist " + request.name, function () { block(request.name, { requestId: request.id }); })
+    ]);
 }
 
 /* blacklisting: asks first, then the API declines their request, takes them off the whitelist and
@@ -218,24 +253,6 @@ function loginCount(logins) {
     return logins + (logins === 1 ? " login" : " logins");
 }
 
-/*a blacklisted player: when, why, and the way back*/
-function blockedRow(player) {
-    const details = ["blacklisted " + timeAgo(player.blockedAt)];
-    if (player.reason) details.push(player.reason);
-    return h("div", { class: "admin-row" },
-        who(player,
-            h("b", null, player.name), editionTag(player.edition),
-            h("small", null, details.join(" · "))
-        ),
-        h("div", { class: "actions" },
-            h("button", {
-                class: "pill small", type: "button", title: "Take " + player.name + " off the blacklist",
-                onclick: function () { unblock(player); }
-            }, "unblock")
-        )
-    );
-}
-
 /*what the seen list knows about a listed player: when they last played and how often*/
 function seenFor(player) {
     return overview.seen.find(function (entry) {
@@ -244,23 +261,92 @@ function seenFor(player) {
     });
 }
 
-function listedRow(player) {
+/*where everyone online is right now, by lower-case name: each world's ping lists its players, and whoever
+  the network lists but no world does is in the lobby. vanished staff are in no list (the plugin hides them)*/
+function whereIsEveryone() {
+    const where = new Map();
+    const status = overview.status;
+    if (!status || !status.network || !status.network.online) return where;
+    for (const server of status.servers) {
+        for (const name of (server.players && server.players.names) || []) where.set(name.toLowerCase(), server.name);
+    }
+    for (const name of (status.network.players && status.network.players.names) || []) {
+        if (!where.has(name.toLowerCase())) where.set(name.toLowerCase(), "lobby");
+    }
+    return where;
+}
+
+/*a table row: the head and name, then the columns the header names*/
+function tableRow(entry, cells, actions) {
+    return h("div", { class: "player-row", role: "row" },
+        // head + name, like a player in the tab list
+        h("div", { class: "who", role: "cell" }, entryHead(entry), h("div", null, h("b", null, entry.name), editionTag(entry.edition))),
+        ...cells.map(function (cell) { return h("div", { class: "cell-" + cell[0], role: "cell" }, cell[1]); }),
+        h("div", { class: "row-actions", role: "cell" }, ...actions)
+    );
+}
+
+/*a listed player: where they are (or when they were last there), since when they are listed, how often they came*/
+function listedRow(player, where) {
     const seen = seenFor(player);
-    const played = seen
-        ? "last seen " + timeAgo(seen.lastSeen) + " · " + loginCount(seen.logins)
-        : "hasn't joined yet";
-    return h("div", { class: "admin-row" },
-        who(player,
-            h("b", null, player.name), editionTag(player.edition),
-            h("small", null, played)
-        ),
-        h("div", { class: "actions" },
-            h("small", { class: "listed-when", title: new Date(player.addedAt).toLocaleString() }, "listed " + timeAgo(player.addedAt)),
-            h("button", {
-                class: "pill icon", type: "button", "aria-label": "Remove " + player.name, title: "Remove " + player.name,
-                onclick: function () { removePlayer(player); }
-            }, "✕")
-        )
+    const world = where.get(player.name.toLowerCase());
+    const place = world
+        ? h("span", { class: "is-online" }, h("i", { class: "dot" }), world)
+        : h("span", null, h("i", { class: "dot" }), seen ? timeAgo(seen.lastSeen) : "hasn't joined yet");
+    return tableRow(player, [
+        ["where", place],
+        ["listed", h("span", { title: new Date(player.addedAt).toLocaleString() }, timeAgo(player.addedAt))],
+        ["logins", seen ? String(seen.logins) : "0"]
+    ], [
+        iconButton("x", "Remove " + player.name, function () { removePlayer(player); })
+    ]);
+}
+
+/*a blacklisted player: since when, why, and the way back*/
+function blockedRow(player) {
+    return tableRow(player, [
+        ["where", h("span", null, "blacklisted " + timeAgo(player.blockedAt))],
+        ["listed", h("span", null, player.reason || "")],
+        ["logins", ""]
+    ], [
+        iconButton("unlock", "Take " + player.name + " off the blacklist", function () { unblock(player); })
+    ]);
+}
+
+/*the table's header line, the same columns as the rows*/
+function tableHead(isBlacklist) {
+    return h("div", { class: "player-row is-head", role: "row" },
+        ...["player", "where", isBlacklist ? "why" : "listed", isBlacklist ? "" : "logins", ""].map(function (name) {
+            return h("div", { role: "columnheader" }, name);
+        })
+    );
+}
+
+/*the players the filter and the search leave, sorted by name (online ones first)*/
+function shownPlayers(where) {
+    const search = searchBox.value.trim().toLowerCase();
+    const source = playerFilter === "blacklist" ? (overview.whitelist.blocked || []) : overview.whitelist.players;
+    return source.filter(function (player) {
+        if (search && !player.name.toLowerCase().includes(search)) return false;
+        if (playerFilter === "online") return where.has(player.name.toLowerCase());
+        if (playerFilter === "java" || playerFilter === "bedrock") return player.edition === playerFilter;
+        return true;
+    }).sort(function (a, b) {
+        const online = Number(where.has(b.name.toLowerCase())) - Number(where.has(a.name.toLowerCase()));
+        return online || a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" });
+    });
+}
+
+/*the table for the filter that is on*/
+function renderPlayers() {
+    const where = whereIsEveryone();
+    const isBlacklist = playerFilter === "blacklist";
+    const players = shownPlayers(where);
+    const empty = searchBox.value.trim() ? "nobody by that name here."
+        : isBlacklist ? "nobody is blacklisted." : playerFilter === "online" ? "nobody listed is online." : "nobody yet. add yourself first!";
+    document.querySelector("#player-table").replaceChildren(
+        tableHead(isBlacklist),
+        ...(players.length ? players.map(function (player) { return isBlacklist ? blockedRow(player) : listedRow(player, where); }) : [h("div", { class: "empty" }, empty)])
     );
 }
 
@@ -281,29 +367,27 @@ function deleteSeen(entry) {
     return act(adminApi("/api/admin/seen/" + encodeURIComponent(entry.uuid), { method: "DELETE" }), entry.name + " deleted until they try again");
 }
 
-function seenRow(entry) {
-    const details = ["last seen " + timeAgo(entry.lastSeen), loginCount(entry.logins)];
-    if (entry.turnedAway) details.push("turned away");
-    return h("div", { class: "admin-row" },
-        who(entry,
-            h("b", null, entry.name), editionTag(entry.edition),
-            h("small", null, details.join(" · "))
-        ),
-        h("div", { class: "actions" },
-            h("button", {
-                class: "pill small", type: "button",
-                onclick: function () { act(addSeen(entry), entry.name + " whitelisted"); }
-            }, "add"),
-            h("button", {
-                class: "pill small", type: "button", title: "Blacklist " + entry.name,
-                onclick: function () { block(entry.name, { fromSeen: true, edition: entry.edition, name: entry.name, uuid: entry.uuid }); }
-            }, "block"),
-            h("button", {
-                class: "pill small", type: "button", title: "Off this list until they try again, which notifies you again",
-                onclick: function () { deleteSeen(entry); }
-            }, "delete")
-        )
-    );
+/*someone not on the list who joined (or, with the whitelist on, tried to): add, delete or block. a Bedrock
+  name that matches a listed Java one (or the other way round) is likely the same person, so that is said*/
+function seenCard(entry) {
+    const tries = entry.turnedAway ? entry.logins + (entry.logins === 1 ? " try" : " tries") : loginCount(entry.logins);
+    const sub = [tries, "last " + timeAgo(entry.lastSeen)];
+    const bare = entry.name.replace(/^\./, "").toLowerCase();
+    const twin = overview.whitelist.players.find(function (player) {
+        return player.edition !== entry.edition && player.name.replace(/^\./, "").toLowerCase() === bare;
+    });
+    if (twin) sub.push("maybe " + twin.name + "'s " + entry.edition + " account");
+    return needCard(entry, entry.turnedAway ? "turned away" : "joined, not listed", sub.join(" · "), null, [
+        h("button", {
+            class: "pill is-main", type: "button",
+            onclick: function () { act(addSeen(entry), entry.name + " whitelisted"); }
+        }, icon("plus"), "add"),
+        h("button", {
+            class: "pill", type: "button", title: "Off this list until they try again, which notifies you again",
+            onclick: function () { deleteSeen(entry); }
+        }, "delete"),
+        iconButton("ban", "Blacklist " + entry.name, function () { block(entry.name, { fromSeen: true, edition: entry.edition, name: entry.name, uuid: entry.uuid }); })
+    ]);
 }
 
 /* history */
@@ -340,12 +424,20 @@ function deniedActions(entry) {
     );
 }
 
+// an icon per kind of change, so the history can be skimmed
+const historyIcons = {
+    "added": "plus", "removed": "minus", "requested": "mail", "approved": "check", "denied": "x", "forgotten": "trash",
+    "blocked": "ban", "unblocked": "unlock", "seen deleted": "trash", "turned on": "power", "turned off": "power",
+    "message changed": "pen", "message reset": "pen"
+};
+
 /*one line; only the newest line about a request (the list is newest first) gets its buttons*/
 function historyRow(entry, isNewestForRequest) {
     const text = historyText[entry.action] ? historyText[entry.action](entry) : [entry.action];
     const time = new Date(entry.at);
     return h("li", null,
         h("time", { datetime: entry.at, title: time.toLocaleString() }, time.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })),
+        icon(historyIcons[entry.action] || "door"),
         h("span", null, ...text),
         entry.action === "denied" && isNewestForRequest ? deniedActions(entry) : null
     );
@@ -525,6 +617,52 @@ function fill(id, rows, emptyText) {
 
 /* render */
 
+/*a world, from the status pings: up with its players, turned off on purpose, or not answering*/
+function worldCard(server) {
+    const names = (server.players && server.players.names) || [];
+    const state = server.online ? "up" : server.off ? "off" : "down";
+    const label = server.online ? (server.version || "up")
+        : server.off ? "off since " + new Date(server.off.since).toLocaleDateString([], { day: "numeric", month: "short" }) + (server.off.reason ? " · " + server.off.reason : "")
+            : "not answering";
+    return h("div", { class: "world is-" + state },
+        h("div", { class: "world-top" },
+            h("i", { class: "dot" }),
+            h("b", { class: "world-name" }, server.name),
+            h("span", { class: "world-state" }, label),
+            server.online ? h("span", { class: "world-numbers" }, server.players.online + " / " + server.players.max + " · " + server.latencyMs + " ms") : null
+        ),
+        server.online ? h("div", { class: "world-players" },
+            ...(names.length ? names.map(function (name) { return h("span", { class: "chip" }, name); }) : [h("span", { class: "world-empty" }, "nobody playing")])
+        ) : null
+    );
+}
+
+/*the worlds, then the lobby: whoever is on the network but in no world's list*/
+function renderWorlds() {
+    const status = overview.status;
+    const list = document.querySelector("#world-list");
+    if (!status || !status.network) return list.replaceChildren(h("div", { class: "empty" }, "can't reach the servers right now."));
+    const where = whereIsEveryone();
+    const lobby = [...where].filter(function (pair) { return pair[1] === "lobby"; }).map(function (pair) {
+        return status.network.players.names.find(function (name) { return name.toLowerCase() === pair[0]; });
+    });
+    const worlds = status.servers.map(worldCard);
+    if (status.network.online) {
+        worlds.push(h("div", { class: "world is-up is-lobby" },
+            h("div", { class: "world-top" }, h("i", { class: "dot" }), h("b", { class: "world-name" }, "lobby"), h("span", { class: "world-state" }, "picks a world")),
+            h("div", { class: "world-players" }, ...(lobby.length ? lobby.map(function (name) { return h("span", { class: "chip" }, name); }) : [h("span", { class: "world-empty" }, "nobody waiting")]))
+        ));
+    }
+    list.replaceChildren(...worlds);
+    document.querySelector("#worlds-updated").textContent = "live · " + timeAgo(status.updatedAt);
+}
+
+/*a number at the top and the short line under it*/
+function setStat(id, value, hint) {
+    document.querySelector("#stat-" + id).textContent = value;
+    document.querySelector("#hint-" + id).textContent = hint;
+}
+
 /*draws everything from the overview. the 20 s refresh only redraws when something changed, or once a
   minute for the "x min ago" texts, so a focused button isn't swapped out under you for nothing*/
 function render(data) {
@@ -535,32 +673,55 @@ function render(data) {
     overview = data;
     const pending = data.requests.filter(function (request) { return request.status === "pending"; });
     // the blacklisted and the deleted don't count as "seen, not listed": that list is for people you might still add
-    const unlisted = data.seen.filter(stillUnlisted);
-    const blockedPlayers = [...(data.whitelist.blocked || [])].sort(function (a, b) { return b.blockedAt.localeCompare(a.blockedAt); });
-    const players = [...data.whitelist.players].sort(function (a, b) { return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }); });
+    const unlisted = data.seen.filter(stillUnlisted).sort(function (a, b) { return b.lastSeen.localeCompare(a.lastSeen); });
+    const players = data.whitelist.players;
+    const where = whereIsEveryone();
+    const network = data.status && data.status.network;
+    const servers = data.status ? data.status.servers : [];
+    const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
 
-    document.querySelector("#stat-pending").textContent = pending.length;
-    document.querySelector("#tab-waiting").textContent = pending.length ? " · " + pending.length : "";
-    document.querySelector("#stat-listed").textContent = players.length;
-    document.querySelector("#stat-unlisted").textContent = unlisted.length;
+    // the numbers
+    const needs = pending.length + unlisted.length;
+    const needsParts = [pending.length ? pending.length + (pending.length === 1 ? " request" : " requests") : null,
+        unlisted.length ? unlisted.length + " not listed" : null].filter(Boolean);
+    setStat("needs", needs, needsParts.join(" · ") || "all clear");
+    document.querySelector(".stat.is-needs").classList.toggle("has-some", needs > 0);
+    const onlineNames = network && network.online ? network.players.names : [];
+    setStat("online", network && network.online ? network.players.online : "-",
+        !network ? "" : !network.online ? "the proxy isn't answering" : onlineNames.slice(0, 3).join(", ") + (onlineNames.length > 3 ? " +" + (onlineNames.length - 3) : "") || "nobody right now");
+    const playedThisWeek = players.filter(function (player) { const seen = seenFor(player); return seen && Date.parse(seen.lastSeen) > weekAgo; }).length;
+    setStat("listed", players.length, playedThisWeek + " played this week");
+    const up = servers.filter(function (server) { return server.online; });
+    const notUp = servers.filter(function (server) { return !server.online; });
+    setStat("worlds", data.status ? up.length + "/" + servers.length : "-",
+        !data.status ? "" : notUp.length ? notUp.map(function (server) { return server.name + (server.off ? " is off" : " is down"); }).join(" · ") : "all up");
+    document.querySelector("#tab-needs").textContent = needs ? needs : "";
+    document.querySelector("#hint-network").textContent = !network ? "" : network.online ? "network up · " + network.version : "the proxy isn't answering";
     document.querySelector("#title-meta").textContent = "[ " + pending.length + " waiting ]";
-    document.title = (pending.length ? "(" + pending.length + ") " : "") + "DS Network · admin";
+    document.title = (needs ? "(" + needs + ") " : "") + "DS Network · admin";
 
     const on = data.whitelist.enforced;
     enforceButton.setAttribute("aria-pressed", String(on));
     document.querySelector("#enforce-label").textContent = on ? "ON" : "OFF";
-    document.querySelector("#enforce-hint").textContent = on ? "only listed players · click to turn off" : "anyone can join · click to turn on";
+    document.querySelector("#enforce-hint").textContent = on ? "only listed players can join" : "anyone can join · click to turn on";
 
+    // what needs you: the requests first, then who was turned away (newest first)
     document.querySelector("#ntfy-state").textContent = data.ntfy ? "ntfy on" : "ntfy off";
     document.querySelector("#ntfy-test").hidden = !data.ntfy;
-    document.querySelector("#pending-list").replaceChildren(...pending.map(pendingRow));
-    document.querySelector("#pending-empty").hidden = pending.length > 0;
-    document.querySelector("#listed-count").textContent = players.length;
-    document.querySelector("#blocked-count").textContent = blockedPlayers.length;
-    fill("listed-list", players.map(listedRow), "nobody yet. add yourself first!");
-    fill("blocked-list", blockedPlayers.map(blockedRow), "nobody is blacklisted.");
-    fill("seen-list", unlisted.map(seenRow), data.seen.length ? "nobody: everyone who joined is listed, blacklisted or deleted." : "nobody has joined since the plugin was installed.");
     document.querySelector("#add-all-seen").hidden = unlisted.length < 2;
+    fill("needs-list", [...pending.map(requestCard), ...unlisted.map(seenCard)], "nothing needs you · requests and players turned away also ping your phone");
+
+    // the players
+    document.querySelector("#count-all").textContent = players.length;
+    document.querySelector("#count-online").textContent = players.filter(function (player) { return where.has(player.name.toLowerCase()); }).length;
+    document.querySelector("#count-java").textContent = players.filter(function (player) { return player.edition === "java"; }).length;
+    document.querySelector("#count-bedrock").textContent = players.filter(function (player) { return player.edition === "bedrock"; }).length;
+    document.querySelector("#count-blocked").textContent = (data.whitelist.blocked || []).length;
+    renderPlayers();
+
+    // the worlds and the history
+    renderWorlds();
+    fill("recent-list", historyRows((data.activity || []).slice(0, 12)), "nothing has changed yet.");
     fill("history-list", historyRows(data.activity || []), "nothing has changed yet.");
 
     if (!messageDirty && document.activeElement !== messageBox) {
@@ -681,7 +842,7 @@ addForm.addEventListener("submit", async function (e) {
     e.preventDefault();
     const name = addForm.elements.name.value.trim();
     const edition = addForm.elements.edition.value;
-    const ok = shownList === "blacklist"
+    const ok = playerFilter === "blacklist"
         ? await block(name, { edition: edition, name: name, reason: addForm.elements.reason.value.trim() })
         : await act(adminApi("/api/admin/players", { method: "POST", body: { edition: edition, name: name } }), name + " added");
     if (ok) {
@@ -698,18 +859,31 @@ document.querySelectorAll(".edition-switch [data-edition]").forEach(function (pi
     });
 });
 
-/* whitelist / blacklist: the tabs in the list's header line */
-listTabs.forEach(function (tab) {
-    tab.addEventListener("click", function () {
-        shownList = tab.dataset.list;
-        const isBlacklist = shownList === "blacklist";
-        listTabs.forEach(function (other) { other.setAttribute("aria-pressed", String(other === tab)); });
-        document.querySelector("#listed-head").textContent = "dias@mc:~$ /" + shownList + " list";
-        document.querySelector("#listed-list").hidden = isBlacklist;
-        document.querySelector("#blocked-list").hidden = !isBlacklist;
+/* the filters above the table; the last one is the blacklist, and then the form blacklists instead */
+filterButtons.forEach(function (button) {
+    button.addEventListener("click", function () {
+        playerFilter = button.dataset.filter;
+        const isBlacklist = playerFilter === "blacklist";
+        filterButtons.forEach(function (other) { other.setAttribute("aria-pressed", String(other === button)); });
+        document.querySelector("#listed-head").textContent = "dias@mc:~$ /" + (isBlacklist ? "blacklist" : "whitelist") + " list";
         addForm.elements.reason.hidden = !isBlacklist;
         document.querySelector("#add-button").textContent = isBlacklist ? "block" : "add";
+        if (overview) renderPlayers();
     });
+});
+
+/* the search narrows the table as you type, from any page */
+searchBox.addEventListener("input", function () {
+    if (adminView.dataset.page !== "overview") showPage("overview");
+    if (overview) renderPlayers();
+});
+
+/* "/" jumps to the search, unless you're typing somewhere */
+document.addEventListener("keydown", function (e) {
+    if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || adminView.hidden) return;
+    if (e.target.closest("input, textarea, [contenteditable]")) return;
+    e.preventDefault();
+    searchBox.focus();
 });
 
 document.querySelector("#add-all-seen").addEventListener("click", async function () {
@@ -742,14 +916,16 @@ document.querySelector("#message-reset").addEventListener("click", function () {
     act(adminApi("/api/admin/settings", { method: "PUT", body: { message: "" } }), "back to the default message");
 });
 
-/* phones and tablets: the tabs under the menu switch between the three pages */
-pageTabs.forEach(function (tab) {
-    tab.addEventListener("click", function () {
-        adminView.dataset.page = tab.dataset.show;
-        pageTabs.forEach(function (other) {
-            other.setAttribute("aria-pressed", String(other === tab));
-        });
+/* the pages: the tabs under the menu, and any other button that leads to one (the history's "all") */
+function showPage(page) {
+    adminView.dataset.page = page;
+    pageTabs.forEach(function (tab) {
+        tab.setAttribute("aria-pressed", String(tab.dataset.show === page));
     });
+}
+
+document.querySelectorAll("#admin-view [data-show]").forEach(function (button) {
+    button.addEventListener("click", function () { showPage(button.dataset.show); });
 });
 
 /* the confirm question's answers (closing is popup.js) */

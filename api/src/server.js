@@ -498,11 +498,17 @@ setInterval(function () {
     }
 }, 15_000).unref();
 
-route("GET", /^\/api\/admin\/overview$/, function (req, res, url) {
+route("GET", /^\/api\/admin\/overview$/, async function (req, res, url) {
     requireAdmin(req, url.searchParams.get("auto") === "1");
     const whitelist = store.getWhitelist();
     const seen = seenWithState();
+    // the worlds and who is in them, the same pings the public page uses (cached, so this costs nothing
+    // extra), without the server icons the page doesn't show
+    const status = await getStatus().then(function (live) {
+        return JSON.parse(JSON.stringify(live, function (key, value) { return key === "favicon" ? undefined : value; }));
+    }, function () { return null; });
     return {
+        status,
         requests: [...store.allRequests()].sort(function (a, b) { return b.createdAt.localeCompare(a.createdAt); }).slice(0, 500),
         whitelist: { ...whitelist, defaultMessage: store.DEFAULT_MESSAGE, blockedMessage: store.BLOCKED_MESSAGE },
         // what {site} in the kick message becomes, for the preview
@@ -664,8 +670,8 @@ function sendPlain(res, status, text) {
    only those folders, only known file types, nothing outside them (no "..") */
 function adminFile(relative) {
     if (relative === "" || relative === "index.html") return path.join(config.pageDir, "admin", "index.html");
-    // the page's own script, and its cursor (the blog's and the docs', not the site's crosshair)
-    if (/^(admin\.js|cursor\.js|cursor\.css)$/.test(relative)) return path.join(config.pageDir, "admin", relative);
+    // the page's own script and styles, and its cursor (the blog's and the docs', not the site's crosshair)
+    if (/^(admin\.js|admin\.css|cursor\.js|cursor\.css)$/.test(relative)) return path.join(config.pageDir, "admin", relative);
     if (!/^(scripts|styles|fonts|images)(\/[\w.-]+)+$/.test(relative) || relative.includes("..")) return null;
     const root = path.join(config.pageDir, "site");
     const file = path.resolve(root, relative);
