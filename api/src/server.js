@@ -11,7 +11,7 @@ import { config, checkConfig } from "./config.js";
 import * as store from "./store.js";
 import { getStatus } from "./status.js";
 import { lookupJavaProfile } from "./mojang.js";
-import { notifyNewRequest, notifyDecision, notifyTest, notifySecurity, verifyAction, ntfyEnabled } from "./notify.js";
+import { notifyNewRequest, notifyDecision, notifyTest, notifySecurity, notifyTurnedAway, verifyAction, ntfyEnabled } from "./notify.js";
 
 function log(...parts) { console.log(new Date().toISOString(), ...parts); }
 
@@ -378,11 +378,29 @@ route("GET", /^\/api\/requests\/lookup$/, async function (req, res, url) {
     return request ? publicRequest(request) : { status: "none", name };
 });
 
-/* notification buttons: signed links, so they work without the admin token */
-route("POST", /^\/api\/act\/([\w-]+)\/(approve|deny|block)$/, async function (req, res, url, [id, action]) {
+/* notification buttons: signed links, so they work without the admin token. a request's id, or "seen-" and
+   the uuid of someone who was turned away */
+route("POST", /^\/api\/act\/([\w-]+)\/(approve|deny|block|add|delete)$/, async function (req, res, url, [id, action]) {
     rateLimit("act", clientIp(req), 30, 60);
     if (!verifyAction(id, action, url.searchParams.get("exp"), url.searchParams.get("sig"))) {
         throw new HttpError(403, "This link is invalid or has expired.");
+    }
+    // each kind has its own three buttons (the signature already holds the action; this keeps them apart)
+    const seen = id.startsWith("seen-");
+    if (!(seen ? ["add", "block", "delete"] : ["approve", "deny", "block"]).includes(action)) {
+        throw new HttpError(404, "No such button.");
+    }
+    if (seen) {
+        const entry = seenEntry(id.slice("seen-".length));
+        if (action === "add") {
+            store.addPlayer({ edition: entry.edition, name: entry.name, uuid: entry.uuid.toLowerCase(), source: "seen" });
+        } else if (action === "block") {
+            store.blockPlayer({ edition: entry.edition, name: entry.name, uuid: entry.uuid.toLowerCase(), reason: "", source: "ntfy" });
+        } else {
+            store.deleteSeen(entry);
+        }
+        log(`${action} ${entry.name} (${entry.edition}) from the seen list via ntfy`);
+        return { ok: true, status: action };
     }
     if (action === "block") {
         const request = store.findRequest(id);
@@ -440,19 +458,50 @@ route("POST", /^\/api\/admin\/logout-everywhere$/, function (req, res) {
     return { ok: true };
 });
 
-route("GET", /^\/api\/admin\/overview$/, function (req, res, url) {
-    requireAdmin(req, url.searchParams.get("auto") === "1");
+/* the seen list, each with whether they're listed, blacklisted, or deleted from the list (until they come back) */
+function seenWithState() {
     const whitelist = store.getWhitelist();
     const listedUuids = new Set(whitelist.players.map(function (player) { return player.uuid; }).filter(Boolean));
     const listedKeys = new Set(whitelist.players.map(function (player) { return player.key; }));
-    const seen = store.readSeen().map(function (entry) {
+    return store.readSeen().map(function (entry) {
         return {
             ...entry,
             listed: listedUuids.has(entry.uuid)
                 || (entry.edition === "bedrock" && listedKeys.has(store.playerKey("bedrock", entry.name))),
             blocked: Boolean(store.findBlocked(entry.edition, entry.name, entry.uuid)),
+            deleted: store.isSeenDeleted(entry),
         };
     });
+}
+
+/* someone on the seen list, by uuid, for the buttons that act on them */
+function seenEntry(uuid) {
+    const entry = store.readSeen().find(function (item) { return item.uuid.toLowerCase() === uuid.toLowerCase(); });
+    if (!entry) throw new HttpError(404, "Not on the seen list.");
+    return entry;
+}
+
+/* turned away and not announced yet: a notification each (at most 10 an hour, so a wave of strangers can't
+   bury the phone; the rest still show on the admin page). the plugin writes seen.tsv within seconds */
+setInterval(function () {
+    const everyone = seenWithState();
+    const waiting = everyone.filter(function (entry) { return !entry.listed && !entry.blocked; });
+    for (const entry of store.takeUnannounced(waiting, everyone)) {
+        try {
+            rateLimit("turned-away-alert", "all", 10, 60 * 60);
+        } catch {
+            log(`turned away ${entry.name} (${entry.edition}), not notified: 10 this hour already`);
+            continue;
+        }
+        log(`turned away ${entry.name} (${entry.edition}), notifying`);
+        notifyTurnedAway(entry).catch(function (error) { log("ntfy:", error.message); });
+    }
+}, 15_000).unref();
+
+route("GET", /^\/api\/admin\/overview$/, function (req, res, url) {
+    requireAdmin(req, url.searchParams.get("auto") === "1");
+    const whitelist = store.getWhitelist();
+    const seen = seenWithState();
     return {
         requests: [...store.allRequests()].sort(function (a, b) { return b.createdAt.localeCompare(a.createdAt); }).slice(0, 500),
         whitelist: { ...whitelist, defaultMessage: store.DEFAULT_MESSAGE, blockedMessage: store.BLOCKED_MESSAGE },
@@ -540,6 +589,15 @@ route("DELETE", /^\/api\/admin\/blocked\/(.+)$/, function (req, res, url, [key])
     return { ok: true };
 });
 
+/* off the seen list until they join or try again, which then notifies again */
+route("DELETE", /^\/api\/admin\/seen\/([0-9a-f-]{36})$/i, function (req, res, url, [uuid]) {
+    requireAdmin(req);
+    const entry = seenEntry(uuid);
+    store.deleteSeen(entry);
+    log(`took ${entry.name} (${entry.edition}) off the seen list`);
+    return { ok: true };
+});
+
 route("POST", /^\/api\/admin\/test-notification$/, async function (req) {
     requireAdmin(req);
     rateLimit("ntfy-test", clientIp(req), 5, 60);
@@ -606,7 +664,8 @@ function sendPlain(res, status, text) {
    only those folders, only known file types, nothing outside them (no "..") */
 function adminFile(relative) {
     if (relative === "" || relative === "index.html") return path.join(config.pageDir, "admin", "index.html");
-    if (relative === "admin.js") return path.join(config.pageDir, "admin", "admin.js");
+    // the page's own script, and its cursor (the blog's and the docs', not the site's crosshair)
+    if (/^(admin\.js|cursor\.js|cursor\.css)$/.test(relative)) return path.join(config.pageDir, "admin", relative);
     if (!/^(scripts|styles|fonts|images)(\/[\w.-]+)+$/.test(relative) || relative.includes("..")) return null;
     const root = path.join(config.pageDir, "site");
     const file = path.resolve(root, relative);

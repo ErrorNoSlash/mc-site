@@ -87,6 +87,26 @@ export async function notifyNewRequest(request, waiting = 1) {
     });
 }
 
+/* someone not on the whitelist tried to join and was turned away: once per player, until they're deleted
+   from the seen list. a knock rather than a request, so a normal priority, not the requests' louder one */
+export async function notifyTurnedAway(entry) {
+    const adminUrl = config.publicApiUrl ? `${config.publicApiUrl}/admin/` : undefined;
+    const id = `seen-${entry.uuid}`;
+    const actions = config.publicApiUrl ? [
+        { action: "http", label: "Add", url: signedActionUrl(id, "add"), method: "POST", clear: true },
+        { action: "http", label: "Block", url: signedActionUrl(id, "block"), method: "POST", clear: true },
+        { action: "http", label: "Delete", url: signedActionUrl(id, "delete"), method: "POST", clear: true },
+    ] : [];
+    await publish({
+        title: "Turned away: not on the whitelist",
+        message: `${entry.name} (${entry.edition === "java" ? "Java" : "Bedrock"}) tried to join.\nDelete lets you hear about their next try.`,
+        tags: ["door"],
+        priority: 3,
+        click: adminUrl,
+        actions,
+    });
+}
+
 /* the admin page's "test" button: proves the whole path to your phone works */
 export async function notifyTest() {
     if (!ntfyEnabled()) throw new Error("ntfy is off: set NTFY_TOPIC (and NTFY_URL / NTFY_TOKEN) for the API");

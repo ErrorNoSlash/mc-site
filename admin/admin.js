@@ -271,6 +271,16 @@ function addSeen(entry) {
     });
 }
 
+/*on the "seen, not listed" list: not listed, not blacklisted, and not deleted from it (until they come back)*/
+function stillUnlisted(entry) {
+    return !entry.listed && !entry.blocked && !entry.deleted;
+}
+
+/*takes someone off the seen list; if they try to join again they're back on it, with a notification*/
+function deleteSeen(entry) {
+    return act(adminApi("/api/admin/seen/" + encodeURIComponent(entry.uuid), { method: "DELETE" }), entry.name + " deleted until they try again");
+}
+
 function seenRow(entry) {
     const details = ["last seen " + timeAgo(entry.lastSeen), loginCount(entry.logins)];
     if (entry.turnedAway) details.push("turned away");
@@ -287,7 +297,11 @@ function seenRow(entry) {
             h("button", {
                 class: "pill small", type: "button", title: "Blacklist " + entry.name,
                 onclick: function () { block(entry.name, { fromSeen: true, edition: entry.edition, name: entry.name, uuid: entry.uuid }); }
-            }, "block")
+            }, "block"),
+            h("button", {
+                class: "pill small", type: "button", title: "Off this list until they try again, which notifies you again",
+                onclick: function () { deleteSeen(entry); }
+            }, "delete")
         )
     );
 }
@@ -303,6 +317,7 @@ const historyText = {
     "forgotten": function (entry) { return [h("b", null, entry.name), "'s request forgotten"]; },
     "blocked": function (entry) { return [h("b", null, entry.name), " blacklisted ", h("small", null, entry.reason || "")]; },
     "unblocked": function (entry) { return [h("b", null, entry.name), " taken off the blacklist"]; },
+    "seen deleted": function (entry) { return [h("b", null, entry.name), " deleted ", h("small", null, "from the seen list, until they try again")]; },
     "turned on": function () { return ["whitelist turned ", h("b", null, "ON")]; },
     "turned off": function () { return ["whitelist turned ", h("b", null, "OFF")]; },
     "message changed": function () { return ["kick message changed"]; },
@@ -519,8 +534,8 @@ function render(data) {
     renderedKey = key;
     overview = data;
     const pending = data.requests.filter(function (request) { return request.status === "pending"; });
-    // the blacklisted don't count as "seen, not listed": that list is for people you might still add
-    const unlisted = data.seen.filter(function (entry) { return !entry.listed && !entry.blocked; });
+    // the blacklisted and the deleted don't count as "seen, not listed": that list is for people you might still add
+    const unlisted = data.seen.filter(stillUnlisted);
     const blockedPlayers = [...(data.whitelist.blocked || [])].sort(function (a, b) { return b.blockedAt.localeCompare(a.blockedAt); });
     const players = [...data.whitelist.players].sort(function (a, b) { return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }); });
 
@@ -544,7 +559,7 @@ function render(data) {
     document.querySelector("#blocked-count").textContent = blockedPlayers.length;
     fill("listed-list", players.map(listedRow), "nobody yet. add yourself first!");
     fill("blocked-list", blockedPlayers.map(blockedRow), "nobody is blacklisted.");
-    fill("seen-list", unlisted.map(seenRow), data.seen.length ? "everyone who joined is listed." : "nobody has joined since the plugin was installed.");
+    fill("seen-list", unlisted.map(seenRow), data.seen.length ? "nobody: everyone who joined is listed, blacklisted or deleted." : "nobody has joined since the plugin was installed.");
     document.querySelector("#add-all-seen").hidden = unlisted.length < 2;
     fill("history-list", historyRows(data.activity || []), "nothing has changed yet.");
 
@@ -698,7 +713,7 @@ listTabs.forEach(function (tab) {
 });
 
 document.querySelector("#add-all-seen").addEventListener("click", async function () {
-    const unlisted = overview.seen.filter(function (entry) { return !entry.listed && !entry.blocked; });
+    const unlisted = overview.seen.filter(stillUnlisted);
     if (!await askConfirm("Add all " + unlisted.length + " players?", "Everyone who joined before but isn't listed goes on the whitelist.", "Add all")) return;
     act(Promise.all(unlisted.map(addSeen)), unlisted.length + " players whitelisted");
 });

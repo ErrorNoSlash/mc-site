@@ -12,6 +12,7 @@ function requestsFile() { return path.join(config.dataDir, "requests.json"); }
 function whitelistFile() { return path.join(config.dataDir, "whitelist.json"); }
 function activityFile() { return path.join(config.dataDir, "activity.json"); }
 function loginsFile() { return path.join(config.dataDir, "logins.json"); }
+function seenAlertsFile() { return path.join(config.dataDir, "seen-alerts.json"); }
 function exportFile() { return path.join(config.exportDir, "whitelist.txt"); }
 
 export const DEFAULT_MESSAGE =
@@ -31,6 +32,9 @@ let requests = [];
 let whitelist = { enforced: false, message: "", players: [], blocked: [] };
 let activity = [];
 let logins = [];
+// who on the seen list was already notified about (uuid: the attempt it was about), and who was deleted from
+// it (uuid: when): both as times in ms, so a later attempt can be told apart
+let seenAlerts = { alerted: {}, deleted: {} };
 let lastExportTime = 0;
 
 function readJson(file, fallback) {
@@ -68,7 +72,20 @@ export function load() {
     };
     activity = readJson(activityFile(), null)?.activity || seedActivity();
     logins = readJson(loginsFile(), { logins: [] }).logins || [];
+    const alerts = readJson(seenAlertsFile(), null);
+    seenAlerts = { alerted: alerts?.alerted || {}, deleted: alerts?.deleted || {} };
+    if (!alerts) {
+        // the first start with alerts: whoever was already turned away counts as told, so there's no flood
+        for (const entry of readSeen()) {
+            if (entry.turnedAway) seenAlerts.alerted[entry.uuid] = Date.parse(entry.lastSeen);
+        }
+        saveSeenAlerts();
+    }
     exportWhitelist();
+}
+
+function saveSeenAlerts() {
+    writeAtomic(seenAlertsFile(), JSON.stringify({ version: 1, ...seenAlerts }, null, 2));
 }
 
 function saveRequests() {
@@ -395,6 +412,41 @@ export function readSeen() {
                 turnedAway: entry.turnedAway === "true",
             };
         });
+}
+
+/* deleted from the seen list, and not back since: hidden until they join (or try to) again */
+export function isSeenDeleted(entry) {
+    return (seenAlerts.deleted[entry.uuid] || 0) >= Date.parse(entry.lastSeen);
+}
+
+/* takes someone off the seen list until they come back, and arms the alert for that next attempt */
+export function deleteSeen(entry) {
+    seenAlerts.deleted[entry.uuid] = Date.now();
+    delete seenAlerts.alerted[entry.uuid];
+    saveSeenAlerts();
+    record("seen deleted", { edition: entry.edition, name: entry.name });
+}
+
+/* the turned-away entries nobody was told about yet (each once, until it's deleted), marked as told.
+   entries are the unlisted, unblocked ones on the seen list; marks for anyone gone from it are dropped
+   (not when the list couldn't be read at all, or everyone would be announced again) */
+export function takeUnannounced(entries, everyone) {
+    const fresh = entries.filter(function (entry) {
+        return entry.turnedAway && !(entry.uuid in seenAlerts.alerted) && !isSeenDeleted(entry);
+    });
+    const known = new Set(everyone.map(function (entry) { return entry.uuid; }));
+    let changed = fresh.length > 0;
+    for (const marks of known.size ? [seenAlerts.alerted, seenAlerts.deleted] : []) {
+        for (const uuid of Object.keys(marks)) {
+            if (!known.has(uuid)) {
+                delete marks[uuid];
+                changed = true;
+            }
+        }
+    }
+    for (const entry of fresh) seenAlerts.alerted[entry.uuid] = Date.parse(entry.lastSeen);
+    if (changed) saveSeenAlerts();
+    return fresh;
 }
 
 /* a small list the host scripts write (archived.txt, off.txt): one server per line,

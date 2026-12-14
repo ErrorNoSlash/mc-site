@@ -1,0 +1,105 @@
+/* CURSOR on the admin page only (cursor.js, the blog's and the docs'): a small square on the pointer, a thin
+   frame round it over things you can click, a text caret over text. the public site keeps the game's
+   crosshair; style.css draws that one, so its shape, mask and fade are undone here first */
+
+/* only a point: the shapes are drawn by its two halves below, centred on it */
+.admin-page .cursor-dot {
+    width: 0;
+    height: 0;
+    margin: 0;
+    -webkit-mask: none;
+    mask: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    /* it's a popover (cursor.js, to stay over anything in the top layer): none of the browser's popover box */
+    inset: 0 auto auto 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    background: none;
+}
+
+/* both halves invert what is under them, so they show on light and dark parts alike; a filter on their own
+   few pixels, not a blend mode, so the browser doesn't redraw the whole page every frame */
+.admin-page .cursor-dot::before,
+.admin-page .cursor-dot::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    box-sizing: border-box;
+    -webkit-backdrop-filter: invert(1);
+    backdrop-filter: invert(1);
+    /* only size, place, fade and the press animate, and only briefly */
+    transition: width 0.15s, height 0.15s, margin 0.15s, opacity 0.2s, transform 0.1s;
+}
+
+/* the square itself */
+.admin-page .cursor-dot::after {
+    width: 6px;
+    height: 6px;
+    margin: -3px 0 0 -3px;
+}
+
+/* the frame: a 1px outline (the clip cuts a hole the size of its inside), folded into the square at rest */
+.admin-page .cursor-dot::before {
+    width: 6px;
+    height: 6px;
+    margin: -3px 0 0 -3px;
+    opacity: 0;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 0, 1px 1px, 1px calc(100% - 1px), calc(100% - 1px) calc(100% - 1px), calc(100% - 1px) 1px, 1px 1px);
+}
+
+/* over a link or button: the frame opens round the pointer */
+.admin-page .cursor-dot[data-mode="link"]::before {
+    width: 24px;
+    height: 24px;
+    margin: -12px 0 0 -12px;
+    opacity: 1;
+}
+
+/* and the square shrinks to a point in the middle of it */
+.admin-page .cursor-dot[data-mode="link"]::after {
+    width: 4px;
+    height: 4px;
+    margin: -2px 0 0 -2px;
+}
+
+/* over text: the square narrows into a caret a line high, so you see where a selection starts */
+.admin-page .cursor-dot[data-mode="text"]::after {
+    width: 2px;
+    height: 18px;
+    margin: -9px 0 0 -1px;
+}
+
+/* pressing the button: both shapes sink in a little */
+.admin-page .cursor-dot[data-down]::before,
+.admin-page .cursor-dot[data-down]::after {
+    transform: scale(0.75);
+}
+
+/* the mouse has left the window: the halves fade, not the point (style.css fades the whole cursor, and the
+   filters stop working on a box that fades as a whole) */
+@media (hover: hover) and (pointer: fine) {
+
+    /* the point stays, so its halves can fade */
+    body.admin-page.cursor-away .cursor-dot {
+        opacity: 1;
+    }
+
+    /* and the halves go */
+    body.admin-page.cursor-away .cursor-dot::before,
+    body.admin-page.cursor-away .cursor-dot::after {
+        opacity: 0;
+    }
+}
+
+/* less motion: the cursor changes size at once */
+@media (prefers-reduced-motion: reduce) {
+
+    /* no glide between the shapes */
+    .admin-page .cursor-dot::before,
+    .admin-page .cursor-dot::after {
+        transition: none;
+    }
+}
