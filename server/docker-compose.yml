@@ -253,7 +253,7 @@ services:
 
   mc-limbo:
     container_name: "MC-limbo"
-    image: itzg/minecraft-server:2026.11.1
+    image: itzg/minecraft-server:2026.12.0
     environment:
       EULA: "TRUE"
       TYPE: "NANOLIMBO"
@@ -274,7 +274,7 @@ services:
   # so mc-up leaves its server off. a new world needs the same "deploy: replicas: ${MC_<NAME>:-1}" lines.
   mc-survival:
     container_name: "MC-survival"
-    image: itzg/minecraft-server:2026.11.1
+    image: itzg/minecraft-server:2026.12.0
     environment:
       EULA: "TRUE"
       TYPE: "FABRIC"
@@ -302,7 +302,7 @@ services:
 
   mc-anarchy:
     container_name: "MC-anarchy"
-    image: itzg/minecraft-server:2026.11.1
+    image: itzg/minecraft-server:2026.12.0
     environment:
       EULA: "TRUE"
       TYPE: "FABRIC"
@@ -324,7 +324,7 @@ services:
 
   mc-survival-old:
     container_name: "MC-survival-old"
-    image: itzg/minecraft-server:2026.11.1
+    image: itzg/minecraft-server:2026.12.0
     environment:
       EULA: "TRUE"
       TYPE: "FABRIC"
