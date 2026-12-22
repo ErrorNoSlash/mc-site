@@ -57,6 +57,8 @@ groups:
           replacement: '<#ffb02e><bold>ADMIN</bold></#ffb02e> <gold>'
         - placeholder: mod
           replacement: '<#3ddc84><bold>MOD</bold></#3ddc84> <green>'
+        - placeholder: regular
+          replacement: '<#b48cff>REGULAR</#b48cff> <light_purple>'
         - placeholder: default
           replacement: '<#8a949e>MEMBER</#8a949e> <white>'
       '%server%':

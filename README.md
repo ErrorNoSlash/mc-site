@@ -101,7 +101,7 @@ Subscribe to `mc-whitelist` in the ntfy app, then press **test** on the admin pa
 
 <br>
 
-Four ranks, the same on every world: **Owner**, **Admin**, **Mod** and **Member** (everyone). [LuckPerms](https://luckperms.net) keeps them in one small database (`mc-luckperms-db`), so a rank given anywhere counts everywhere. They show in three places:
+Five ranks, the same on every world: **Owner**, **Admin**, **Mod**, **Regular** (20 hours played, given by [`server/playtime.fish`](server/playtime.fish)) and **Member** (everyone). [LuckPerms](https://luckperms.net) keeps them in one small database (`mc-luckperms-db`), so a rank given anywhere counts everywhere. They show in three places:
 
 | where           | made by                                                        | set in                                       |
 | --------------- | -------------------------------------------------------------- | -------------------------------------------- |
@@ -124,7 +124,7 @@ fish ~/Docker/stacks/minecraft/mc-site/server/ranks.fish            # makes the 
 fish ~/Docker/stacks/minecraft/mc-site/server/ranks.fish NAME owner # gives a rank (after NAME joined once)
 ```
 
-A rank later on: `ranks.fish NAME admin` (or `mod`, `member`). Survival has Polymer, which Velocitab warns can clash with its sorting and the badges above heads; if players there get kicked or the list looks wrong, set `send_scoreboard_packets: false` in `server/config/velocitab/config.yml` (the list, header and chat badges stay).
+A rank later on: `ranks.fish NAME admin` (or `mod`, `regular`, `member`). Survival has Polymer, which Velocitab warns can clash with its sorting and the badges above heads; if players there get kicked or the list looks wrong, set `send_scoreboard_packets: false` in `server/config/velocitab/config.yml` (the list, header and chat badges stay).
 
 </details>
 

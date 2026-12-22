@@ -1,16 +1,17 @@
-# ranks: makes the network's ranks in LuckPerms (Owner, Admin, Mod, Member) and gives one to a player.
+# ranks: makes the network's ranks in LuckPerms (Owner, Admin, Mod, Regular, Member) and gives one to a player.
 # run it on the server:
 #
 #   fish ~/Docker/stacks/minecraft/mc-site/server/ranks.fish                  # make / repair the ranks
 #   fish ~/Docker/stacks/minecraft/mc-site/server/ranks.fish NAME RANK        # ...and give NAME a rank
 #
-# RANK is owner, admin, mod or member. the player must have joined once since LuckPerms was added.
+# RANK is owner, admin, mod, regular or member. regular is also given by playtime.fish. the player must have joined once since LuckPerms was added.
 # safe to run again: what already exists is left as it is (LuckPerms says "already ..." and moves on).
 # the ranks live in the shared database, so this counts on every world and on the proxy at once.
 #
 # what each rank may do (each one also has everything of the rank below it):
-#   member  /tpa /tpahere /tpaccept /tpdeny, /home (3 homes), /warp, /back, /spawn, /rtp, /afk, /bed, /rules,
+#   member  /tpa /tpahere /tpaccept /tpdeny, /home (2 homes), /warp, /back, /spawn, /rtp, /afk, /bed, /rules,
 #           /worlds (not /server: its hover counts vanished staff too)
+#   regular 3 homes
 #   mod     5 homes, /top, /enderchest, /workbench, /nickname (with colours), other players' homes,
 #           /vanish (and seeing others who are), /invsee and /endersee to look (not take)
 #   admin   10 homes, every Essential Commands command, /velocitab reload, taking items with /invsee,
@@ -39,11 +40,11 @@ set -l player $argv[1]
 set -l rank (string lower -- "$argv[2]")
 if test -n "$player"
     switch $rank
-        case owner admin mod
+        case owner admin mod regular
         case member
             set rank default
         case '*'
-            say "which rank? use: ranks.fish $player owner|admin|mod|member"
+            say "which rank? use: ranks.fish $player owner|admin|mod|regular|member"
             exit 1
     end
 end
@@ -55,23 +56,27 @@ end
 say "making the ranks (via $world)"
 
 # the groups, from low to high. "default" is the one everybody starts in: that's Member
+lp creategroup regular
 lp creategroup mod
 lp creategroup admin
 lp creategroup owner
 
 # weight = order: the tab list sorts on it, and a player's rank is their highest one
 lp group default setweight 10
+lp group regular setweight 20
 lp group mod setweight 60
 lp group admin setweight 80
 lp group owner setweight 100
 
 lp group default setdisplayname Member
+lp group regular setdisplayname Regular
 lp group mod setdisplayname Mod
 lp group admin setdisplayname Admin
 lp group owner setdisplayname Owner
 
 # each rank gets everything of the one below it
-lp group mod parent add default
+lp group regular parent add default
+lp group mod parent add regular
 lp group admin parent add mod
 lp group owner parent add admin
 
@@ -79,6 +84,9 @@ lp group owner parent add admin
 for node in tpa tpahere tpaccept tpdeny home.set home.tp home.delete warp.tp back spawn.tp randomteleport afk bed rules
     lp group default permission set essentialcommands.$node true
 end
+
+# regular: one home more than a member
+lp group regular permission set essentialcommands.home.limit.3 true
 
 # mod: a few more homes and handy tools, and looking at other players' homes
 for node in home.limit.5 top enderchest workbench nickname.self nickname.style.color nickname.reveal home_tp_others

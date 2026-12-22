@@ -56,6 +56,17 @@
         "joined_the_game": "<dark_gray>[<green>+</green>]</dark_gray> <c:#3ddc84><b>MOD</b></c> <green>%player:name%</green> <dark_gray>·</dark_gray> <gray>staff online</gray>",
         "joined_after_name_change": "<dark_gray>[<green>+</green>]</dark_gray> <c:#3ddc84><b>MOD</b></c> <green>%player:name%</green> <dark_gray>(was ${old_name})</dark_gray>"
       }
+    },
+    {
+      "require": {
+        "type": "permission",
+        "permission": "group.regular"
+      },
+      "display_name": "<hover:show_text:'<c:#b48cff>REGULAR</c> <white>%player:name%</white>\n<gray>Playtime <white>%player:playtime%</white></gray>\n<gray>Ping %player:ping_colored%</gray>\n\n<dark_gray>Click to send a message</dark_gray>'><click:suggest_command:'/msg %player:name% '><c:#b48cff>REGULAR</c> <light_purple>${default}</light_purple></click></hover>",
+      "message_formats": {
+        "joined_the_game": "<dark_gray>[<green>+</green>]</dark_gray> <c:#b48cff>REGULAR</c> <light_purple>%player:name%</light_purple>",
+        "joined_after_name_change": "<dark_gray>[<green>+</green>]</dark_gray> <c:#b48cff>REGULAR</c> <light_purple>%player:name%</light_purple> <dark_gray>(was ${old_name})</dark_gray>"
+      }
     }
   ]
 }
