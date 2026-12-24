@@ -58,6 +58,8 @@ import org.slf4j.Logger;
  * server list too, and every world they go to (see Vanish). /invsee and /endersee open someone's
  * inventory or ender chest through the worlds' InvView mod (see InvSee).
  *
+ * /guide is the cheatsheet for players and staff, in chat (see Guide).
+ *
  * Both files are read-only here and treated as untrusted: they are size-capped, a bad line
  * is skipped, and the kick message may only use colours and text styles (no click, hover,
  * insertion or other interactive tags).
@@ -65,8 +67,8 @@ import org.slf4j.Logger;
 @Plugin(
         id = "ds-whitelist",
         name = "DS Whitelist",
-        version = "1.4.0",
-        description = "Whitelist managed by the server website, the server list entry, the world picker and network-wide vanish",
+        version = "1.5.0",
+        description = "Whitelist managed by the server website, the server list entry, the world picker, /guide and network-wide vanish",
         authors = {"Dias Stas"},
         // optional, loaded first when they're there: ViaVersion for the version range in the MOTD,
         // LuckPerms for the rank badges in the server list's player hover and for keeping vanish,
@@ -105,6 +107,7 @@ public final class DsWhitelistPlugin {
     private final WorldPicker worldPicker;
     private final Vanish vanish;
     private final InvSee invSee;
+    private final Guide guide;
 
     private volatile Whitelist whitelist = Whitelist.MISSING;
     private long loadedModified = Long.MIN_VALUE;
@@ -128,6 +131,7 @@ public final class DsWhitelistPlugin {
         this.onlineList = new OnlineList(proxy, vanish, logger);
         this.worldPicker = new WorldPicker(proxy, this, vanish, logger);
         this.invSee = new InvSee(proxy, this, vanish);
+        this.guide = new Guide(proxy, this);
     }
 
     private static Path pathFromEnvironment(String name, Path fallback) {
@@ -148,6 +152,7 @@ public final class DsWhitelistPlugin {
         worldPicker.register();
         vanish.register();
         invSee.register();
+        guide.register();
         proxy.getScheduler()
                 .buildTask(this, this::tick)
                 .delay(3, TimeUnit.SECONDS)

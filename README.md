@@ -58,8 +58,8 @@ sudo chown $USER: /data/minecraft/archived   # mc-backup --archive writes the li
 
 ```bash
 rm -f /data/minecraft/velocity/plugins/ds-whitelist-*.jar   # an older version, if there is one
-cp ds-whitelist-1.3.0.jar /data/minecraft/velocity/plugins/
-gh attestation verify ds-whitelist-1.3.0.jar -R ErrorNoSlash/mc-site   # optional: proves it was built here
+cp ds-whitelist-1.5.0.jar /data/minecraft/velocity/plugins/
+gh attestation verify ds-whitelist-1.5.0.jar -R ErrorNoSlash/mc-site   # optional: proves it was built here
 ```
 
 **3. The API.** Clone this repo next to your Minecraft `docker-compose.yml` as `mc-site/`, and copy the `whitelist-api` service, Velocity's extra mounts and the `mc-api` network from [`server/docker-compose.yml`](server/docker-compose.yml). The API gets a small network of its own with only Nginx Proxy Manager and Ntfy on it:
@@ -233,6 +233,8 @@ A server you only want off for a while: `mc-off anarchy back in december` ([`ser
 **Turned away.** When someone who isn't on the whitelist tries to join, ntfy tells you once, with **Add**, **Block** and **Delete** (at most 10 an hour, so a wave of strangers can't bury your phone). They also show under "seen, not listed" on the admin page, with the same three buttons. **Delete** takes them off that list until they try again, and that next try notifies you again; without it, you hear about each player only the first time. What was announced and deleted is kept in the API's `seen-alerts.json`.
 
 **Worlds.** `/worlds` (or `/menu`) shows every world with who plays there and whether it's up, and takes you to the one you pick; `/lobby` (or `/hub`) goes back to the lobby. Bedrock players get it as a menu with a button per world, Java players as a list in chat drawn like the tab list, a click on a world taking them there. Both open by themselves when a player lands in the lobby and stays there a few seconds (SmartRejoin sends returning players on first), so nobody has to type `/server survival`. It's in the Velocity plugin ([`WorldPicker`](velocity-plugin/src/main/java/be/errornoslash/dswhitelist/WorldPicker.java)); a new world shows up in it by itself, with grass for an icon until it gets its own block in `ICONS`.
+
+**Guide.** `/guide` (or `/cheatsheet`) explains the commands and mods in chat, with extra topics only staff see. The text is in [`Guide`](velocity-plugin/src/main/java/be/errornoslash/dswhitelist/Guide.java).
 
 **Staff tools.** `/vanish` hides you on the whole network: no join or leave line, not in the tab list, `/list`, the tab header's count, the server list or the world picker's counts, and mobs ignore you. Staff (mod and up) still see you. The worlds' Vanish mod does the hiding inside a world; the Velocity plugin ([`Vanish`](velocity-plugin/src/main/java/be/errornoslash/dswhitelist/Vanish.java)) catches `/vanish` first, hides you from everything the proxy shows (the tab list through Velocitab), and saves it in LuckPerms as `vanish_on_join`, which every world reads when you join it, so switching worlds or reconnecting keeps you hidden from the first moment. It works in the lobby too. `/vanish on NAME` and `off NAME` (admins) work for a player in your world or the lobby. `/invsee NAME` and `/endersee NAME` open a player's inventory or ender chest, also while they're offline (the worlds' InvView mod, as `/view inv` and `/view echest`): mods can look, admins can also take items out, and nobody opens an owner's. The permissions are in [`server/ranks.fish`](server/ranks.fish).
 
