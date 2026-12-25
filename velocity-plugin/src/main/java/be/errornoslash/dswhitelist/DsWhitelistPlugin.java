@@ -60,6 +60,8 @@ import org.slf4j.Logger;
  *
  * /guide is the cheatsheet for players and staff, in chat (see Guide).
  *
+ * /map gives a player their own way into the web map (see MapLink).
+ *
  * Both files are read-only here and treated as untrusted: they are size-capped, a bad line
  * is skipped, and the kick message may only use colours and text styles (no click, hover,
  * insertion or other interactive tags).
@@ -67,8 +69,8 @@ import org.slf4j.Logger;
 @Plugin(
         id = "ds-whitelist",
         name = "DS Whitelist",
-        version = "1.5.0",
-        description = "Whitelist managed by the server website, the server list entry, the world picker, /guide and network-wide vanish",
+        version = "1.6.0",
+        description = "Whitelist managed by the server website, the server list entry, the world picker, /guide, /map and network-wide vanish",
         authors = {"Dias Stas"},
         // optional, loaded first when they're there: ViaVersion for the version range in the MOTD,
         // LuckPerms for the rank badges in the server list's player hover and for keeping vanish,
@@ -108,6 +110,7 @@ public final class DsWhitelistPlugin {
     private final Vanish vanish;
     private final InvSee invSee;
     private final Guide guide;
+    private final MapLink mapLink;
 
     private volatile Whitelist whitelist = Whitelist.MISSING;
     private long loadedModified = Long.MIN_VALUE;
@@ -132,6 +135,7 @@ public final class DsWhitelistPlugin {
         this.worldPicker = new WorldPicker(proxy, this, vanish, logger);
         this.invSee = new InvSee(proxy, this, vanish);
         this.guide = new Guide(proxy, this);
+        this.mapLink = new MapLink(proxy, this, dataDirectory, logger);
     }
 
     private static Path pathFromEnvironment(String name, Path fallback) {
@@ -153,6 +157,7 @@ public final class DsWhitelistPlugin {
         vanish.register();
         invSee.register();
         guide.register();
+        mapLink.register();
         proxy.getScheduler()
                 .buildTask(this, this::tick)
                 .delay(3, TimeUnit.SECONDS)

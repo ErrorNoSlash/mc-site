@@ -50,6 +50,11 @@ export const config = {
     dataDir: env.DATA_DIR || "/data",
     // where whitelist.txt is written for the Velocity plugin, which reads it read-only
     exportDir: env.EXPORT_DIR || env.PLUGIN_DIR || "/plugin",
+    // the map (/map/): BlueMap's web server inside the Docker network, the login links the plugin writes
+    // (next to seen.tsv), and how many days a player stays logged in
+    mapUpstream: env.MAP_UPSTREAM || "http://mc-survival:8100",
+    mapLoginsFile: env.MAP_LOGINS_FILE || path.join(path.dirname(env.SEEN_FILE || path.join(env.PLUGIN_DIR || "/plugin", "seen.tsv")), "map-logins.tsv"),
+    mapDays: Number(env.MAP_DAYS) || 30,
     // what the plugin writes about everyone who joined; read-only here
     seenFile: env.SEEN_FILE || path.join(env.PLUGIN_DIR || "/plugin", "seen.tsv"),
     // the archived worlds, written by mc-backup --archive on the server; read-only here

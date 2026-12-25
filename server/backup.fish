@@ -34,7 +34,7 @@ set -l off_list $source_dir/archived/off.txt
 set -l stack_env (set -q MC_STACK; and echo $MC_STACK; or echo $HOME/Docker/stacks/minecraft)/.env
 
 # things the servers download again by themselves; leaving them out keeps the backups small
-set -l excludes logs crash-reports debug .cache cache libraries versions
+set -l excludes logs crash-reports debug .cache cache libraries versions bluemap/web/maps
 
 argparse h/help l/list 'k/keep=' 't/to=' r/restore a/archive u/unarchive -- $argv
 or exit 1

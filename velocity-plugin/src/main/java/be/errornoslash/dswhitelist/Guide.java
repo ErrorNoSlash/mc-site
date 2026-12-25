@@ -25,6 +25,7 @@ final class Guide {
     private static final List<Topic> TOPICS = List.of(
             new Topic("travel", "worlds, teleports and friends", null, List.of(
                     "/worlds | pick a world",
+                    "/map | open the web map of survival",
                     "/lobby | back to the lobby",
                     "/spawn | go to spawn",
                     "/rtp | random spot, once a minute",

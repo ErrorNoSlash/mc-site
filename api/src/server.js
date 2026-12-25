@@ -9,6 +9,7 @@ import path from "node:path";
 import { base32Decode, checkCode, useCode } from "./totp.js";
 import { config, checkConfig } from "./config.js";
 import * as store from "./store.js";
+import { handleMap } from "./map.js";
 import { getStatus } from "./status.js";
 import { lookupJavaProfile } from "./mojang.js";
 import { notifyNewRequest, notifyDecision, notifyTest, notifySecurity, notifyTurnedAway, verifyAction, ntfyEnabled } from "./notify.js";
@@ -707,6 +708,14 @@ const server = http.createServer(async function (req, res) {
     if (req.method === "OPTIONS") {
         res.writeHead(204);
         return res.end();
+    }
+
+    // the map: only for players who logged in with /map (map.js)
+    if (url.pathname === "/map" || url.pathname.startsWith("/map/")) {
+        return handleMap(req, res, url, clientIp(req), rateLimit).catch(function (error) {
+            log("map:", error.message);
+            if (!res.headersSent) sendPlain(res, 500, "Something broke on our side.");
+        });
     }
 
     // the admin page: only on the home network and the VPN; anywhere else it doesn't exist

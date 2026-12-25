@@ -3143,3 +3143,26 @@ body.fit {
         margin-inline: 0.375rem;
     }
 }
+
+/* narrow phones: three buttons and the toggle only fit with less room between and inside them */
+@media (max-width: 30rem) {
+    /* less room between the buttons */
+    .nav .nav-tabs {
+        gap: 0.25rem;
+    }
+
+    /* and inside each, the toggle keeps its square */
+    .nav .nav-tabs .pill:not(.theme-toggle) {
+        padding-inline: 0.4rem;
+    }
+
+    /* the toggle is never squeezed */
+    .nav .nav-tabs .theme-toggle {
+        flex: none;
+    }
+
+    /* and around the line before the toggle */
+    :root.can-theme .nav .nav-tabs .theme-divider {
+        margin-inline: 0.125rem;
+    }
+}
