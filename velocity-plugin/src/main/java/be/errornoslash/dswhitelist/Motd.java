@@ -73,6 +73,25 @@ final class Motd {
                 .build());
     }
 
+    /* the same entry while the network is closed: MAINTENANCE where the versions were, and the message,
+       roughly centred, as the second line. null when there is no DS_MOTD to build on */
+    Component maintenance(String message) {
+        int split = template == null ? -1 : template.indexOf("<newline>");
+        if (split < 0) {
+            return null;
+        }
+        String line = message.lines().findFirst().orElse("");
+        // the list is about 270 pixels wide, a letter about 6 and a space 4
+        String padding = " ".repeat(Math.max(0, (270 - 6 * line.length()) / 8));
+        try {
+            return MINI_MESSAGE.deserialize(template.substring(0, split).replace("<versions>", "MAINTENANCE")
+                    + "<newline>" + padding + "<#ffd166>" + MINI_MESSAGE.escapeTags(line) + "</#ffd166>");
+        } catch (RuntimeException badMarkup) {
+            warnOnce("DS_MOTD isn't valid MiniMessage, showing the plain maintenance message", badMarkup);
+            return null;
+        }
+    }
+
     private String versionRange() {
         long now = System.currentTimeMillis();
         if (cachedRange != null && now - cachedAt < RANGE_CACHE_MILLIS) {

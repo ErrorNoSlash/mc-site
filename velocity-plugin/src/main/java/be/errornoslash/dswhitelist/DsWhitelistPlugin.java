@@ -72,7 +72,7 @@ import org.slf4j.Logger;
 @Plugin(
         id = "ds-whitelist",
         name = "DS Whitelist",
-        version = "1.7.0",
+        version = "1.7.1",
         description = "Whitelist managed by the server website, the server list entry, the world picker, /guide, /map and network-wide vanish",
         authors = {"Dias Stas"},
         // optional, loaded first when they're there: ViaVersion for the version range in the MOTD,
@@ -185,7 +185,8 @@ public final class DsWhitelistPlugin {
         onlineList.apply(event);
         String down = maintenance;
         if (down != null) {
-            event.setPing(event.getPing().asBuilder().description(maintenanceText(down)).build());
+            Component banner = motd.maintenance(down);
+            event.setPing(event.getPing().asBuilder().description(banner != null ? banner : maintenanceText(down)).build());
         }
     }
 
