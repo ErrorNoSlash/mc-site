@@ -62,6 +62,9 @@ import org.slf4j.Logger;
  *
  * /map gives a player their own way into the web map (see MapLink).
  *
+ * Maintenance: while plugins/ds-whitelist/maintenance.txt exists, the server list and everyone trying to
+ * join get its text (or a default), and only players with dswhitelist.maintenance (the owner) get in.
+ *
  * Both files are read-only here and treated as untrusted: they are size-capped, a bad line
  * is skipped, and the kick message may only use colours and text styles (no click, hover,
  * insertion or other interactive tags).
@@ -69,7 +72,7 @@ import org.slf4j.Logger;
 @Plugin(
         id = "ds-whitelist",
         name = "DS Whitelist",
-        version = "1.6.0",
+        version = "1.7.0",
         description = "Whitelist managed by the server website, the server list entry, the world picker, /guide, /map and network-wide vanish",
         authors = {"Dias Stas"},
         // optional, loaded first when they're there: ViaVersion for the version range in the MOTD,
@@ -112,6 +115,11 @@ public final class DsWhitelistPlugin {
     private final Guide guide;
     private final MapLink mapLink;
 
+    private static final String MAINTENANCE_PERMISSION = "dswhitelist.maintenance";
+
+    // the maintenance message, or null while the server is open
+    private volatile String maintenance;
+
     private volatile Whitelist whitelist = Whitelist.MISSING;
     private long loadedModified = Long.MIN_VALUE;
     private boolean warnedMissing;
@@ -153,6 +161,7 @@ public final class DsWhitelistPlugin {
         }
         reloadIfChanged();
         reloadArchivedIfChanged();
+        reloadMaintenance();
         worldPicker.register();
         vanish.register();
         invSee.register();
@@ -174,6 +183,10 @@ public final class DsWhitelistPlugin {
     public void onProxyPing(ProxyPingEvent event) {
         motd.apply(event);
         onlineList.apply(event);
+        String down = maintenance;
+        if (down != null) {
+            event.setPing(event.getPing().asBuilder().description(maintenanceText(down)).build());
+        }
     }
 
     /* every switch of world: a Bedrock player left in the lobby gets the world picker */
@@ -197,6 +210,12 @@ public final class DsWhitelistPlugin {
 
         seenLog.record(player.getUniqueId(), player.getUsername(), turnedAway);
 
+        String down = maintenance;
+        if (down != null && !blocked && !turnedAway && !player.hasPermission(MAINTENANCE_PERMISSION)) {
+            event.setResult(ResultedEvent.ComponentResult.denied(maintenanceText(down)));
+            return;
+        }
+
         if (blocked) {
             event.setResult(ResultedEvent.ComponentResult.denied(message(current.blockMessage(), player)));
             logger.info("Turned away " + player.getUsername() + " (" + player.getUniqueId() + "): blacklisted");
@@ -211,7 +230,43 @@ public final class DsWhitelistPlugin {
             kickRemovedPlayers();
         }
         reloadArchivedIfChanged();
+        reloadMaintenance();
         flushSeen();
+    }
+
+    /* maintenance.txt: there means closed. switching it on sends everyone without the permission away */
+    private void reloadMaintenance() {
+        Path file = dataDirectory.resolve("maintenance.txt");
+        String text = null;
+        if (Files.exists(file)) {
+            text = "";
+            try {
+                if (Files.size(file) <= 1024) {
+                    text = Files.readString(file).strip();
+                }
+            } catch (IOException unreadable) {
+                logger.warn("Could not read " + file + ", using the default message", unreadable);
+            }
+            if (text.isEmpty()) {
+                text = "Down for maintenance, back soon.";
+            }
+        }
+        boolean switchedOn = text != null && maintenance == null;
+        maintenance = text;
+        if (switchedOn) {
+            logger.info("Maintenance on: " + text);
+            for (Player player : proxy.getAllPlayers()) {
+                if (!player.hasPermission(MAINTENANCE_PERMISSION)) {
+                    player.disconnect(maintenanceText(text));
+                }
+            }
+        }
+    }
+
+    /* the file's text is shown as it is: any tags in it are escaped */
+    private Component maintenanceText(String text) {
+        return MINI_MESSAGE.deserialize("<bold><#09add3>DS NETWORK</#09add3></bold><newline><#ffd166>"
+                + MINI_MESSAGE.escapeTags(text) + "</#ffd166>");
     }
 
     /* Re-reads whitelist.txt when its modification time changed. Returns true if it did. */
