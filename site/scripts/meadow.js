@@ -180,7 +180,7 @@ function startMeadow(gl) {
         viewMatrix: new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, -meadowEye, 0, 1])
     };
     let blocks = null, cloudHalf = 1, builtSize = "";
-    let isResting = false, isOnScreen = true;
+    let isResting = false, isOnScreen = true, isShown = false;
 
     // everything that depends on the hour
     function setHour(hour) {
@@ -339,7 +339,7 @@ function startMeadow(gl) {
         drawBlurred(blocks.near, nearLayer, nearHelp, blur * 0.011);
         useProgram(programs.post, {});
         drawFlat(screenShape);
-        return isOnScreen && !isResting;
+        return isShown && isOnScreen && !isResting;
     });
 
     onMouse(meadowSheet, "pointermove", function (e) {
@@ -367,6 +367,12 @@ function startMeadow(gl) {
     watchView(meadowBox, function (isVisible) {
         isOnScreen = isVisible;
         if (isVisible) meadowLoop.wake();
+    });
+
+    // one still picture until the preloader is done
+    pageShown.then(function () {
+        isShown = true;
+        meadowLoop.wake();
     });
 
     meadowBox.append(meadowCanvas);
