@@ -13,14 +13,9 @@ function setTitleState(state) {
 }
 const updatedLabel = document.querySelector("#updated");
 const marquee = document.querySelector("#marquee");
+const setMarquee = makeTicker(marquee, marquee.dataset.text, "left", ledSpeed);
 
 let lastStatus = null;
-
-/*the phrase is repeated an even number of times, so the CSS loop (-50%) is seamless*/
-function setMarquee(phrase) {
-    marquee.textContent = phrase.repeat(8);
-}
-setMarquee(marquee.textContent);
 
 /*the addresses come from config.js*/
 function fillAddresses() {
@@ -177,9 +172,9 @@ function render(status) {
 
     const up = status.servers.filter(function (server) { return server.online; }).map(function (server) { return server.name.toUpperCase(); });
     setMarquee((network.online ? "ONLINE " + playersText(network) : "OFFLINE")
-        + " * " + (up.length ? up.join(" * ") : "NO SERVERS UP")
-        + " * " + (status.whitelist && status.whitelist.enforced ? "WHITELISTED" : "OPEN FOR NOW")
-        + " * JAVA + BEDROCK * ");
+        + " ● " + (up.length ? up.join(" ● ") : "NO SERVERS UP")
+        + " ● " + (status.whitelist && status.whitelist.enforced ? "WHITELISTED" : "OPEN FOR NOW")
+        + " ● JAVA + BEDROCK");
 
     document.title = "DS Network · " + (network.online ? "online " + playersText(network) : "offline");
     lastStatus = status;

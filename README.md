@@ -138,7 +138,8 @@ A rank later on: `ranks.fish NAME admin` (or `mod`, `regular`, `member`). Surviv
 | the addresses     | `site/scripts/config.js` (API, Java and Bedrock addresses)          |
 | the splash texts  | the `splashes` list in `site/scripts/config.js`                     |
 | the player heads  | `headsUrl` in `site/scripts/config.js` (`""` for plain pixel heads) |
-| the panorama      | the constants at the top of `site/scripts/panorama.js`              |
+| the meadow        | the constants at the top of `site/scripts/meadow.js`                |
+| the admin's world | the constants at the top of `site/scripts/panorama.js`              |
 | colours and lines | the CSS variables at the top of `site/styles/style.css`             |
 | the servers shown | `STATUS_SERVERS` in the compose file                                |
 | the ranks' look   | `server/config/velocitab/tab_groups.yml` and `server/config/worlds/styled-chat.json` |

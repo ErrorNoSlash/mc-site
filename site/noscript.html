@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <!-- security: only load scripts, styles, fonts and pictures from this site and the few places named here,
+         always over https -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://stats.errornoslash.be; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://mc-heads.net; connect-src 'self' https://mc-api.errornoslash.be https://stats.errornoslash.be; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>DS Network · JavaScript is off</title>
+    <meta name="description" content="This page shows when JavaScript is off.">
+    <meta name="robots" content="noindex">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#040507">
+
+    <!-- favicon.ico at the root too: browsers that skip svg icons and icon services (umami) look there -->
+    <link rel="icon" href="favicon.ico" sizes="48x48">
+    <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+
+    <link rel="stylesheet" href="styles/style.css">
+
+    <!-- fonts: served from this site, the stylesheet says which is which -->
+    <link rel="preload" href="fonts/monocraft-regular.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/pixelify-sans.woff2" as="font" type="font/woff2" crossorigin>
+</head>
+
+<body>
+    <main class="sheet">
+        <!-- a meadow of blocks fills the whole box (meadow.js) -->
+        <div class="meadow" aria-hidden="true"></div>
+
+        <div class="row nav">
+            <a class="cell nav-logo" href="index.html" aria-label="ds/ (back to the server)">ds/</a>
+            <div class="cell nav-prompt">dias@mc:~$ /gamerule javascript false<span class="caret"></span></div>
+            <nav class="cell nav-tabs" aria-label="Pages">
+                <a class="pill" href="index.html">server?</a>
+            </nav>
+        </div>
+
+        <div class="hero notice-screen">
+            <div class="row title compact">
+                <div class="title-label">
+                    <span class="title-name"><span class="title-star">*</span> DS NETWORK</span>
+                </div>
+                <div class="echo echo-far" aria-hidden="true"><span>N</span><span>O</span><span>&nbsp;</span><span>J</span><span>S</span></div>
+                <div class="echo echo-near" aria-hidden="true"><span>N</span><span>O</span><span>&nbsp;</span><span>J</span><span>S</span></div>
+                <h1 aria-label="NO JS"><span>N</span><span>O</span><span>&nbsp;</span><span>J</span><span>S</span></h1>
+            </div>
+
+            <div class="row notice-view">
+                <section class="panel">
+                    <div class="panel-head"><h2>JavaScript Is Off</h2></div>
+                    <div class="panel-body notice-body">
+                        <p>The live status and the form to ask to join need JavaScript. Turn it on and reload.</p>
+                        <p>Already on the whitelist? The address is <b>mc.errornoslash.be</b> (Bedrock port 19132).</p>
+                    </div>
+                    <div class="panel-buttons">
+                        <a class="mc-button" href="index.html">Reload</a>
+                        <a class="mc-button" href="https://contact.errornoslash.be">Contact</a>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- the footer bar: the name, the year and a block to the contact site, centred on desktop, spread out on phones (like the blog and the other sites) -->
+        <footer class="row site-footer">
+            <div class="footer-pill">
+                <span><b>Dias Stas</b> <small>&copy;<span data-year>2026</span></small></span>
+                <span><a class="footer-chip" href="https://contact.errornoslash.be" data-contact-link>contact</a></span>
+            </div>
+        </footer>
+
+    </main>
+
+</body>
+
+</html>

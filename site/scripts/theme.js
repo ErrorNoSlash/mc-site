@@ -5,7 +5,6 @@
   that draw with the colors listen for "themechange"*/
 
 const themeButtons = document.querySelectorAll(".theme-toggle");
-const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 let themeWarn = null;
 
 // the label for screen readers and the tooltip: what a click does
@@ -72,7 +71,7 @@ function revealMomentFor(part) {
 
 // the new colours grow out of the toggle as a circle where the browser can do it, an instant switch otherwise
 function switchTheme(theme, button) {
-    if (!document.startViewTransition || reduceMotion.matches) {
+    if (!document.startViewTransition) {
         startThemeSwitch();
         setTheme(theme);
         afterTwoFrames(endThemeSwitch);

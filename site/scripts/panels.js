@@ -185,14 +185,14 @@ function fillServerPanel(key) {
 }
 
 /* what changes with the open popup: the request form lives in the page and visits the join popup while
-   that is open, the server list is filled fresh, and the panorama rests behind any popup */
+   that is open, the server list is filled fresh, and the meadow rests behind any popup */
 document.addEventListener("popupchange", function (e) {
     const name = e.detail.name;
     if (name !== "server") openServerKey = null;
     if (name === "join") document.querySelector("#panel-form").append(requestForm);
     else if (requestForm.parentElement !== requestFormHome) requestFormHome.append(requestForm);
     if (name === "status") fillStatusPanel(lastStatus);
-    panorama.classList.toggle("is-paused", name !== "" || !panoramaOnScreen);
+    restMeadow(name !== "");
 });
 
 /* the server and player popups have buttons that open one of the others */

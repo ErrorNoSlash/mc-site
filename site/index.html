@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-cover>
 
 <head>
     <meta charset="UTF-8">
@@ -44,42 +44,44 @@
     <link rel="preload" href="fonts/monocraft-regular.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/pixelify-sans.woff2" as="font" type="font/woff2" crossorigin>
 
-    <!-- without javascript there is nothing to count down, so no preloader -->
+    <!-- without javascript there is no status and no form -->
     <noscript>
-        <style>.preloader { display: none; }</style>
+        <meta http-equiv="refresh" content="0; url=noscript.html">
     </noscript>
 
     <!-- visitor counts (umami, no cookies), only on the real site, not when testing locally -->
-    <script defer src="https://stats.errornoslash.be/script.js" data-website-id="2da1b772-f4c9-4818-a765-d163aad559bd" data-domains="join.errornoslash.be"></script>
+    <script async src="https://stats.errornoslash.be/script.js" data-website-id="2da1b772-f4c9-4818-a765-d163aad559bd" data-domains="join.errornoslash.be"></script>
 
     <!-- scripts -->
+    <script src="scripts/helpers.js" defer></script>
+    <script src="scripts/pageTransition.js" defer></script>
     <script src="scripts/preloader.js" defer></script>
     <script src="scripts/config.js" defer></script>
     <script src="scripts/common.js" defer></script>
     <script src="scripts/cursor.js" defer></script>
     <script src="scripts/copy.js" defer></script>
+    <script src="scripts/ledTicker.js" defer></script>
     <script src="scripts/status.js" defer></script>
     <script src="scripts/request.js" defer></script>
-    <script src="scripts/panorama.js" defer></script>
+    <script src="scripts/meadowShaders.js" defer></script>
+    <script src="scripts/meadowWorld.js" defer></script>
+    <script src="scripts/meadow.js" defer></script>
     <script src="scripts/popup.js" defer></script>
     <script src="scripts/panels.js" defer></script>
     <script src="scripts/card.js" defer></script>
     <script src="scripts/steps.js" defer></script>
     <script src="scripts/theme.js" defer></script>
+    <script src="scripts/textRoll.js" defer></script>
+    <script src="scripts/directionFill.js" defer></script>
+    <script src="scripts/mailHint.js" defer></script>
 </head>
 
 <body class="fit">
-    <!-- the preloader, like the game's loading screen; only on the first visit in this browser (preloader.js) -->
-    <div class="preloader" id="preloader" aria-hidden="true">
-        <div class="preloader-frame">
-            <div class="preloader-box">
-                <p class="preloader-text">dias@mc:~$ /join ds network<span class="caret"></span></p>
-                <p class="preloader-stage" id="preloader-stage">Generating world</p>
-                <div class="preloader-bar"><span class="preloader-fill" id="preloader-fill"></span></div>
-                <p class="preloader-count"><span id="preloader-count">0</span>%</p>
-            </div>
-        </div>
-    </div>
+    <!-- the count of the preloader, with the game's loading steps -->
+    <div class="cover-number" id="cover-number" aria-hidden="true"><span>0</span><i>%</i><small id="cover-stage">Generating world</small></div>
+
+    <!-- the cover between two pages -->
+    <canvas class="page-transition" id="page-transition" aria-hidden="true"></canvas>
 
     <!-- the cursor: a crosshair + a block outline (cursor.js, mouse only) -->
     <div class="cursor-dot" data-cursor-dot></div>
@@ -98,6 +100,8 @@
     </div>
 
     <main class="sheet">
+        <!-- a meadow of blocks fills the whole box (meadow.js) -->
+        <div class="meadow" aria-hidden="true"></div>
 
         <div class="row nav">
             <a class="cell nav-logo" href="https://contact.errornoslash.be" data-contact-link data-popup="contact" aria-label="ds/ (contact)">ds/</a>
@@ -115,10 +119,7 @@
             </nav>
         </div>
 
-        <!-- title + intro share one background: a blocky world turning slowly (panorama.js) -->
         <div class="hero">
-            <div class="panorama" aria-hidden="true"></div>
-
             <div class="row title wide" data-state="loading">
                 <div class="title-label">
                     <span class="title-name"><span class="title-star">*</span> DS NETWORK<span class="title-sub"> · whitelisted server</span></span>
@@ -148,7 +149,7 @@
             </div>
         </div>
 
-        <div class="row marquee" aria-hidden="true"><span id="marquee">WHITELISTED * JAVA + BEDROCK * ASK TO JOIN * </span></div>
+        <div class="row ticker" id="marquee" data-text="WHITELISTED ● JAVA + BEDROCK ● ASK TO JOIN" aria-hidden="true"></div>
 
         <!-- how to get in, three steps like other server sites have; each one does its step -->
         <div class="row steps" role="group" aria-label="How to join">
