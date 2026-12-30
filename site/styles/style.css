@@ -1923,6 +1923,6 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 /* PHONES: the box ends earlier, the arrows or the pill of the phone go under it */
 @media (max-width: 760px) {
     body {
-        padding-bottom: max(28px, env(safe-area-inset-bottom) + 8px);
+        padding-bottom: max(22px, env(safe-area-inset-bottom) + 2px);
     }
 }
