@@ -68,6 +68,7 @@ function endFlight() {
     bookFlight.loop.stop();
     bookFlight.cover.remove();
     bookFlight.coming.style.opacity = "";
+    bookFlight.coming.classList.remove("is-coming");
     bookFlight.leaving.classList.remove("is-leaving");
     bookFlight.leaving.hidden = bookFlight.leaving !== popupPanel(popupName);
     bookFlight.book.style.visibility = "";
@@ -87,6 +88,7 @@ function flyBook(book, onShelf, leaving, isPicked, done) {
         const inWindow = shutBox(document.querySelector("#panel-server .open-book"));
         const lift = Math.sin(big * Math.PI);
         cover.style.setProperty("--big", big);
+        cover.style.setProperty("--lift", lift);
         cover.style.width = between(onShelf.width, inWindow.width, big) + "px";
         cover.style.height = between(onShelf.height, inWindow.height, big) + "px";
         cover.style.transform = `translate(${between(onShelf.left, inWindow.left, big)}px, ${between(onShelf.top, inWindow.top, big) - lift * onShelf.height * 0.22}px) rotate(${lift * -5}deg)`;
@@ -95,6 +97,7 @@ function flyBook(book, onShelf, leaving, isPicked, done) {
     // the window it leaves only goes once the other one is there
     coming.getAnimations().forEach(function (fade) { fade.cancel(); });
     coming.style.opacity = 0;
+    coming.classList.add("is-coming");
     leaving.hidden = false;
     leaving.classList.add("is-leaving");
     book.style.visibility = "hidden";
@@ -135,6 +138,11 @@ document.addEventListener("popupleave", function (e) {
     if (name !== "server" || isDone || !["", "status", "archive"].includes(next)) return;
     e.preventDefault();
     const open = document.querySelector("#panel-server .open-book");
+    // from where it is, also halfway through opening
+    const leaf = open.querySelector(".leaf");
+    const aside = getComputedStyle(open).transform, turned = getComputedStyle(leaf).transform;
+    open.style.setProperty("--from-aside", aside);
+    leaf.style.setProperty("--from-turned", turned);
     open.classList.remove("is-opening");
     open.classList.add("is-shutting");
     const pressed = morphPressed;

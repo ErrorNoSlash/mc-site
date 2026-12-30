@@ -193,27 +193,35 @@ html:has(.home) {
     justify-items: center;
     min-width: 0;
 
+    /* every block is a whole number of pixels wide, so they are all the same */
     & .xp-track {
-        position: relative;
-        width: calc(100% - 0.6rem);
-        height: 0.7rem;
-        border: 0.125rem solid #000;
-        background: #2f3a24;
+        --gap: 2px;
+        display: grid;
+        grid-template-columns: repeat(20, minmax(0, 1fr));
+        gap: var(--gap);
+        box-sizing: content-box;
+        width: calc(round(down, 100% - 1rem, 20px) - var(--gap));
+        height: 0.5rem;
+        border: 2px solid #000;
+        background: #000;
 
-        &::after {
-            content: "";
-            position: absolute;
-            inset: 0;
-            background: repeating-linear-gradient(90deg, transparent 0 calc(5% - 0.125rem), rgb(0 0 0 / 0.75) 0 5%);
+        & i {
+            position: relative;
+            background: #2f3a24;
+
+            &::after {
+                content: "";
+                position: absolute;
+                inset: 0;
+                background: linear-gradient(#b7f56a, #6fc42a 60%);
+                opacity: 0;
+                transition: opacity 0.2s calc(var(--i) * 45ms);
+            }
         }
-    }
 
-    & .xp-fill {
-        display: block;
-        width: 0;
-        height: 100%;
-        background: linear-gradient(#b7f56a, #6fc42a 60%);
-        transition: width 0.8s var(--ease-out);
+        & .is-full::after {
+            opacity: 1;
+        }
     }
 
     & .hotbar-scroll {

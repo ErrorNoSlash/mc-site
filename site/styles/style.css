@@ -1005,12 +1005,20 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 }
 
 @keyframes shut-aside {
+    from {
+        transform: var(--from-aside, none);
+    }
+
     to {
         transform: var(--closed);
     }
 }
 
 @keyframes shut-cover {
+    from {
+        transform: var(--from-turned, none);
+    }
+
     to {
         transform: var(--turned, rotateY(180deg));
     }
@@ -1033,7 +1041,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
         linear-gradient(var(--gold), var(--gold)) 0 0.6rem / 100% 0.1875rem no-repeat,
         linear-gradient(var(--gold), var(--gold)) 0 calc(100% - 0.6rem) / 100% 0.1875rem no-repeat,
         var(--spine);
-    box-shadow: 0 1.5rem 2.5rem rgb(0 0 0 / 0.45);
+    box-shadow: 0 1.5rem 2.5rem rgb(0 0 0 / calc(0.45 * var(--lift, 0)));
     color: #fff;
     text-shadow: var(--word-shadow);
     pointer-events: none;
@@ -1070,9 +1078,15 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     }
 }
 
-/* the window a book just left */
+/* the window that comes always lies over the one a book just left */
+.panel.is-coming {
+    position: relative;
+    z-index: 1;
+}
+
 .panel.is-leaving {
     position: absolute;
+    z-index: 0;
     place-self: center;
     opacity: var(--left, 1);
     pointer-events: none;
@@ -1798,7 +1812,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     }
 }
 
-/* the fill under the mouse: a circle in squares with a border, from the side in rows without (hoverFill.js) */
+/* the fill under the mouse, from the side it comes in (hoverFill.js) */
 @media (hover: hover) and (pointer: fine) {
     .has-fill:hover {
         border-color: var(--foreground);
@@ -1823,7 +1837,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 }
 
 /* these get lighter instead of green */
-:is(.submit, .pill:is(.is-main, .is-active, [aria-pressed="true"]), .enforce[aria-pressed="true"]) > .fill {
+:is(.pill:is(.is-main, .is-active, [aria-pressed="true"]), .enforce[aria-pressed="true"]) > .fill {
     background: var(--lighter);
     box-shadow: none;
 }

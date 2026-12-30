@@ -67,6 +67,11 @@ function onlineNames(status) {
     return names;
 }
 
+// the experience bar: loose blocks
+const xpBlocks = 20;
+const xpTrack = document.querySelector("#xp-track");
+for (let index = 0; index < xpBlocks; index++) xpTrack.append(h("i", { style: "--i: " + index }));
+
 function renderHotbar(status) {
     const count = status.network.online && status.network.players ? status.network.players.online : 0;
     const names = onlineNames(status);
@@ -85,7 +90,9 @@ function renderHotbar(status) {
     hotbar.setAttribute("aria-label", players + " players online");
     document.querySelector("#hotbar-count").textContent = count;
     const most = status.network.players && status.network.players.max;
-    document.querySelector("#xp-fill").style.width = most ? Math.min(100, count / most * 100) + "%" : "0";
+    // whole blocks only, one as soon as somebody is on
+    const full = count && most ? Math.max(1, Math.min(xpBlocks, Math.round(count / most * xpBlocks))) : 0;
+    [...xpTrack.children].forEach(function (block, index) { block.classList.toggle("is-full", index < full); });
 }
 
 // the name tooltip of the hotbar and the worlds, outside the scroll box so it isn't cut off
