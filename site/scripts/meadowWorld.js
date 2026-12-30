@@ -315,7 +315,7 @@ function buildMeadow(focal, height, horizon, part) {
     function keepFree(x, away) {
         for (let far = 9; far < away * 1.06; far *= 1.16) spots.push([x * far / away, far, 2.6 + far / away * 1.4]);
     }
-    // someone without a face stands still where the fog begins
+    // someone without a face looks past a tree where the fog begins
     function addWatcher(place, away) {
         const size = treeBlock / 16, x = halfWidth(away) * place;
         [
@@ -326,22 +326,9 @@ function buildMeadow(focal, height, horizon, part) {
         });
         // no trees in the way
         keepFree(x, away);
-        addTree(x + treeBlock * 3.2, away + 2, treeLeaves[0], 6);
+        addTree(x * (away - 1.5) / away + treeBlock * 0.62, away - 1.5, treeLeaves[0], 6);
     }
-    // a tunnel of two by two that nobody dug, with a redstone torch next to it
-    function addTunnel(place) {
-        const away = depthAt(screenY(0.508)), block = heightAt(screenY(0.471), away) / 3, x = worldX(place * aspect, away);
-        [
-            [0, 1.3, 0.05, 2, 2, "#070505"], [1.6, 1.5, 0.2, 0.2, 0.8, "#8a673c"], [1.6, 2, 0.24, 0.4, 0.4, "#ff2a14"], [1.6, 2, 0.36, 0.2, 0.2, "#ffc4b0"]
-        ].forEach(function (box) {
-            put(layers.trees, x + box[0] * block, box[1] * block, -away + box[2] * block, box[3] * block, box[4] * block, 0.1 * block, hexColor(box[5]), 0, 0, 0, 0, meadowKinds.flower);
-        });
-        keepFree(x, away);
-    }
-    if (part === 0) {
-        addTunnel(0.725);
-        addWatcher(-0.3, 82);
-    }
+    if (part === 0) addWatcher(-0.3, 82);
     if (part === 3) addWatcher(-0.2, 82);
 
     if (part % 3 !== 1) {

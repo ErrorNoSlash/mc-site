@@ -21,6 +21,9 @@ const meadowSky = {
 };
 
 let restMeadow = function () { };
+// under this many frames a second the picture gets less sharp, and stands still as the last step
+const meadowMinFrames = 30;
+const meadowSharpness = [1, 0.75, 0.55, 0.4];
 const meadowCanvas = document.createElement("canvas");
 const meadowGl = meadowCanvas.getContext("webgl2", { alpha: false, antialias: true, powerPreference: "high-performance" });
 // without webgl the sky colours of the stylesheet stay
@@ -189,6 +192,7 @@ function startMeadow(gl) {
         viewMatrix: new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, -meadowEye, 0, 1])
     };
     let parts = [], turn = 0, cloudTurn = 0, focal = 1, builtSize = "", buildTimer = null;
+    let sharpness = 0, lastFrame = 0, frameTimes = [], frameSum = 0, isTooSlow = false;
     let isResting = false, isOnScreen = true, isShown = false;
 
     // everything that depends on the hour
@@ -294,7 +298,8 @@ function startMeadow(gl) {
 
     // draws one kind of block of every part in view
     function drawParts(name, from) {
-        const half = Math.atan(shared.uAspect / 2 / focal) + Math.PI / meadowParts + 0.12;
+        // a crown at the side sticks out of its part, so a part stays a bit longer
+        const half = Math.atan(shared.uAspect / 2 / focal) + Math.PI / meadowParts + 0.5;
         const made = programs.block.places;
         parts.forEach(function (part, index) {
             let angle = (index * 2 * Math.PI / meadowParts - from) % (2 * Math.PI);
@@ -317,15 +322,39 @@ function startMeadow(gl) {
         shared.uTurn = [Math.cos(turn), Math.sin(turn)];
     }
 
-    function resizeMeadow() {
+    // how many pixels are drawn
+    function sizeMeadow() {
         const width = meadowBox.clientWidth, height = meadowBox.clientHeight;
-        if (width < 2 || height < 2 || builtSize === width + "x" + height) return;
-        builtSize = width + "x" + height;
-        const ratio = Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(meadowMaxPixels / (width * height)));
+        const ratio = Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(meadowMaxPixels / (width * height))) * meadowSharpness[sharpness];
         meadowCanvas.width = Math.round(width * ratio);
         meadowCanvas.height = Math.round(height * ratio);
         [softLayer, softHelp].forEach(function (layer) { layer.resize(meadowCanvas.width, meadowCanvas.height); });
         [nearLayer, nearHelp].forEach(function (layer) { layer.resize(Math.ceil(meadowCanvas.width / 2), Math.ceil(meadowCanvas.height / 2)); });
+    }
+
+    // looks at the middle one of the last frames, so one hiccup changes nothing
+    function checkSpeed(now) {
+        const time = now - lastFrame;
+        lastFrame = now;
+        if (parts.filter(Boolean).length < meadowParts || time > 2000) return;
+        frameTimes.push(time);
+        frameSum += time;
+        if (frameTimes.length < 5 || (frameTimes.length < 40 && frameSum < 1500)) return;
+        const middle = frameTimes.sort(function (one, two) { return one - two; })[Math.floor(frameTimes.length / 2)];
+        frameTimes = [];
+        frameSum = 0;
+        if (middle <= 1000 / meadowMinFrames + 1) return;
+        if (sharpness === meadowSharpness.length - 1) isTooSlow = true;
+        else sharpness++;
+        if (isTooSlow) sharpness = 0;
+        sizeMeadow();
+    }
+
+    function resizeMeadow() {
+        const width = meadowBox.clientWidth, height = meadowBox.clientHeight;
+        if (width < 2 || height < 2 || builtSize === width + "x" + height) return;
+        builtSize = width + "x" + height;
+        sizeMeadow();
 
         // a camera that looks straight ahead, shifted so the horizon sits where it should
         const aspect = shared.uAspect = width / height;
@@ -368,6 +397,7 @@ function startMeadow(gl) {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const meadowLoop = makeLoop(function (now, frames) {
         if (!parts.length || gl.isContextLost()) return false;
+        checkSpeed(now);
         const seconds = Math.min(frames * 0.0167, 0.05);
         moveSprings(seconds);
         shared.uTime += seconds * meadowSpeed;
@@ -395,7 +425,7 @@ function startMeadow(gl) {
         drawBlurred("near", nearLayer, nearHelp, blur * 0.011);
         useProgram(programs.post, {});
         drawFlat(screenShape);
-        return isShown && isOnScreen && !isResting;
+        return isShown && isOnScreen && !isResting && !isTooSlow;
     });
 
     onMouse(meadowSheet, "pointermove", function (e) {

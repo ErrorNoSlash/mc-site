@@ -801,7 +801,7 @@
 /* ONE SCREEN: on a big window the sides scroll, not the page */
 @media (min-width: 981px) and (min-height: 760px) {
     body.admin-page:has(#admin-view:not([hidden])) {
-        height: 100dvh;
+        height: 100svh;
         overflow: hidden;
 
         .sheet {

@@ -1,6 +1,6 @@
 /* the site as the game's own title screen, over the meadow (meadow.js) */
 .home {
-    height: 100dvh;
+    height: 100svh;
     min-height: 0;
     overflow: hidden;
 }
@@ -8,7 +8,7 @@
 html:has(.home) {
     height: 100%;
     overflow: hidden;
-    font-size: clamp(11px, min(100vw / 100, 100dvh / 55), 28px);
+    font-size: clamp(11px, min(100vw / 100, 100svh / 55), 28px);
 }
 
 .home {
@@ -265,7 +265,7 @@ html:has(.home) {
 /* PHONES AND TABLETS */
 @media (max-width: 1000px) {
     html:has(.home) {
-        font-size: clamp(11.5px, min(100vw / 24, 100dvh / 52), 18px);
+        font-size: clamp(11.5px, min(100vw / 24, 100svh / 52), 18px);
     }
 
     .home {

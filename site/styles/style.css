@@ -62,9 +62,8 @@
     --line-width: 0.0625rem;
     /* the thin line between rows and around cells */
     --line: var(--line-width) solid var(--line-color);
-    /* motion: smooth, with a little spring where something hops, like an item bobbing up */
+    /* motion: fast at first, soft at the end */
     --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-    --ease-pop: cubic-bezier(0.3, 1.5, 0.5, 1);
     --fill-ease: cubic-bezier(0.65, 0, 0.35, 1);
     --cover: #3a7528;
     --pad: clamp(max(11px, 0.875rem), 2vw, 1.75rem);
@@ -107,7 +106,7 @@ html::-webkit-scrollbar {
 /* main body: the sheet fills the whole page */
 body {
     margin: 0;
-    min-height: 100dvh;
+    min-height: 100svh;
     display: flex;
     padding: clamp(max(11px, 0.5rem), 2vw, 1.5rem);
     background: var(--texture) 0 0 / 2rem 2rem, var(--background);
@@ -705,13 +704,18 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 
 /* the edge that grows with the window, and its title on the way (popupMorph.js) */
 .morph {
+    --ink: var(--surface);
     position: fixed;
     top: 0;
     left: 0;
     border: 0.1875rem solid #000;
-    background: color-mix(in srgb, color-mix(in srgb, var(--ink, #282b35) var(--tint, 0%), #282b35) var(--cover, 0%), transparent);
+    background: color-mix(in srgb, color-mix(in srgb, var(--ink) var(--tint, 0%), #282b35) var(--cover, 0%), transparent);
     box-shadow: var(--bevel);
     pointer-events: none;
+
+    &.is-pointed {
+        --ink: var(--go);
+    }
 }
 
 /* what stood on the button, in the middle of it */
@@ -1492,13 +1496,13 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 /* a hotbar head lifts, like picking it up */
 .slot .head,
 .mc-icon {
-    transition: transform 0.3s var(--ease-pop), filter 0.3s;
+    transition: transform 0.3s var(--ease-out), filter 0.3s;
 }
 
 /* java / bedrock and the other buttons lift */
 .choice span,
 :is(.mc-button, .pill, .submit, .address, .icon-button, .mc-close, .contact-link, .icon-link) {
-    transition: transform 0.3s var(--ease-pop), background 0.3s, color 0.3s;
+    transition: transform 0.3s var(--ease-out), background 0.3s, color 0.3s;
 }
 
 /* a strip under a lifted button, so the mouse stays on it */
@@ -1539,7 +1543,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 
 /* a new splash line pops in */
 .splash.is-new {
-    animation: splash-new 0.35s var(--ease-pop), splash 0.5s 0.35s ease-in-out infinite alternate;
+    animation: splash-new 0.35s var(--ease-out), splash 0.5s 0.35s ease-in-out infinite alternate;
 }
 
 /* page transition: covers the page until the script takes over */

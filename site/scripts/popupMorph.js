@@ -20,7 +20,7 @@ document.addEventListener("click", function (e) {
 }, true);
 
 function between(from, to, amount) { return from + (to - from) * amount; }
-function easeOut(value) { return 1 - Math.pow(1 - value, 4); }
+function morphEase(value) { return 1 - Math.pow(1 - value, 4); }
 
 // what stands on the button, so it can fade into the popup
 function copyButton(button, box) {
@@ -39,7 +39,7 @@ function copyButton(button, box) {
 
 // everything is placed in the same frame, so nothing can run apart
 function drawMorph(amount) {
-    const { panel, heading, from, scale } = morphNow;
+    const { panel, heading, from, round, scale } = morphNow;
     const to = panel.getBoundingClientRect(), title = heading.getBoundingClientRect();
     morphNow.amount = amount;
     const left = between(from.left, to.left, amount), top = between(from.top, to.top, amount);
@@ -49,13 +49,15 @@ function drawMorph(amount) {
     morphFrame.style.height = bottom - top + "px";
     morphFrame.style.setProperty("--tint", clamp(1 - amount * 1.6) * 100 + "%");
     morphFrame.style.setProperty("--button", clamp(1 - amount * 5));
-    panel.style.clipPath = `inset(${top - to.top}px ${to.right - right}px ${to.bottom - bottom}px ${left - to.left}px)`;
+    morphFrame.style.borderRadius = round * (1 - amount) + "px";
+    panel.style.clipPath = `inset(${top - to.top}px ${to.right - right}px ${to.bottom - bottom}px ${left - to.left}px round ${round * (1 - amount)}px)`;
     // the content waits until the title is out of its way
     morphFrame.style.setProperty("--cover", clamp(5 - amount * 5) * 100 + "%");
     const x = between((from.left + from.right) / 2 - title.width / 2, title.left, amount);
     const y = between((from.top + from.bottom) / 2 - title.height / 2, title.top, amount);
     morphLabel.style.transform = `translate(${x}px, ${y}px) scale(${between(scale, 1, amount)})`;
-    morphLabel.style.opacity = clamp(amount * 5 - 0.4);
+    // the title waits until it fits
+    morphLabel.style.opacity = Math.min(clamp(amount * 5 - 0.4), clamp((right - left - title.width) / 24));
 }
 
 // back to a normal popup
@@ -71,13 +73,13 @@ function endMorph() {
 }
 
 function startMorph(panel, button, from, amount) {
-    const heading = panel.querySelector("h2"), style = getComputedStyle(heading);
+    const heading = panel.querySelector(".panel-head > :first-child"), style = getComputedStyle(heading);
     const scale = parseFloat(getComputedStyle(button).fontSize) / parseFloat(style.fontSize);
-    morphNow = { panel: panel, heading: heading, from: from, scale: clamp(scale, 0.5, 1), amount: amount };
+    morphNow = { panel: panel, heading: heading, from: from, round: Math.min(parseFloat(getComputedStyle(button).borderRadius) || 0, from.height / 2), scale: clamp(scale, 0.5, 1), amount: amount };
     morphLabel.textContent = heading.textContent;
     morphLabel.style.width = heading.getBoundingClientRect().width + "px";
     morphLabel.style.font = style.font;
-    morphFrame.style.setProperty("--ink", button.matches(":hover") ? "var(--go)" : "var(--surface)");
+    morphFrame.classList.toggle("is-pointed", button.matches(":hover"));
     morphFrame.replaceChildren(copyButton(button, from));
     panel.classList.add("is-morphing");
     veil.append(morphFrame, morphLabel);
@@ -109,9 +111,9 @@ function openMorph(panel, pressed) {
         morphHome.classList.add("is-away");
     }
     startMorph(panel, pressed.button, pressed.box, 0);
-    moveMorph(1, morphOpenTime, easeOut, endMorph);
+    moveMorph(1, morphOpenTime, morphEase, endMorph);
     // what is inside follows piece by piece
-    panel.querySelectorAll(".mc-close, .panel-body, .contact-icons, .panel-buttons").forEach(function (piece, index) {
+    panel.querySelectorAll(".panel-head > button, .panel-body, .contact-icons, .panel-icons, .panel-buttons").forEach(function (piece, index) {
         piece.animate([{ transform: "translateY(0.75rem)" }, { transform: "none" }], { duration: 240, delay: 90 + index * 45, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)", fill: "backwards" });
     });
 }
