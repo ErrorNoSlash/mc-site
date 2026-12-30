@@ -1,10 +1,18 @@
-/*the login code as six slots over one real field, after "One Time Code" by Originkit*/
+/*a code as a row of slots over one real field, after "One Time Code" by Originkit*/
 const codeBox = document.querySelector(".code-cells");
 const codeField = codeBox.querySelector("input");
 const codeSlots = [...codeBox.querySelectorAll(".code-cell")];
 const codeDone = codeBox.querySelector(".code-done");
+// only on the login: a code there is only sent when the token is filled in too
+const codeToken = codeField.form.elements.token || null;
+const isLetterCode = "letters" in codeBox.dataset;
 let codeSelection = [0, 0];
 let codeTimer = null;
+
+// what belongs in a code: digits, or letters and digits
+function cleanCode(text) {
+    return isLetterCode ? text.toUpperCase().replace(/[^A-Z0-9]/g, "") : text.replace(/\D/g, "");
+}
 
 // digits in their slots, and a mark on the slot that is next
 function showCode() {
@@ -15,7 +23,9 @@ function showCode() {
     codeSlots.forEach(function (slot, index) {
         const digit = code[index] || "";
         if (slot.textContent !== digit) {
-            slot.replaceChildren(...(digit ? [h("b", null, digit)] : []));
+            const letter = document.createElement("b");
+            letter.textContent = digit;
+            slot.replaceChildren(...(digit ? [letter] : []));
             if (digit) slot.animate([{ transform: "scale(1)" }, { transform: "scale(1.08)" }, { transform: "scale(1)" }], 220);
         }
         slot.classList.toggle("is-next", isTyping && index === next);
@@ -46,24 +56,23 @@ function toNextSlot() {
 
 // the last digit logs in by itself when the token is there too
 function changeCode(text) {
-    codeField.value = text.replace(/\D/g, "").slice(0, codeSlots.length);
+    codeField.value = cleanCode(text).slice(0, codeSlots.length);
     codeField.setSelectionRange(codeField.value.length, codeField.value.length);
     syncSelection();
     clearTimeout(codeTimer);
     if (codeField.value.length < codeSlots.length) return;
-    const token = codeField.form.elements.token;
-    if (token.value.trim()) codeTimer = setTimeout(function () { codeField.form.requestSubmit(); }, 160);
-    else token.focus();
+    if (!codeToken || codeToken.value.trim()) codeTimer = setTimeout(function () { codeField.form.requestSubmit(); }, 160);
+    else codeToken.focus();
 }
 
 codeField.addEventListener("beforeinput", function (e) {
-    if (codeBox.dataset.state || e.data && !/\d/.test(e.data)) e.preventDefault();
+    if (codeBox.dataset.state || e.data && !cleanCode(e.data)) e.preventDefault();
 });
 codeField.addEventListener("input", function () { changeCode(codeField.value); });
-// "123 456" is six digits too
+// "123 456" and "ABCD 2345" are codes too
 codeField.addEventListener("paste", function (e) {
     e.preventDefault();
-    const digits = e.clipboardData.getData("text").replace(/\D/g, "");
+    const digits = cleanCode(e.clipboardData.getData("text"));
     if (!digits || codeBox.dataset.state) return;
     const value = codeField.value;
     changeCode(digits.length >= codeSlots.length ? digits : value.slice(0, codeField.selectionStart) + digits + value.slice(codeField.selectionEnd));
@@ -72,6 +81,7 @@ codeField.addEventListener("focus", toNextSlot);
 codeField.addEventListener("click", toNextSlot);
 codeField.addEventListener("blur", showCode);
 document.addEventListener("selectionchange", syncSelection);
+codeSlots.forEach(function (slot, index) { slot.style.setProperty("--i", index); });
 
 function isCodeShown() { return codeBox.getClientRects().length > 0; }
 
@@ -105,7 +115,7 @@ async function rejectCode() {
     await Promise.all(last);
     clearCode();
     // the token left its field too, so that comes first again
-    codeField.form.elements.token.focus();
+    (codeToken || codeField).focus();
 }
 
 // right: the slots slide together and become one green block
@@ -126,4 +136,12 @@ async function acceptCode() {
     await new Promise(function (resolve) { setTimeout(resolve, 420); });
     [...moves, grow].forEach(function (move) { move.cancel(); });
     clearCode();
+}
+
+// without an api call in between (the map): the slots breathe while the page loads, and a page
+// that comes back with a wrong code shakes
+codeBox.classList.add("is-live");
+if (!codeToken) {
+    codeField.form.addEventListener("submit", checkCode);
+    window.addEventListener("pageshow", function () { codeBox.dataset.state === "no" ? rejectCode() : clearCode(); });
 }

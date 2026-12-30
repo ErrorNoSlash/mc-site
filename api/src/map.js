@@ -101,7 +101,7 @@ function hasSession(req) {
 function page(res, status, error = "") {
     res.writeHead(status, {
         "Content-Type": "text/html; charset=utf-8",
-        "Content-Security-Policy": "default-src 'none'; base-uri 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'",
+        "Content-Security-Policy": "default-src 'none'; base-uri 'none'; script-src 'self'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'",
     });
     res.end(mapPage(error));
 }
@@ -183,6 +183,11 @@ export async function handleMap(req, res, url, ip, limit, origin) {
     if (font && reading) {
         res.writeHead(200, { "Content-Type": "font/woff2", "Cache-Control": "public, max-age=86400" });
         return pipeline(fs.createReadStream(path.join(config.pageDir, "site", "fonts", font)), res, function () { });
+    }
+    // the code boxes of the admin login, used here too
+    if (rest === "/_code" && reading) {
+        res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-cache" });
+        return pipeline(fs.createReadStream(path.join(config.pageDir, "admin", "codeCells.js")), res, function () { });
     }
     if (rest === "/_icon" && reading) {
         res.writeHead(200, { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400" });

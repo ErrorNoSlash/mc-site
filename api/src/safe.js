@@ -24,15 +24,16 @@ export function readUntrustedFile(file, maxBytes) {
 // written to a new file first and flushed, so a power cut leaves the old or the new one, never half
 export function writeAtomic(file, text, { mode = 0o600, mtimeMs } = {}) {
     const temporary = `${file}.${process.pid}.tmp`;
-    const handle = fs.openSync(temporary, "w", mode);
+    // O_SYNC: every write is on the disk when it returns
+    const { O_WRONLY, O_CREAT, O_TRUNC, O_SYNC } = fs.constants;
+    const handle = fs.openSync(temporary, O_WRONLY | O_CREAT | O_TRUNC | O_SYNC, mode);
     try {
-        fs.fchmodSync(handle, mode);
         fs.writeFileSync(handle, text);
-        if (mtimeMs) fs.futimesSync(handle, mtimeMs / 1000, mtimeMs / 1000);
-        fs.fsyncSync(handle);
     } finally {
         fs.closeSync(handle);
     }
+    fs.chmodSync(temporary, mode);
+    if (mtimeMs) fs.utimesSync(temporary, mtimeMs / 1000, mtimeMs / 1000);
     fs.renameSync(temporary, file);
 }
 

@@ -249,6 +249,8 @@ services:
       - ./mc-site/server/config/velocitab:/config/plugins/velocitab:ro
       - ./mc-site/server/config/patches:/patches:ro
     restart: unless-stopped
+    # a runaway mod can't fill the server with processes
+    pids_limit: 1024
     networks: *world-networks
 
   mc-limbo:
@@ -264,6 +266,7 @@ services:
     volumes:
       - /data/minecraft/limbo:/data
     restart: unless-stopped
+    pids_limit: 256
     networks:
       - mc-network
     healthcheck:
@@ -298,6 +301,8 @@ services:
     deploy:
       replicas: ${MC_SURVIVAL:-1}
     restart: unless-stopped
+    # a runaway mod can't fill the server with processes
+    pids_limit: 1024
     networks: *world-networks
 
   mc-anarchy:
@@ -320,6 +325,8 @@ services:
     deploy:
       replicas: ${MC_ANARCHY:-1}
     restart: unless-stopped
+    # a runaway mod can't fill the server with processes
+    pids_limit: 1024
     networks: *world-networks
 
   mc-survival-old:
@@ -342,6 +349,8 @@ services:
     deploy:
       replicas: ${MC_SURVIVAL_OLD:-1}
     restart: unless-stopped
+    # a runaway mod can't fill the server with processes
+    pids_limit: 1024
     networks: *world-networks
 
   # the ranks (LuckPerms) for the proxy and every world. only they can reach it: it sits on mc-ranks, a
@@ -442,8 +451,12 @@ services:
           - whitelist-api-front
 
 networks:
+  # a fixed name for its interface: the server's firewall keeps it out of the home network (nixos-config,
+  # minecraft-lan in networking.nix), so a hacked world or mod can't look around at home
   mc-network:
     driver: bridge
+    driver_opts:
+      com.docker.network.bridge.name: br-minecraft
   # only the proxy, the worlds and the ranks database; internal = no internet, nothing else can join
   mc-ranks:
     driver: bridge

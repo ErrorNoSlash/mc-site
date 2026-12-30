@@ -75,7 +75,6 @@ async function askLoginOptions() {
 function showLogin(message) {
     adminView.hidden = true;
     loginScreen.hidden = false;
-    restMeadow(false);
     askLoginOptions();
     logoutButton.hidden = true;
     securityLine.hidden = true;
@@ -247,10 +246,9 @@ function unblock(player) {
     return act(adminApi("/api/admin/blocked/" + encodeURIComponent(player.key), { method: "DELETE" }), player.name + " is off the blacklist");
 }
 
-/*takes a player off the whitelist, after asking*/
-async function removePlayer(player) {
-    const kickNote = overview.whitelist.enforced ? " If they're online they get kicked." : "";
-    if (!await askConfirm("Remove " + player.name + "?", "They come off the whitelist." + kickNote, "Remove")) return;
+/*takes a player off the whitelist (gooeyDelete.js asked already)*/
+function removePlayer(player) {
+    showPopup("");
     act(adminApi("/api/admin/players/" + encodeURIComponent(player.key), { method: "DELETE" }), player.name + " removed");
 }
 
@@ -303,7 +301,7 @@ function listedRow(player, where) {
         ["listed", h("span", { title: new Date(player.addedAt).toLocaleString() }, timeAgo(player.addedAt))],
         ["logins", seen ? String(seen.logins) : "0"]
     ], [
-        iconButton("x", "Remove " + player.name, function () { removePlayer(player); })
+        gooeyDelete("Remove " + player.name + (overview.whitelist.enforced ? " (kicked if they're online)" : ""), "Remove", function () { removePlayer(player); })
     ]);
 }
 
@@ -386,11 +384,8 @@ function seenCard(entry) {
             class: "pill is-main", type: "button",
             onclick: function () { act(addSeen(entry), entry.name + " whitelisted"); }
         }, icon("plus"), "add"),
-        h("button", {
-            class: "pill", type: "button", title: "Off this list until they try again, which notifies you again",
-            onclick: function () { deleteSeen(entry); }
-        }, "delete"),
-        iconButton("ban", "Blacklist " + entry.name, function () { block(entry.name, { fromSeen: true, edition: entry.edition, name: entry.name, uuid: entry.uuid }); })
+        iconButton("ban", "Blacklist " + entry.name, function () { block(entry.name, { fromSeen: true, edition: entry.edition, name: entry.name, uuid: entry.uuid }); }),
+        gooeyDelete("Delete " + entry.name + " from this list until they try again", "Delete", function () { deleteSeen(entry); })
     ]);
 }
 
@@ -421,10 +416,7 @@ function deniedActions(entry) {
             class: "pill small", type: "button",
             onclick: function () { act(adminApi("/api/admin/requests/" + request.id + "/approve", { method: "POST" }), request.name + " is whitelisted"); }
         }, "approve"),
-        h("button", {
-            class: "pill small", type: "button", title: "Delete the request so they can ask again",
-            onclick: function () { act(adminApi("/api/admin/requests/" + request.id, { method: "DELETE" }), "request deleted"); }
-        }, "forget")
+        gooeyDelete("Forget this request, so they can ask again", "Forget", function () { act(adminApi("/api/admin/requests/" + request.id, { method: "DELETE" }), "request deleted"); })
     );
 }
 
@@ -512,10 +504,7 @@ function showPlayer(edition, name, uuid) {
             }
         }, "Unblock");
     } else if (listed) {
-        action = h("button", {
-            class: "mc-button", type: "button",
-            onclick: function () { removePlayer(listed); }
-        }, "Remove");
+        action = gooeyDelete("Remove " + name + " from the whitelist", "Remove", function () { removePlayer(listed); });
     } else if (request && request.status === "pending") {
         action = h("button", {
             class: "mc-button", type: "button",
@@ -535,7 +524,7 @@ function showPlayer(edition, name, uuid) {
     }
     const buttons = [];
     if (edition === "java") buttons.push(h("a", { class: "mc-button", href: "https://namemc.com/profile/" + encodeURIComponent(uuid || name), target: "_blank", rel: "noopener" }, "NameMC ", h("span", { class: "go-arrow", "aria-hidden": "true" }, "↗")));
-    if (action) buttons.push(action);
+    if (action && !listed) buttons.push(action);
     if (!blocked) {
         buttons.push(h("button", {
             class: "mc-button", type: "button",
@@ -546,6 +535,8 @@ function showPlayer(edition, name, uuid) {
             }
         }, "Blacklist"));
     }
+    // last, so its two answers open over the other buttons
+    if (action && listed) buttons.push(action);
     playerPanel.querySelector("#panel-player-buttons").replaceChildren(...buttons);
 
     showPopup("player");
@@ -671,7 +662,8 @@ function setStat(id, value, hint) {
 function render(data) {
     document.querySelector("#refreshed").textContent = "refreshed " + new Date().toLocaleTimeString();
     const key = JSON.stringify(data) + Math.floor(Date.now() / 60000);
-    if (key === renderedKey) return;
+    // someone is about to answer a delete: the row stays where it is
+    if (key === renderedKey || isDeleteOpen()) return;
     renderedKey = key;
     overview = data;
     const pending = data.requests.filter(function (request) { return request.status === "pending"; });
@@ -751,7 +743,6 @@ async function load(auto) {
         isLoggedIn = true;
         loginScreen.hidden = true;
         adminView.hidden = false;
-        restMeadow(true);
         logoutButton.hidden = false;
         securityLine.hidden = false;
     } catch (error) {
@@ -871,7 +862,7 @@ filterButtons.forEach(function (button) {
         const isBlacklist = playerFilter === "blacklist";
         filterButtons.forEach(function (other) { other.setAttribute("aria-pressed", String(other === button)); });
         document.querySelector("#listed-head").textContent = "dias@mc:~$ /" + (isBlacklist ? "blacklist" : "whitelist") + " list";
-        addForm.elements.reason.hidden = !isBlacklist;
+        document.querySelector("#reason-field").hidden = !isBlacklist;
         document.querySelector("#add-button").textContent = isBlacklist ? "block" : "add";
         if (overview) renderPlayers();
     });
@@ -888,8 +879,57 @@ document.addEventListener("keydown", function (e) {
     if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || adminView.hidden) return;
     if (e.target.closest("input, textarea, [contenteditable]")) return;
     e.preventDefault();
-    searchBox.focus();
+    openSearch(true);
 });
+
+/*the search: one button that stretches into a field, empty it closes again*/
+const searchFrame = document.querySelector("#search-box");
+const searchButton = document.querySelector("#search-button");
+const searchSize = 36;
+let isSearchOpen = false;
+let openWidth = 320;
+
+// as wide as there is room for, at most 20rem (16 units are 1rem)
+function searchWidth() {
+    const row = searchFrame.parentElement, rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    return Math.min(320, (row.clientWidth - 2 * row.firstElementChild.offsetLeft) / rem * 16);
+}
+
+const searchGoo = makeGoo([...searchFrame.querySelectorAll("path")], { size: searchSize, corner: 0, gap: 12, left: searchSize - openWidth, right: 0 }, function (part) {
+    searchButton.style.transform = `translateX(${((searchSize - openWidth) / 16 * part).toFixed(3)}rem)`;
+    searchBox.style.opacity = clamp((part - 0.72) / 0.26);
+});
+
+function fitSearch() {
+    openWidth = searchWidth();
+    searchFrame.style.setProperty("--search-width", openWidth / 16 + "rem");
+    searchGoo.resize({ left: searchSize - openWidth });
+}
+
+function openSearch(isOpen) {
+    if (isSearchOpen === isOpen) return isOpen && searchBox.focus({ preventScroll: true });
+    isSearchOpen = isOpen;
+    fitSearch();
+    searchFrame.classList.toggle("is-open", isOpen);
+    searchBox.tabIndex = isOpen ? 0 : -1;
+    searchButton.setAttribute("aria-expanded", String(isOpen));
+    searchButton.setAttribute("aria-label", isOpen ? "Close the search" : "Find a player");
+    searchGoo.open(isOpen);
+    if (isOpen) return searchBox.focus({ preventScroll: true });
+    searchBox.blur();
+    if (!searchBox.value) return;
+    searchBox.value = "";
+    if (overview) renderPlayers();
+}
+
+searchButton.addEventListener("pointerdown", function (e) { if (isSearchOpen) e.preventDefault(); });
+searchButton.addEventListener("click", function () { openSearch(!isSearchOpen); });
+searchBox.addEventListener("blur", function () { if (!searchBox.value.trim()) openSearch(false); });
+searchBox.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") openSearch(false);
+    else if (e.key === "Enter") searchBox.blur();
+});
+onNewWidth(fitSearch);
 
 document.querySelector("#add-all-seen").addEventListener("click", async function () {
     const unlisted = overview.seen.filter(stillUnlisted);

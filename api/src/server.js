@@ -704,7 +704,7 @@ function sendPlain(res, status, text) {
 function adminFile(relative) {
     if (relative === "" || relative === "index.html") return path.join(config.pageDir, "admin", "index.html");
     // the page's own scripts and styles
-    if (/^(admin\.js|admin\.css|codeCells\.js)$/.test(relative)) return path.join(config.pageDir, "admin", relative);
+    if (/^(admin|codeCells|goo|gooeyDelete)\.(js|css)$/.test(relative)) return path.join(config.pageDir, "admin", relative);
     if (!/^(scripts|styles|fonts|images)(\/[\w.-]+)+$/.test(relative) || relative.includes("..")) return null;
     const root = path.join(config.pageDir, "site");
     const file = path.resolve(root, relative);

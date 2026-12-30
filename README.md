@@ -138,6 +138,7 @@ A rank later on: `ranks.fish NAME admin` (or `mod`, `regular`, `member`). Surviv
 | the addresses     | `site/scripts/config.js` (API, Java and Bedrock addresses)          |
 | the splash texts  | the `splashes` list in `site/scripts/config.js`                     |
 | the player heads  | `headsUrl` in `site/scripts/config.js` (`""` for plain pixel heads) |
+| the books on the shelf | `bookColors` in `site/scripts/bookshelf.js`, the size at `.shelf` in `site/styles/style.css` |
 | the meadow        | the constants at the top of `site/scripts/meadow.js`                |
 | grass and trees   | `meadowColors` and `trees` in `site/scripts/meadowWorld.js`         |
 | the title screen  | `site/styles/home.css`                                               |
@@ -158,11 +159,12 @@ A rank later on: `ranks.fish NAME admin` (or `mod`, `regular`, `member`). Surviv
 
 | piece          | how                                                                                   |
 | -------------- | ------------------------------------------------------------------------------------- |
-| **workflows**  | every action pinned to a full commit SHA, no permissions by default, Dependabot weekly |
+| **workflows**  | every action pinned to a full commit SHA, no permissions by default, Dependabot weekly and a week behind new releases; the API tests run without network or rights |
 | **plugin jar** | built in GitHub Actions with a signed build-provenance attestation                    |
-| **container**  | Node 26 LTS, unprivileged user, read-only filesystem, no Linux capabilities, a `noexec` `/tmp`, ¼ core, 256 MB and 64 processes at most |
+| **container**  | Node 26 LTS, unprivileged user, read-only filesystem, no Linux capabilities, a `noexec` `/tmp`, ¼ core, 256 MB and 64 processes at most; Node's own permission lock on top: it can't start programs or read outside its folders |
+| **game servers** | on their own network, which the server's firewall keeps out of the home network and Tailscale (`minecraft-lan` in the NixOS config); 1024 processes at most each |
 | **if the API were taken over** | it writes only its own folder; the plugin's `seen.tsv` and the archived list are mounted read-only, the worlds and the proxy's folder not at all; its network reaches only NPM, Ntfy and the game servers, and only answers NPM and Ntfy (`LISTEN_HOST`); its ntfy token can only post to `mc-whitelist` |
-| **plugin**     | treats the API's `whitelist.txt` as untrusted: size limits, every line checked, the kick message can only use colours and text styles (no clicks, links or hovers), the player's name can't add tags |
+| **plugin**     | treats the API's `whitelist.txt` as untrusted: size limits, every line checked, and when it's gone or broken the last good one keeps counting (`whitelist-last.txt`), so a lost file never opens the server; the kick message can only use colours and text styles (no clicks, links or hovers), the player's name can't add tags |
 | **admin**      | the page itself is served by the API and only exists on the home network and Tailscale (a 404 anywhere else); its calls are same-origin only, the public site can't make them; logging in takes the token **and** a 6-digit code from an authenticator app (`server/admin-2fa.fish`), a code works once, also after a restart; the token alone opens nothing while 2FA is on; the token is swapped for an HttpOnly session cookie, never stored; a login ends after 30 min unused (7 days with remember) and after 12 h at most (30 days); every login and lockout is pushed to ntfy; 10 wrong tries lock an address out for 15 min, 30 from anywhere lock everyone out; the page shows the login before yours and can log out every device |
 | **map**        | for whitelisted players only, 5 logins each; its scripts can only talk to `/map/`, so something bad in BlueMap or a world can't use an admin's login |
 | **other servers and files** | Mojang's and the game servers' answers, `seen.tsv` and the map logins are untrusted: size and time limits, every value checked |

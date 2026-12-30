@@ -71,7 +71,11 @@ let api;
 let cookie = "";
 
 async function start() {
-    api = spawn(process.execPath, [path.join(repo, "api/src/server.js")], {
+    // with the same lock as in the Dockerfile
+    api = spawn(process.execPath, [
+        "--permission", "--allow-net", `--allow-fs-read=${repo}`, `--allow-fs-read=${dir}`,
+        `--allow-fs-write=${path.join(dir, "data")}`, path.join(repo, "api/src/server.js"),
+    ], {
         stdio: "ignore",
         env: {
             ...process.env, PORT: String(port), ADMIN_TOKEN: token, ADMIN_TOTP_SECRET: secret, ADMIN_ORIGIN: origin,

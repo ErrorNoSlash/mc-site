@@ -1,7 +1,7 @@
 /*what goes in the popups: servers, players, archived worlds and the form*/
 const requestForm = document.querySelector("#request-form");
 
-// the server list in the status popup, like the multiplayer screen
+// the network in the status popup, its worlds are on the shelf under it (bookshelf.js)
 function serverIcon(isNetwork) {
     // a grass block, or for the proxy a chest
     const rects = isNetwork
@@ -12,15 +12,10 @@ function serverIcon(isNetwork) {
     return icon;
 }
 
-function serverEntry(server, isNetwork, index) {
-    const detail = !server.online ? (server.off ? offText(server.off) : "Can't connect to server")
-        : isNetwork ? site.javaAddress + (server.motd ? " · " + server.motd : "")
-            : (server.version || "") + (server.players && server.players.names.length ? " · " + server.players.names.join(", ") : "");
-
-    return h("button", isNetwork
-        ? { class: "mc-entry is-network", type: "button", "data-copy": site.javaAddress, title: "Copy the address" }
-        : { class: "mc-entry" + (server.online ? "" : server.off ? " is-off" : " is-offline"), type: "button", "data-server": String(index), title: "About " + server.name },
-        serverIcon(isNetwork),
+function networkEntry(server) {
+    const detail = server.online ? site.javaAddress + (server.motd ? " · " + server.motd : "") : "Can't connect to server";
+    return h("button", { class: "mc-entry is-network", type: "button", "data-copy": site.javaAddress, title: "Copy the address" },
+        serverIcon(true),
         h("span", { class: "mc-entry-text" },
             h("b", null, server.name),
             h("small", null, detail)
@@ -31,10 +26,8 @@ function serverEntry(server, isNetwork, index) {
 
 function fillStatusPanel(status) {
     if (!status) return;
-    document.querySelector("#panel-servers").replaceChildren(
-        serverEntry(status.network, true),
-        ...status.servers.map(function (server, index) { return serverEntry(server, false, index); })
-    );
+    document.querySelector("#panel-servers").replaceChildren(networkEntry(status.network));
+    fillShelf(status);
 
     const names = onlineNames(status);
     const count = status.network.online && status.network.players ? status.network.players.online : 0;
@@ -182,7 +175,7 @@ document.addEventListener("popupchange", function (e) {
 
 // the server and player popups have buttons that open one of the others
 veil.addEventListener("click", function (e) {
-    const server = e.target.closest("[data-server]");
+    const server = e.target.closest("[data-server]:not(.book)");
     if (server) openServer(server.dataset.server);
 });
 

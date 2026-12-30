@@ -8,7 +8,13 @@
     --line: 0.125rem solid #000;
 }
 
-/* the rows float over the meadow on dark glass */
+/* a still wall of dark stone bricks, darker to the edges (a drawn 32 by 32 tile, four times as big) */
+.admin-page .sheet {
+    background: radial-gradient(130% 100% at 50% 30%, transparent 35%, rgb(8 9 13 / 0.55)), url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAASFBMVEUoKzQnKjMmKTIlKDEkJzAjJi8iJS4hJC0gIywfIiseISodICkcHygbHicaHSYZHCUYGyQXGiMWGSIVGCEUFyATFh8SFR4RFB057sD5AAACRklEQVR42iVTCaKlIAxDZetCEd8A97/ppHwQUChNm8aQcswxxlRzibXUFZ873TFd8XniE9MMSVRbUzQR5bZjplq5ViKfZYdEJE3QSGDS9sMZBqXWWrgyz1Aa9hldGpP0laiWUuElwyDrDpUUPkSpNWYZ88bdXInzgeEdorgLBYoKq60LCN6Ia6HjoXcz66M3a6P3eSFcZowmpqIzrDnPg2ljzH0+Nt739jUwAqLCK8b7yU8CB05LnAWpYNQAFsDDt57iMR1zzH1y686OhYYA3SAWnCM2LM7MqtZ6x1nAimfMCBYYNm6A1GdG8GBYAgBE+1g3AEEnXAje+irq9LYWGhhAgisXOv6ZCdG0XVUBYS38fv033AMgOzL3TWk2aXy/F0/wtPfay5nYzsIfKdj44yLkXFCdAlopp0IrPCHGcD9PuO77uaEHJNtYvatYB/cnUa9GKUlWQLSuFqTEzfTdV0GQJXnA8Nu2e2jGXiG3GPuqiXJJ6I7cXDDnLkNvavpBD0QZgZErh2SGygYAcxg2G/PC1XwYyTUTzUBvf1+MbsO+1/bl+nGRHklAMF727UR48Z0GJ+B8zbOGkmPKKS9hF7O45kthWiUl7McUIMQqZFMAog6H6qp9O/MprgRIuSrZYtcmgrFXrRv0QRAxKhaOPvidKNDpnlLTsaOgrloJEM6SzYL7pp6RJ/1OGBDI5wABKLiYtYNRGKn76P9WwrngJPSuL6Q1y/f9vm8MTN+/8a3SX9QHikLa0zN2Lez9R4X/G9slsuf6D4zqMY2LTLaRAAAAAElFTkSuQmCC") 0 0 / 8rem;
+    image-rendering: pixelated;
+}
+
+/* the rows lie on it as dark glass */
 .admin-page .sheet > .row,
 #admin-view > .row {
     background: rgb(22 24 31 / 0.86);
@@ -94,45 +100,186 @@
     font-size: max(11px, 0.75rem);
 }
 
-/* the search: a quiet field with its key on the right */
+/* the search: a button that pulls apart into a button and a field (goo.js, admin.js) */
 .player-search {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    flex: 0 1 20rem;
+    position: relative;
+    z-index: 2;
+    flex: none;
+    width: 2.25rem;
     height: 2.25rem;
-    padding: 0 0.7rem;
-    border: 0.125rem solid #8b8f99;
-    background: #000;
-    color: var(--admin-quiet);
-    transition: border-color 0.2s;
+    margin-left: auto;
 
-    &:focus-within {
-        border-color: var(--foreground);
-        color: var(--foreground);
+    .goo {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 1rem;
+        height: 1rem;
+        overflow: visible;
+        pointer-events: none;
     }
 
-    /* takes the width that the box has */
+    .goo-fill {
+        fill: #000;
+    }
+
+    .goo-line {
+        fill: none;
+        stroke: #8b8f99;
+        stroke-width: 2;
+        stroke-linejoin: round;
+        transition: stroke 0.2s;
+    }
+
+    &:is(:hover, :focus-within) .goo-line {
+        stroke: var(--foreground);
+    }
+
+    & button {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        cursor: pointer;
+    }
+
     & input {
-        flex: 1;
-        width: 0;
-        min-width: 0;
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: calc(var(--search-width, 20rem) - 3rem);
+        height: 100%;
+        padding: 0 0.8rem;
         border: 0;
         background: none;
         color: var(--foreground);
-        font: inherit;
+        font: 400 1rem var(--font-mono);
         outline: none;
+        opacity: 0;
+        pointer-events: none;
+
+        &::placeholder {
+            color: var(--admin-quiet);
+            opacity: 1;
+        }
     }
 
-    /* no browser cross in the field: emptying it is one key */
-    & input::-webkit-search-cancel-button {
-        display: none;
+    &.is-open input {
+        pointer-events: auto;
+    }
+}
+
+/* in a popup the other buttons step back while it asks */
+.panel-buttons > * {
+    transition: opacity 0.2s;
+
+    .panel-buttons:has(.goo-delete.is-open) > &:not(.goo-delete) {
+        opacity: 0.2;
+        pointer-events: none;
+    }
+}
+
+/* DELETE: a bin that melts into two buttons, over whatever is beside it (gooeyDelete.js) */
+.goo-delete {
+    position: relative;
+    display: inline-block;
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    vertical-align: middle;
+
+    &.is-open {
+        z-index: 3;
     }
 
-    & kbd {
-        padding: 0 0.35rem;
-        border: var(--line-width) solid var(--admin-hair);
-        font: max(11px, 0.6875rem) var(--font-mono);
+    & > svg {
+        position: absolute;
+        top: -0.1875rem;
+        right: -0.1875rem;
+        width: var(--goo-width);
+        height: calc(100% + 0.375rem);
+        overflow: visible;
+        pointer-events: none;
+    }
+
+    .goo-body {
+        stroke: #000;
+        stroke-width: 3;
+    }
+
+    .goo-light,
+    .goo-dark {
+        fill: none;
+        stroke: rgb(255 255 255 / 0.22);
+        stroke-width: 3;
+    }
+
+    .goo-dark {
+        stroke: rgb(0 0 0 / 0.32);
+    }
+
+    /* grey as a bin, red for yes once it is open */
+    .goo-yes {
+        stop-color: var(--surface);
+        transition: stop-color 0.25s;
+    }
+
+    .goo-no {
+        stop-color: var(--surface);
+    }
+
+    &.is-open .goo-yes,
+    &:not(.is-open):hover .goo-yes {
+        stop-color: #a82e2e;
+    }
+
+    &:has(.goo-answer:not(.is-no):hover) .goo-yes {
+        stop-color: #cc3b3b;
+    }
+
+    & button {
+        position: absolute;
+        top: 0;
+        right: 0;
+        display: grid;
+        place-items: center;
+        height: 100%;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--foreground);
+        cursor: pointer;
+    }
+
+    .goo-bin {
+        width: 100%;
+        opacity: var(--bin);
+    }
+
+    .goo-answer {
+        right: calc(var(--goo-pill) + var(--goo-gap));
+        width: var(--goo-pill);
+        opacity: var(--yes);
+        font: 400 0.875rem / 1 var(--font-pixel);
+        text-shadow: var(--word-shadow);
+        pointer-events: none;
+
+        &.is-no {
+            right: 0;
+            opacity: var(--no);
+        }
+    }
+
+    &.is-open .goo-bin {
+        pointer-events: none;
+    }
+
+    &.is-open .goo-answer {
+        pointer-events: auto;
     }
 }
 
@@ -469,19 +616,10 @@
     padding: 0.75rem var(--pad);
     border-bottom: var(--line-width) solid var(--admin-hair);
 
-    & input[type="text"] {
+    .label-field {
+        --field-height: 2.25rem;
         flex: 1 1 9rem;
         min-width: 0;
-        height: 2.25rem;
-        padding: 0 0.6rem;
-        border: 0.125rem solid #8b8f99;
-        background: #000;
-        font-weight: 700;
-
-        &:focus {
-            outline: none;
-            border-color: var(--foreground);
-        }
     }
 
     .pill {
@@ -567,7 +705,7 @@
         opacity: 0;
         transition: opacity 0.15s;
 
-        .player-row:is(:hover, :focus-within) & {
+        .player-row:is(:hover, :focus-within, :has(.goo-delete.is-open)) & {
             opacity: 1;
         }
     }
@@ -781,14 +919,12 @@
     gap: 0.6rem;
     padding: 0.75rem var(--pad) 1rem;
 
+    .label-field {
+        margin-top: 0.4rem;
+    }
+
     & textarea {
-        width: 100%;
-        min-height: 5.5rem;
-        padding: 0.6rem 0.7rem;
-        border: 0.125rem solid #8b8f99;
-        background: #000;
-        font-size: max(11px, 0.8125rem);
-        resize: vertical;
+        min-height: 7rem;
     }
 
     .actions {
@@ -874,14 +1010,27 @@
 /* PHONES: numbers two by two, cards and rows stack */
 @media (max-width: 760px) {
     .admin-pages {
-        flex-wrap: wrap;
+        gap: 0.5rem;
     }
 
-    .player-search {
-        flex: 1 1 100%;
+    .tab-count:not(:empty) {
+        margin-left: 0.3rem;
+    }
 
-        & kbd {
-            display: none;
+    /* the open search lies over the tabs */
+    .page-tabs {
+        gap: 0.35rem;
+
+        .pill {
+            padding-inline: 0.42rem;
+            font-size: 0.75rem;
+        }
+
+        transition: opacity 0.2s, visibility 0.2s;
+
+        .admin-pages:has(.player-search.is-open) & {
+            opacity: 0;
+            visibility: hidden;
         }
     }
 
@@ -957,130 +1106,6 @@
     /* the footer on one line: the refresh time is left out */
     .admin-page #refreshed {
         display: none;
-    }
-}
-
-/* THE LOGIN CODE: six inventory slots, the real field lies over them unseen (codeCells.js) */
-.code-cells {
-    position: relative;
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 0.4rem;
-}
-
-.code-cell {
-    display: grid;
-    place-items: center;
-    height: 3.5rem;
-    border: 0.125rem solid #000;
-    background: #14161c;
-    box-shadow: inset 0.1875rem 0.1875rem 0 #08090c, inset -0.1875rem -0.1875rem 0 #4a505c;
-    font: 400 1.75rem / 1 var(--font-pixel);
-    text-shadow: var(--word-shadow);
-
-    & b {
-        display: block;
-        font-weight: 400;
-        animation: digit-in 0.22s var(--ease-out);
-    }
-
-    /* the next one is picked, like in the hotbar */
-    &.is-next {
-        box-shadow: inset 0.1875rem 0.1875rem 0 #08090c, inset -0.1875rem -0.1875rem 0 #4a505c, 0 0 0 0.1875rem var(--foreground);
-        z-index: 1;
-
-        &:empty::after {
-            content: "";
-            width: 0.9rem;
-            height: 0.1875rem;
-            margin-top: 1.4rem;
-            background: var(--foreground);
-            animation: blink 1.06s steps(1) infinite;
-        }
-    }
-
-    &.is-picked b {
-        animation: blink 1.06s steps(1) infinite;
-    }
-}
-
-.code-cells[data-state="check"] .code-cell {
-    animation: breathe 0.9s ease-in-out infinite;
-
-    &:nth-child(2) {
-        animation-delay: 0.08s;
-    }
-
-    &:nth-child(3) {
-        animation-delay: 0.16s;
-    }
-
-    &:nth-child(4) {
-        animation-delay: 0.24s;
-    }
-
-    &:nth-child(5) {
-        animation-delay: 0.32s;
-    }
-
-    &:nth-child(6) {
-        animation-delay: 0.4s;
-    }
-}
-
-.code-cells[data-state="no"] .code-cell {
-    color: var(--bad);
-}
-
-/* what the slots become when the code is right */
-.code-done {
-    position: absolute;
-    inset: 0 18%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.7rem;
-    border: 0.125rem solid #000;
-    background: var(--go);
-    box-shadow: var(--bevel-go);
-    font: 400 1.25rem / 1 var(--font-pixel);
-    text-shadow: var(--word-shadow);
-    visibility: hidden;
-
-    &::before {
-        content: "";
-        width: 1.3rem;
-        height: 1.1rem;
-        background: currentColor;
-        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 7' shape-rendering='crispEdges'%3E%3Cpath d='M7 0h2v2H8v1H7v1H6v1H5v1H4v1H3V6H2V5H1V4H0V2h1v1h1v1h1v1h1V4h1V3h1V2h1z'/%3E%3C/svg%3E") center / contain no-repeat;
-    }
-}
-
-#login-code .code-cells input {
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    width: 100%;
-    height: 100%;
-    padding: 0;
-    border: 0;
-    background: none;
-    box-shadow: none;
-    color: transparent;
-    caret-color: transparent;
-    font-size: 16px;
-    outline: none;
-
-    &::selection {
-        background: transparent;
-        color: transparent;
-    }
-}
-
-@keyframes digit-in {
-    from {
-        opacity: 0;
-        transform: translateY(0.6rem);
     }
 }
 

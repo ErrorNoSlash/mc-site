@@ -88,3 +88,12 @@ test("strangers and old codes are refused", async function () {
     assert.equal((await enter("OLDCODE2")).status, 401);
     assert.equal((await get("/map/login?t=nothing")).status, 401);
 });
+
+test("the login page has the code boxes, and only their script", async function () {
+    const page = await get("/map/");
+    assert.match(page.headers.get("content-security-policy"), /default-src 'none'.*script-src 'self'/);
+    assert.equal((await page.text()).match(/class="code-cell"/g).length, 8);
+    const script = await get("/map/_code");
+    assert.equal(script.status, 200);
+    assert.match(script.headers.get("content-type"), /javascript/);
+});

@@ -1,0 +1,107 @@
+/* THE LOGIN CODE: an inventory slot per character, the real field lies over them unseen (codeCells.js, also on the map) */
+.code-cells {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--cells, 6), minmax(0, 1fr));
+    gap: 0.4rem;
+}
+
+.code-cell {
+    display: grid;
+    place-items: center;
+    height: 3.5rem;
+    border: 0.125rem solid #000;
+    background: #14161c;
+    box-shadow: inset 0.1875rem 0.1875rem 0 #08090c, inset -0.1875rem -0.1875rem 0 #4a505c;
+    color: var(--foreground);
+    font: 400 1.75rem / 1 var(--font-pixel);
+    text-shadow: var(--word-shadow);
+
+    & b {
+        display: block;
+        color: inherit;
+        font-weight: 400;
+        animation: digit-in 0.22s var(--ease-out);
+    }
+
+    /* the next one is picked, like in the hotbar */
+    &.is-next {
+        box-shadow: inset 0.1875rem 0.1875rem 0 #08090c, inset -0.1875rem -0.1875rem 0 #4a505c, 0 0 0 0.1875rem var(--foreground);
+        z-index: 1;
+
+        &:empty::after {
+            content: "";
+            width: 0.9rem;
+            height: 0.1875rem;
+            margin-top: 1.4rem;
+            background: var(--foreground);
+            animation: blink 1.06s steps(1) infinite;
+        }
+    }
+
+    &.is-picked b {
+        animation: blink 1.06s steps(1) infinite;
+    }
+}
+
+.code-cells[data-state="check"] .code-cell {
+    animation: breathe 0.9s ease-in-out calc(var(--i) * 0.08s) infinite;
+}
+
+.code-cells[data-state="no"] .code-cell {
+    color: var(--bad);
+}
+
+/* what the slots become when the code is right */
+.code-done {
+    position: absolute;
+    inset: 0 18%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.7rem;
+    border: 0.125rem solid #000;
+    background: var(--go);
+    box-shadow: var(--bevel-go);
+    font: 400 1.25rem / 1 var(--font-pixel);
+    text-shadow: var(--word-shadow);
+    visibility: hidden;
+
+    &::before {
+        content: "";
+        width: 1.3rem;
+        height: 1.1rem;
+        background: currentColor;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 7' shape-rendering='crispEdges'%3E%3Cpath d='M7 0h2v2H8v1H7v1H6v1H5v1H4v1H3V6H2V5H1V4H0V2h1v1h1v1h1v1h1V4h1V3h1V2h1z'/%3E%3C/svg%3E") center / contain no-repeat;
+    }
+}
+
+.code-cells.is-live input {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: transparent;
+    caret-color: transparent;
+    text-shadow: none;
+    letter-spacing: 0;
+    font-size: 16px;
+    outline: none;
+
+    &::selection {
+        background: transparent;
+        color: transparent;
+    }
+}
+
+@keyframes digit-in {
+    from {
+        opacity: 0;
+        transform: translateY(0.6rem);
+    }
+}

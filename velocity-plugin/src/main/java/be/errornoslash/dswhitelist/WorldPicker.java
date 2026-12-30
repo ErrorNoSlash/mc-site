@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
@@ -51,6 +52,8 @@ final class WorldPicker {
 
     // a world that hasn't answered in this time is shown as offline
     private static final long PING_TIMEOUT_SECONDS = 2;
+    // everyone who asks within this time gets the same answers: /worlds over and over can't flood the worlds
+    private static final long PING_CACHE_MILLIS = 3000;
     // how long a player stays in the lobby before the picker opens by itself: SmartRejoin sends
     // returning players on to their last world within a moment, and they shouldn't get the picker
     private static final long LOBBY_WAIT_SECONDS = 4;
@@ -70,6 +73,11 @@ final class WorldPicker {
         }
     }
 
+    /* whether a world answered, and when it was asked */
+    private record Answer(CompletableFuture<Boolean> up, long askedAt) {
+    }
+
+    private final Map<String, Answer> answers = new ConcurrentHashMap<>();
     private final ProxyServer proxy;
     private final Object plugin;
     private final Logger logger;
@@ -173,6 +181,14 @@ final class WorldPicker {
                         .append(Component.text("See /worlds", NamedTextColor.GRAY))));
     }
 
+    private CompletableFuture<Boolean> isUp(RegisteredServer server) {
+        long now = System.currentTimeMillis();
+        return answers.compute(server.getServerInfo().getName(), (name, old) ->
+                old != null && now - old.askedAt() < PING_CACHE_MILLIS ? old : new Answer(server.ping()
+                        .orTimeout(PING_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                        .handle((ping, error) -> error == null), now)).up();
+    }
+
     /* Every world, pinged at once: the lobby last, the rest a-z. The counts are the players this viewer
        sees (vanished staff left out). */
     private CompletableFuture<List<World>> worlds(Player viewer) {
@@ -184,10 +200,8 @@ final class WorldPicker {
 
         List<CompletableFuture<World>> pings = new ArrayList<>();
         for (RegisteredServer server : servers) {
-            pings.add(server.ping()
-                    .orTimeout(PING_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-                    .handle((ping, error) -> new World(server, server.getServerInfo().getName(), error == null,
-                            vanish.visible(server.getPlayersConnected(), viewer))));
+            pings.add(isUp(server).thenApply(up -> new World(server, server.getServerInfo().getName(), up,
+                    vanish.visible(server.getPlayersConnected(), viewer))));
         }
         return CompletableFuture.allOf(pings.toArray(CompletableFuture[]::new))
                 .thenApply(done -> pings.stream().map(CompletableFuture::join).toList());

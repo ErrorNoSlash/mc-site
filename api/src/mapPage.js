@@ -1,5 +1,7 @@
 // the login page of the map: a drawn world behind a window of the game
 
+import fs from "node:fs";
+import path from "node:path";
 import { config } from "./config.js";
 
 const mapColumns = 72, mapRows = 44;
@@ -39,6 +41,9 @@ function drawWorld() {
 
 const world = drawWorld();
 
+// the slots of the admin login's code
+const codeStyle = fs.readFileSync(path.join(config.pageDir, "admin", "codeCells.css"), "utf8");
+
 const css = `
 @font-face {
     font-family: "Minecraft";
@@ -57,6 +62,11 @@ const css = `
 :root {
     --bevel: inset 0 3px 0 #6b757d, inset 0 -3px 0 #2c2f39, inset 3px 0 0 #565c67, inset -3px 0 0 #363944;
     --bevel-go: inset 0 3px 0 #83c960, inset 0 -3px 0 #2c5d1e, inset 3px 0 0 #61a945, inset -3px 0 0 #3a7528;
+    --font-pixel: "Minecraft", ui-monospace, monospace;
+    --foreground: #fff;
+    --bad: #ff5555;
+    --word-shadow: 0.125em 0.125em 0 rgb(0 0 0 / 0.55);
+    --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
     color-scheme: dark;
 }
 
@@ -121,7 +131,7 @@ h1 {
     gap: 1rem;
     padding: 1.5rem 1.25rem 1.25rem;
 
-    & b {
+    & p b {
         color: #ffff55;
         font-weight: 400;
     }
@@ -217,6 +227,36 @@ a {
     }
 }
 
+/* the slots show once their script runs, without it there is one plain field */
+.code-cells {
+    --cells: 8;
+    gap: 0.25rem;
+
+    & .code-cell:nth-child(5) {
+        margin-left: 0.35rem;
+    }
+
+    &:not(.is-live) {
+        display: block;
+
+        & .code-cell {
+            display: none;
+        }
+    }
+}
+
+@keyframes blink {
+    50% {
+        opacity: 0;
+    }
+}
+
+@keyframes breathe {
+    50% {
+        opacity: 0.35;
+    }
+}
+
 @keyframes window-in {
     from {
         opacity: 0;
@@ -227,11 +267,11 @@ a {
 
 export function mapPage(error) {
     return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#1a2b52">
-<title>DS Network · Map</title><link rel="icon" href="/map/_icon" type="image/svg+xml"><style>${css}</style></head><body>${world}<main>
+<title>DS Network · Map</title><link rel="icon" href="/map/_icon" type="image/svg+xml"><style>${css}${codeStyle}</style><script src="/map/_code" defer></script></head><body>${world}<main>
 <h1>World Map</h1><div class="inside">
 <p><b>Players only.</b> Join the server and type <code>/map</code>, then click the link or enter the code here.</p>
 ${error ? `<p class="error" role="alert">${error}</p>` : ""}
-<form method="post" action="/map/login"><input name="code" aria-label="Code" placeholder="CODE" maxlength="9" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" autofocus required><button>Open the map</button></form>
+<form method="post" action="/map/login"><span class="code-cells" data-letters${error ? ' data-state="no"' : ""}>${'<span class="code-cell"></span>'.repeat(8)}<input name="code" aria-label="Code, 8 letters and digits" maxlength="9" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" autofocus required></span><button>Open the map</button></form>
 ${config.siteUrl ? `<a href="${config.siteUrl}">Back to the site</a>` : ""}
 </div></main></body></html>`;
 }

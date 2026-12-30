@@ -43,7 +43,8 @@ function hideCard(card, giveFocusBack, atOnce) {
     if (!card || !card.classList.contains("is-shown")) return false;
     if (atOnce) card.style.transition = "none";
     card.classList.remove("is-shown");
-    if (giveFocusBack && card.focusFrom) card.focusFrom.focus();
+    // the bar sticks to the top, a plain focus would scroll the page to where it started
+    if (giveFocusBack && card.focusFrom) card.focusFrom.focus({ preventScroll: true });
     return true;
 }
 

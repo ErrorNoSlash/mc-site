@@ -25,4 +25,8 @@ VOLUME ["/data", "/plugin"]
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s \
     CMD wget -qO- http://127.0.0.1:8080/api/health || exit 1
 
-CMD ["node", "src/server.js"]
+# Node's own lock on top of the container's: read these folders, write /data, use the network, and
+# nothing else (no other programs, workers or native code)
+CMD ["node", "--permission", "--allow-net", "--allow-fs-read=/app", "--allow-fs-read=/data", \
+    "--allow-fs-read=/plugin", "--allow-fs-read=/archived", "--allow-fs-write=/data", \
+    "--disable-warning=ExperimentalWarning", "src/server.js"]

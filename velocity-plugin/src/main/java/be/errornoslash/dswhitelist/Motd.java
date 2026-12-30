@@ -40,6 +40,11 @@ final class Motd {
     private final Logger logger;
     private final String template;
 
+    // the drawn entry, kept until the range changes: pings are the easiest thing to flood
+    private record Drawn(String range, Component description) {
+    }
+
+    private volatile Drawn drawn;
     private volatile String cachedRange;
     private volatile long cachedAt;
     private boolean warned;
@@ -61,7 +66,12 @@ final class Motd {
         }
         Component description;
         try {
-            description = MINI_MESSAGE.deserialize(template, Placeholder.unparsed("versions", range));
+            Drawn last = drawn;
+            if (last == null || !last.range().equals(range)) {
+                last = new Drawn(range, MINI_MESSAGE.deserialize(template, Placeholder.unparsed("versions", range)));
+                drawn = last;
+            }
+            description = last.description();
         } catch (RuntimeException badMarkup) {
             warnOnce("DS_MOTD isn't valid MiniMessage, showing velocity.toml's motd instead", badMarkup);
             return;

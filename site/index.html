@@ -65,12 +65,14 @@
     <script src="scripts/cursor.js" defer></script>
     <script src="scripts/copy.js" defer></script>
     <script src="scripts/status.js" defer></script>
+    <script src="scripts/labelInput.js" defer></script>
     <script src="scripts/request.js" defer></script>
     <script src="scripts/meadowShaders.js" defer></script>
     <script src="scripts/meadowWorld.js" defer></script>
     <script src="scripts/meadow.js" defer></script>
     <script src="scripts/popup.js" defer></script>
     <script src="scripts/panels.js" defer></script>
+    <script src="scripts/bookshelf.js" defer></script>
     <script src="scripts/popupMorph.js" defer></script>
     <script src="scripts/card.js" defer></script>
     <script src="scripts/blockBreak.js" defer></script>
@@ -153,17 +155,21 @@
                         <label class="choice"><input type="radio" name="edition" value="bedrock"><span>bedrock</span></label>
                     </fieldset>
 
-                    <label class="field">
-                        <span class="caption" id="name-label">java username</span>
-                        <input type="text" name="name" id="name-input" data-autofocus autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="17" required>
-                    </label>
+                    <!-- the empty placeholder shows the css if the field is filled in -->
+                    <div class="label-field">
+                        <input type="text" name="name" id="name-input" placeholder=" " data-autofocus autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="17" required>
+                        <span class="label-gap" aria-hidden="true"></span>
+                        <label for="name-input" id="name-label">java username</label>
+                    </div>
                     <p class="hint" id="name-hint">exactly as it shows in the game</p>
 
                     <!-- required for a request (request.js and the API check it): who is asking -->
-                    <label class="field" id="note-field">
-                        <span class="caption">who are you?</span>
-                        <textarea name="note" minlength="5" maxlength="300" rows="2" placeholder="who invited you, your discord name..."></textarea>
-                    </label>
+                    <div class="label-field" id="note-field">
+                        <textarea name="note" id="note-input" placeholder=" " minlength="5" maxlength="300" rows="2" aria-describedby="note-hint"></textarea>
+                        <span class="label-gap" aria-hidden="true"></span>
+                        <label for="note-input">who are you?</label>
+                    </div>
+                    <p class="hint" id="note-hint">who invited you, or your discord name</p>
 
                     <!-- left empty by people, filled in by bots -->
                     <label class="trap" aria-hidden="true">website <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
@@ -186,6 +192,8 @@
             </div>
             <div class="panel-body">
                 <div class="mc-list" id="panel-servers"></div>
+                <!-- a book per world (bookshelf.js) -->
+                <div class="shelf" id="shelf" role="group" aria-label="Worlds"></div>
                 <p class="panel-players" id="panel-players"></p>
             </div>
             <div class="panel-buttons">

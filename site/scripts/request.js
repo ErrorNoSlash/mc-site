@@ -4,6 +4,7 @@ const nameInput = document.querySelector("#name-input");
 const nameLabel = document.querySelector("#name-label");
 const nameHint = document.querySelector("#name-hint");
 const noteField = document.querySelector("#note-field");
+const noteHint = document.querySelector("#note-hint");
 const submitButton = document.querySelector("#submit-button");
 const submitLabel = document.querySelector("#submit-label");
 const output = document.querySelector("#form-output");
@@ -26,8 +27,8 @@ function floodgateName(gamertag) {
 
 function updateLabels() {
     const isJava = edition() === "java";
-    nameLabel.textContent = isJava ? "java username" : "xbox gamertag";
-    nameInput.placeholder = isJava ? "Steve" : "Steve Bedrock";
+    const text = isJava ? "java username" : "xbox gamertag";
+    if (nameLabel.textContent !== text) setFieldLabel(nameLabel, text);
     if (isJava) {
         nameHint.textContent = "exactly as it shows in the game";
     } else if (nameInput.value.trim()) {
@@ -36,6 +37,7 @@ function updateLabels() {
         nameHint.textContent = "in game you'll get a " + (floodgate.prefix || "no") + " in front of your name";
     }
     noteField.hidden = checking;
+    noteHint.hidden = checking;
     submitLabel.textContent = checking ? "check status" : "send request";
     modeToggle.textContent = checking ? "new request?" : "already asked?";
 }

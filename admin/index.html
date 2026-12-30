@@ -19,6 +19,7 @@
 
     <link rel="stylesheet" href="styles/style.css">
     <link rel="stylesheet" href="admin.css">
+    <link rel="stylesheet" href="codeCells.css">
 
     <!-- fonts: served from this site, the stylesheet says which is which -->
     <link rel="preload" href="fonts/minecraft-regular.woff2" as="font" type="font/woff2" crossorigin>
@@ -30,15 +31,15 @@
     <script src="scripts/common.js" defer></script>
     <script src="scripts/cursor.js" defer></script>
     <script src="scripts/copy.js" defer></script>
-    <script src="scripts/meadowShaders.js" defer></script>
-    <script src="scripts/meadowWorld.js" defer></script>
-    <script src="scripts/meadow.js" defer></script>
     <script src="scripts/popup.js" defer></script>
     <script src="scripts/card.js" defer></script>
     <script src="scripts/popupMorph.js" defer></script>
     <script src="scripts/textRepel.js" defer></script>
     <script src="scripts/directionFill.js" defer></script>
+    <script src="scripts/labelInput.js" defer></script>
     <script src="codeCells.js" defer></script>
+    <script src="goo.js" defer></script>
+    <script src="gooeyDelete.js" defer></script>
     <script src="admin.js" defer></script>
 </head>
 
@@ -76,9 +77,6 @@
     </div>
 
     <main class="sheet">
-        <!-- the same meadow as on the site (meadow.js) -->
-        <div class="meadow" aria-hidden="true"></div>
-
         <div class="row nav">
             <a class="cell nav-logo" href="https://join.errornoslash.be/" aria-label="Back to the server page">ds/</a>
             <div class="cell nav-prompt">dias@mc:~$ /op dias<span class="caret"></span></div>
@@ -106,10 +104,12 @@
                     </div>
                     <div class="panel-body">
                         <p class="login-text">Paste your admin token (<b>WHITELIST_ADMIN_TOKEN</b> in secrets.yaml)<span id="login-code-text">, then the 6-digit code from your authenticator app</span>.</p>
-                        <label class="field">
-                            <span class="caption">admin token</span>
-                            <input type="password" name="token" autocomplete="current-password" required>
-                        </label>
+                        <!-- the empty placeholder shows the css if the field is filled in -->
+                        <div class="label-field">
+                            <input id="token-input" type="password" name="token" placeholder=" " autocomplete="current-password" required>
+                            <span class="label-gap" aria-hidden="true"></span>
+                            <label for="token-input">admin token</label>
+                        </div>
                         <!-- the second step, when 2FA is set up (admin-2fa.fish); admin.js asks the API -->
                         <label class="field" id="login-code" hidden>
                             <span class="caption">code from your authenticator app</span>
@@ -140,11 +140,12 @@
                     <button class="pill" type="button" data-show="history" aria-pressed="false">history</button>
                     <button class="pill" type="button" data-show="message" aria-pressed="false">message</button>
                 </span>
-                <label class="player-search">
-                    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
-                    <input type="search" id="player-search" placeholder="find a player" aria-label="Find a player" autocomplete="off" spellcheck="false">
-                    <kbd aria-hidden="true">/</kbd>
-                </label>
+                <!-- one button that pulls apart into a button and a field (goo.js) -->
+                <div class="player-search" id="search-box" role="search">
+                    <svg class="goo" viewBox="0 0 16 16" aria-hidden="true"><path class="goo-fill"/><path class="goo-line"/></svg>
+                    <input type="text" id="player-search" placeholder="find a player" aria-label="Find a player" autocomplete="off" spellcheck="false" tabindex="-1">
+                    <button type="button" id="search-button" aria-label="Find a player" aria-expanded="false" title="Find a player ( / )"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg></button>
+                </div>
             </nav>
 
             <!-- the five numbers worth acting on, and the switch -->
@@ -199,8 +200,16 @@
                                 <button class="pill" type="button" data-edition="bedrock" aria-pressed="false">bedrock</button>
                             </span>
                             <input type="hidden" name="edition" value="java">
-                            <input type="text" name="name" placeholder="name or gamertag" aria-label="Name or gamertag" autocomplete="off" spellcheck="false" required>
-                            <input type="text" name="reason" placeholder="why (only you see this)" aria-label="Why, only you see this" autocomplete="off" maxlength="100" hidden>
+                            <div class="label-field">
+                                <input id="add-name" type="text" name="name" placeholder=" " autocomplete="off" spellcheck="false" required>
+                                <span class="label-gap" aria-hidden="true"></span>
+                                <label for="add-name">name or gamertag</label>
+                            </div>
+                            <div class="label-field" id="reason-field" hidden>
+                                <input id="add-reason" type="text" name="reason" placeholder=" " autocomplete="off" maxlength="100">
+                                <span class="label-gap" aria-hidden="true"></span>
+                                <label for="add-reason">why (only you see this)</label>
+                            </div>
                             <button class="pill is-main" type="submit" id="add-button">add</button>
                         </form>
                         <div class="player-table" id="player-table" role="table" aria-labelledby="listed-head"></div>
@@ -231,7 +240,11 @@
                 <div class="message-row">
                     <form class="message-editor" id="message-form">
                         <span class="caption">shown to people who aren't whitelisted · MiniMessage · {name} = their name · {site} = this site</span>
-                        <textarea name="message" spellcheck="false" aria-label="Kick message"></textarea>
+                        <div class="label-field">
+                            <textarea id="kick-message" name="message" placeholder=" " spellcheck="false"></textarea>
+                            <span class="label-gap" aria-hidden="true"></span>
+                            <label for="kick-message">kick message</label>
+                        </div>
                         <div class="actions">
                             <button class="pill is-main" type="submit">save</button>
                             <button class="pill" type="button" id="message-reset">use default</button>

@@ -37,7 +37,8 @@ import org.slf4j.Logger;
  * The API writes plugins/ds-whitelist/whitelist.txt; this plugin reads it (and re-reads it
  * within a few seconds of every change), turns away anyone not on it while it is enforced,
  * and kicks online players who were removed. Every login is noted in seen.tsv so the admin
- * page can list the people who already play here.
+ * page can list the people who already play here. When the file is gone or broken, the last good one
+ * keeps counting (see WhitelistFile).
  *
  * Java players are matched by UUID (the proxy runs in online mode, so it is trustworthy).
  * Bedrock players are matched by their Floodgate name (".Gamertag"), because their UUID
@@ -72,7 +73,7 @@ import org.slf4j.Logger;
 @Plugin(
         id = "ds-whitelist",
         name = "DS Whitelist",
-        version = "1.7.1",
+        version = "1.7.2",
         description = "Whitelist managed by the server website, the server list entry, the world picker, /guide, /map and network-wide vanish",
         authors = {"Dias Stas"},
         // optional, loaded first when they're there: ViaVersion for the version range in the MOTD,
@@ -97,14 +98,13 @@ public final class DsWhitelistPlugin {
                     .build())
             .build();
 
-    // bigger files than these are not something the API or mc-backup wrote: they are not read
-    private static final long MAX_WHITELIST_BYTES = 2L * 1024 * 1024;
+    // a bigger file is not something mc-backup wrote: it is not read
     private static final long MAX_ARCHIVED_BYTES = 64L * 1024;
 
     private final ProxyServer proxy;
     private final Logger logger;
     private final Path dataDirectory;
-    private final Path whitelistFile;
+    private final WhitelistFile whitelistSource;
     private final Path archivedFile;
     private final SeenLog seenLog;
     private final Motd motd;
@@ -121,8 +121,7 @@ public final class DsWhitelistPlugin {
     private volatile String maintenance;
 
     private volatile Whitelist whitelist = Whitelist.MISSING;
-    private long loadedModified = Long.MIN_VALUE;
-    private boolean warnedMissing;
+    private String warnedProblem;
 
     // archived worlds taken off the server list, kept so they can be put back
     private final Map<String, ServerInfo> hiddenServers = new HashMap<>();
@@ -134,7 +133,8 @@ public final class DsWhitelistPlugin {
         this.logger = logger;
         this.dataDirectory = dataDirectory;
         // where the files are can be set from the container (they are mounted read-only from elsewhere)
-        this.whitelistFile = pathFromEnvironment("DS_WHITELIST_FILE", dataDirectory.resolve("whitelist.txt"));
+        this.whitelistSource = new WhitelistFile(pathFromEnvironment("DS_WHITELIST_FILE", dataDirectory.resolve("whitelist.txt")),
+                dataDirectory.resolve("whitelist-last.txt"));
         this.archivedFile = pathFromEnvironment("DS_ARCHIVED_FILE", dataDirectory.resolve("archived.txt"));
         this.seenLog = new SeenLog(dataDirectory.resolve("seen.tsv"));
         this.motd = new Motd(proxy, logger);
@@ -270,43 +270,24 @@ public final class DsWhitelistPlugin {
                 + MINI_MESSAGE.escapeTags(text) + "</#ffd166>");
     }
 
-    /* Re-reads whitelist.txt when its modification time changed. Returns true if it did. */
+    /* Re-reads whitelist.txt when it changed. Returns true if it did. */
     private synchronized boolean reloadIfChanged() {
-        long modified;
-        try {
-            modified = Files.getLastModifiedTime(whitelistFile).toMillis();
-        } catch (IOException missing) {
-            if (!warnedMissing) {
-                logger.warn(whitelistFile + " does not exist yet, so nobody is turned away. "
-                        + "Start the whitelist API (it writes this file) to enable the whitelist.");
-                warnedMissing = true;
-            }
-            boolean changed = whitelist != Whitelist.MISSING;
-            whitelist = Whitelist.MISSING;
-            loadedModified = Long.MIN_VALUE;
-            return changed;
+        boolean changed = whitelistSource.reload();
+        String problem = whitelistSource.problem();
+        if (problem != null && !problem.equals(warnedProblem)) {
+            logger.warn("Whitelist: " + problem + ". " + (whitelistSource.current() == Whitelist.MISSING
+                    ? "There is no earlier one either, so nobody is turned away: start the whitelist API, which writes it."
+                    : "The last good one keeps counting."));
         }
-        if (modified == loadedModified) {
-            return false;
-        }
-        try {
-            if (Files.size(whitelistFile) > MAX_WHITELIST_BYTES) {
-                throw new IOException("bigger than " + MAX_WHITELIST_BYTES + " bytes");
-            }
-            Whitelist loaded = Whitelist.parse(Files.readAllLines(whitelistFile));
+        warnedProblem = problem;
+        if (changed) {
+            Whitelist loaded = whitelistSource.current();
             whitelist = loaded;
-            loadedModified = modified;
-            warnedMissing = false;
             logger.info("Whitelist loaded: " + loaded.size() + " players, "
                     + (loaded.enforced() ? "enforced" : "NOT enforced (everyone can join)")
                     + (loaded.blockedSize() > 0 ? ", " + loaded.blockedSize() + " blacklisted" : ""));
-            return true;
-        } catch (IOException | RuntimeException exception) {
-            // keep the last good list rather than letting everyone in or locking everyone out
-            logger.error("Could not read " + whitelistFile + ", keeping the previous whitelist", exception);
-            loadedModified = modified;
-            return false;
         }
+        return changed;
     }
 
     /* After a change: blacklisted players go always, players taken off the whitelist only while it is on */
