@@ -288,8 +288,10 @@ html:has(.home) {
     }
 
     .menu .mc-button:not(.is-wide, .world) {
-        padding-inline: 0.3rem;
-        font-size: max(12px, 1rem);
+        padding-inline: 0;
+        font-size: max(12px, 0.95rem);
+        letter-spacing: -0.02em;
+        white-space: nowrap;
     }
 
     .hud {

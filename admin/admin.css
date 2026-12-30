@@ -182,7 +182,7 @@
 
     /* a word, not a number: the display font, like ON and the site's title */
     & b {
-        font: 900 clamp(1.75rem, 3vw, 2.75rem) / 1 var(--font-display);
+        font: 700 clamp(1.75rem, 3vw, 2.75rem) / 1 var(--font-display);
         letter-spacing: -0.02em;
     }
 }
@@ -213,7 +213,7 @@
     transition: background-color 0.3s, color 0.3s;
 
     & b {
-        font: 900 clamp(2rem, 3.6vw, 3.25rem) / 1 var(--font-display);
+        font: 700 clamp(2rem, 3.6vw, 3.25rem) / 1 var(--font-display);
         letter-spacing: -0.02em;
     }
 
@@ -383,7 +383,7 @@
     gap: 0.2rem 0.5rem;
 
     & b {
-        font: 800 clamp(1.15rem, 1.6vw, 1.45rem) / 1.1 var(--font-display);
+        font: 700 clamp(1.15rem, 1.6vw, 1.45rem) / 1.1 var(--font-display);
         overflow-wrap: anywhere;
     }
 
@@ -589,7 +589,7 @@
     }
 
     & b {
-        font: 800 1.1rem / 1.2 var(--font-display);
+        font: 700 1.1rem / 1.2 var(--font-display);
     }
 
     .head {
@@ -632,7 +632,7 @@
 
 /* the world's name, big, the way the main page writes it */
 .world-name {
-    font: 800 1.35rem / 1 var(--font-display);
+    font: 700 1.35rem / 1 var(--font-display);
     text-transform: capitalize;
 }
 
@@ -771,7 +771,7 @@
     border: 0.125rem solid #000;
     background: #3b2e24;
     color: #ffffff;
-    font: 500 1rem / 1.6 var(--font-pixel);
+    font: 400 1rem / 1.6 var(--font-pixel);
     text-align: center;
     overflow-wrap: anywhere;
 }

@@ -3,7 +3,9 @@ const meadowEye = 1;
 const meadowBlock = 0.072;
 const meadowTableHorizon = 0.47;
 const meadowCloudDepth = 40;
-const meadowKinds = { grass: 0, flower: 1, dirt: 2, cloud: 3 };
+const meadowKinds = { grass: 0, flower: 1, dirt: 2, cloud: 3, leaf: 4, log: 5 };
+const meadowParts = 6; // the world is a round of parts, each a view of its own
+const treeBlock = 0.62;
 
 function hexColor(text) {
     const number = parseInt(text.slice(1), 16);
@@ -12,13 +14,10 @@ function hexColor(text) {
 
 const meadowColors = {
     grassDark: hexColor("#46200C"), grassMid: hexColor("#8E3E12"), grassLight: hexColor("#BC561A"), grassTip: hexColor("#DC7A2E"),
-    stem: hexColor("#4A8C24"), leaf: hexColor("#2C5A16"), dirt: hexColor("#74491E"), bark: hexColor("#4E3A22")
+    stem: hexColor("#4A8C24"), leaf: hexColor("#2C5A16"), dirt: hexColor("#74491E")
 };
-// across, away, how tall, how wide, two leaf colours
-const trees = [
-    [0.02, 7, 2.1, 1.25, "#1E3A22", "#3E6A3A"], [0.17, 17, 3, 1.5, "#A8430F", "#E8822A"], [0.985, 9, 2.2, 1.2, "#7A1F1A", "#C03A2C"],
-    [0.86, 16, 2.7, 1.4, "#B85A12", "#F09A32"], [0.74, 26, 2.8, 1.6, "#2A4A26", "#4C7A3C"], [0.3, 30, 2.6, 1.6, "#8A2A1E", "#CC4A30"]
-];
+// the leaves of the trees, dark and light
+const treeLeaves = [["#2C5226", "#3F6E34"], ["#A8430F", "#D8742A"], ["#7E1F18", "#B4372A"], ["#B8801A", "#DBA334"], ["#3E6B2C", "#5A8A3C"], ["#B4541A", "#E08A34"]];
 const flowerColors = ["#E0402C", "#F08030", "#F0B23A", "#C8341E", "#F2E6D2", "#7E9A34", "#F6F0EA", "#F2C83A"];
 
 // flowers: x, head, size, foot, petals, centre
@@ -71,12 +70,13 @@ function meadowView(aspect) {
     return (50 - 14 * amount * amount * (3 - 2 * amount)) * Math.PI / 180;
 }
 
-function buildMeadow(aspect, height, horizon) {
-    const random = seededRandom(7 * 9973 + 17);
-    const focal = 0.5 / Math.tan(meadowView(aspect) / 2);
+// one part of the round, as wide as it needs to be to touch the next
+function buildMeadow(focal, height, horizon, part) {
+    const aspect = 2 * focal * Math.tan(Math.PI / meadowParts);
+    const random = seededRandom((7 + part) * 9973 + 17);
     const wide = Math.pow(Math.max(1, aspect / 0.5), 0.8);
     const flowerAmount = 0.3;
-    const layers = { far: [], soft: [], near: [], clouds: [] };
+    const layers = { far: [], soft: [], near: [], clouds: [], trees: [] };
     const white = [1, 1, 1];
 
     // from a place on the screen to a place in the meadow
@@ -214,23 +214,43 @@ function buildMeadow(aspect, height, horizon) {
         }
     });
 
-    // a tree: a trunk and a hollow ball of leaves
-    function addTree(across, away, tall, reach, ...colors) {
-        const x = worldX(across * aspect, away), size = Math.max(0.11, away * 0.012), steps = Math.ceil(reach / size);
-        const trunk = reach * 0.3, bark = Math.ceil(tall / size);
-        for (let up = 0; up < bark; up++) {
-            for (let side = -1; side < 2; side++) {
-                put(layers.far, x + side * trunk / 3, (up + 0.5) * size, -away, trunk / 3, size, trunk, shadeColor(meadowColors.bark, 0.75 + random() * 0.5), 0, 0, 0, 0, meadowKinds.flower);
+    // trees like the game grows them: a trunk of logs, two wide rounds of leaves and two small ones on top
+    function putBlock(x, y, z, size, color, kind) {
+        put(layers.trees, x, y, z, size, size, size, shadeColor(hexColor(color), 0.92 + random() * 0.16), random(), 0, 0, 0, kind);
+    }
+    function addTree(x, away, colors, tall, size) {
+        for (let up = 0; up < tall; up++) putBlock(x, (up + 0.5) * size, -away, size, "#5C4526", meadowKinds.log);
+        for (let up = tall - 3; up <= tall; up++) {
+            const reach = up < tall - 1 ? 2 : 1;
+            for (let a = -reach; a <= reach; a++) for (let b = -reach; b <= reach; b++) {
+                const isCorner = Math.abs(a) === reach && Math.abs(b) === reach;
+                if (isCorner && (up === tall || random() < 0.5)) continue;
+                if (!a && !b && up < tall) continue;
+                putBlock(x + a * size, (up + 0.5) * size, -away + b * size, size, colors[random() < 0.5 ? 0 : 1], meadowKinds.leaf);
             }
         }
-        for (let a = -steps; a <= steps; a++) for (let b = -steps; b <= steps; b++) for (let c = 0; c <= steps; c++) {
-            const far = Math.hypot(a, b * 1.35, c) / steps;
-            if (far > 1 || far < 0.68 || random() < 0.2) continue;
-            const color = mixColors(hexColor(colors[0]), hexColor(colors[1]), random() * 0.6 + (b / steps + 1) * 0.2);
-            put(layers.far, x + a * size, tall + b * size, -away + c * size, size, size, size, color, 0, 0, 0, 0, meadowKinds.flower);
+    }
+    // the big one: a thick trunk and a wide crown over your head
+    function addBigTree(x, away, colors, tall, reach) {
+        const size = treeBlock;
+        for (let up = 0; up < tall; up++) for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) putBlock(x + (a - 0.5) * size, (up + 0.5) * size, -away + (b - 0.5) * size, size, "#4A3820", meadowKinds.log);
+        for (let up = -2; up <= 3; up++) for (let a = -reach; a <= reach; a++) for (let b = -reach; b <= reach; b++) {
+            const far = Math.hypot(a, up * 1.25, b) / (reach + 0.4);
+            if (far > 1 || far < 0.6 && up > -2 || random() < 0.06) continue;
+            putBlock(x + a * size, (tall + up + 0.5) * size, -away + b * size, size, colors[random() < 0.5 ? 0 : 1], meadowKinds.leaf);
         }
     }
-    trees.forEach(function (tree) { addTree(...tree); });
+    function pickLeaves() { return treeLeaves[Math.floor(random() * treeLeaves.length)]; }
+    function treeSpot(away) { return (random() * 2 - 1) * halfWidth(away) * 0.95; }
+
+    const bigSide = part % 2 ? 1 : -1;
+    if (part % 3 !== 1) addBigTree(bigSide * halfWidth(8.5) * (0.75 + random() * 0.2), 8.5 + random() * 2, treeLeaves[part % 2 ? 1 : 0], 5, 4);
+    [[13, 18, 2], [19, 30, 5], [32, 60, 12], [62, 120, 34]].forEach(function (ring) {
+        for (let index = 0; index < ring[2]; index++) {
+            const away = ring[0] + random() * (ring[1] - ring[0]);
+            addTree(treeSpot(away), away, pickLeaves(), 5 + Math.floor(random() * 2), treeBlock);
+        }
+    });
 
     // hills on the skyline
     const hillEdge = halfWidth(170) * 1.1, hill = 2.4;
@@ -241,7 +261,6 @@ function buildMeadow(aspect, height, horizon) {
         put(layers.far, x + hill / 2, rows * hill / 2, -170 - random() * 10, hill, rows * hill, hill * 3, meadowColors.dirt, 8 / hill, 0, 0, 0, meadowKinds.dirt);
     }
 
-    let cloudWidth = 0;
     function addCloud(shape, anchor, down, scale) {
         const centre = anchor * aspect, rate = 0.85 + random() * 0.3, color = hexColor(shape.color);
         const boxes = shape.blocks.map(function (block) {
@@ -249,7 +268,6 @@ function buildMeadow(aspect, height, horizon) {
         });
         const left = Math.min(...boxes.map(function (box) { return box[0]; })), right = Math.max(...boxes.map(function (box) { return box[2]; }));
         const span = worldSize(right - left, meadowCloudDepth), middle = worldX((left + right) / 2, meadowCloudDepth);
-        cloudWidth = Math.max(cloudWidth, span);
         boxes.forEach(function (box) {
             const x0 = worldX(box[0], meadowCloudDepth), x1 = worldX(box[2], meadowCloudDepth);
             const top = heightAt(box[1], meadowCloudDepth), bottom = heightAt(box[3], meadowCloudDepth);
@@ -260,7 +278,5 @@ function buildMeadow(aspect, height, horizon) {
     cloudShapes.forEach(function (shape) { addCloud(shape, shape.anchor, 0, 1); });
     wideClouds.forEach(function (row) { if (aspect >= row[0]) addCloud(cloudShapes[row[1]], row[2], row[3], row[4]); });
 
-    layers.cloudHalf = halfWidth(meadowCloudDepth);
-    layers.cloudWrap = layers.cloudHalf + cloudWidth * 0.6;
     return layers;
 }

@@ -2,11 +2,13 @@
 const meadowBox = document.querySelector(".meadow");
 const meadowSheet = meadowBox.parentElement;
 const meadowHour = 14.5;
-const meadowHorizon = 0.23;
+const meadowHorizon = 0.33;
+const meadowRound = 240; // seconds for one turn of the camera
 const meadowMaxPixels = 2200000;
 const meadowWind = 2;
 const meadowSpeed = 2;
-const meadowCloudSpeed = 0.036;
+const meadowCloudSpeed = 0.0022;
+const meadowSunAt = -0.62;
 const meadowHaze = 0.0085;
 const meadowBlur = 0.45;
 const meadowSpringRows = 28;
@@ -89,7 +91,7 @@ function startMeadow(gl) {
             return [0, 1, 2, 0, 2, 3].map(function (corner) { return side * 4 + corner; });
         })));
     }
-    const groundedSides = sideIndexes([0, 1, 2, 4]), cloudSides = sideIndexes([0, 1, 3, 4]);
+    const groundedSides = sideIndexes([0, 1, 2, 4]), cloudSides = sideIndexes([0, 1, 3, 4]), treeSides = sideIndexes([0, 1, 2, 3, 4]);
 
     function setAttribute(index, size, stride, offset, isPerBlock) {
         gl.enableVertexAttribArray(index);
@@ -110,7 +112,7 @@ function startMeadow(gl) {
         setAttribute(5, 4, meadowFloats, 10, true);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexes);
         gl.bindVertexArray(null);
-        return { shape: shape, buffer: buffer, count: data.length / meadowFloats };
+        return { shape: shape, buffer: buffer, count: data.length / meadowFloats, points: indexes === treeSides ? 30 : 24 };
     }
 
     function makeFlat(points) {
@@ -126,7 +128,7 @@ function startMeadow(gl) {
 
     function drawBlocks(blocks) {
         gl.bindVertexArray(blocks.shape);
-        gl.drawElementsInstanced(gl.TRIANGLES, 24, gl.UNSIGNED_SHORT, 0, blocks.count);
+        gl.drawElementsInstanced(gl.TRIANGLES, blocks.points, gl.UNSIGNED_SHORT, 0, blocks.count);
     }
 
     function drawFlat(flat) {
@@ -172,13 +174,13 @@ function startMeadow(gl) {
     const softLayer = makeLayer(), softHelp = makeLayer(), nearLayer = makeLayer(), nearHelp = makeLayer();
     const springTexture = makeTexture();
     const shared = {
-        uTime: 0, uClock: 0, uWind: meadowWind, uCloudShift: 0, uPush: springTexture, uHazeK: meadowHaze, uHy: meadowHorizon,
+        uTime: 0, uClock: 0, uWind: meadowWind, uPush: springTexture, uHazeK: meadowHaze, uHy: meadowHorizon,
         uRim: hexColor("#F08A3C"), uDirt: hexColor("#74491E"), uDirt2: hexColor("#4E3212"), uTurf: hexColor("#4C7A34"), uTurf2: hexColor("#6C9A44"),
         uTile: meadowBlock * 1.6, uGDark: hexColor("#54240C"), uGMid: hexColor("#8A3E14"), uGFar: hexColor("#A65420"), uDapple: hexColor("#6E5A22"),
         uSun: hexColor("#FFF7E8"), uSunSize: 0.05,
         viewMatrix: new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, -meadowEye, 0, 1])
     };
-    let blocks = null, cloudHalf = 1, builtSize = "";
+    let parts = [], turn = 0, cloudTurn = 0, focal = 1, builtSize = "", buildTimer = null;
     let isResting = false, isOnScreen = true, isShown = false;
 
     // everything that depends on the hour
@@ -263,6 +265,50 @@ function startMeadow(gl) {
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, springColumns, meadowSpringRows, 0, gl.RED, gl.FLOAT, springLean);
     }
 
+    function makePart(part, height) {
+        const world = buildMeadow(focal, height, meadowHorizon, part);
+        parts[part] = {
+            far: makeBlocks(world.far, groundedSides), soft: makeBlocks(world.soft, groundedSides), near: makeBlocks(world.near, groundedSides),
+            clouds: makeBlocks(world.clouds, cloudSides), trees: makeBlocks(world.trees, treeSides)
+        };
+    }
+    function dropPart(part) {
+        Object.values(part).forEach(function (group) { gl.deleteBuffer(group.buffer); gl.deleteVertexArray(group.shape); });
+    }
+    function makeRest(height) {
+        const next = Array.from({ length: meadowParts }).findIndex(function (nothing, part) { return !parts[part]; });
+        if (next < 0) return;
+        buildTimer = setTimeout(function () {
+            makePart(next, height);
+            makeRest(height);
+        }, 250);
+    }
+
+    // draws one kind of block of every part in view
+    function drawParts(name, from) {
+        const half = Math.atan(shared.uAspect / 2 / focal) + Math.PI / meadowParts + 0.12;
+        const made = programs.block.places;
+        parts.forEach(function (part, index) {
+            let angle = (index * 2 * Math.PI / meadowParts - from) % (2 * Math.PI);
+            if (angle > Math.PI) angle -= 2 * Math.PI;
+            if (angle < -Math.PI) angle += 2 * Math.PI;
+            if (Math.abs(angle) > half) return;
+            gl.uniform2f(made.uTurn.place, Math.cos(angle), Math.sin(angle));
+            gl.uniform1f(made.uKeyDir.place, Math.sin(meadowSunAt - turn - angle));
+            drawBlocks(part[name]);
+        });
+    }
+
+    // the sun stands still in the world, so it moves over the screen
+    function placeSun() {
+        const angle = meadowSunAt - turn, aspect = shared.uAspect;
+        const across = Math.cos(angle) > 0.2 ? aspect / 2 + focal * Math.tan(angle) : -9;
+        shared.uSunPos = [across, shared.uSunPos[1]];
+        shared.uSunNdc = [across / aspect * 2 - 1, 1 - 2 * shared.uSunPos[1]];
+        shared.uPan = turn * focal;
+        shared.uTurn = [Math.cos(turn), Math.sin(turn)];
+    }
+
     function resizeMeadow() {
         const width = meadowBox.clientWidth, height = meadowBox.clientHeight;
         if (width < 2 || height < 2 || builtSize === width + "x" + height) return;
@@ -278,11 +324,13 @@ function startMeadow(gl) {
         const near = 0.05, far = 8000, tall = 2 * near * Math.tan(meadowView(aspect) / 2), top = tall * meadowHorizon;
         shared.projectionMatrix = new Float32Array([2 * near / (tall * aspect), 0, 0, 0, 0, 2 * near / tall, 0, 0, 0, (2 * top - tall) / tall, -(far + near) / (far - near), -1, 0, 0, -2 * far * near / (far - near), 0]);
 
-        const world = buildMeadow(aspect, height, meadowHorizon);
-        if (blocks) Object.values(blocks).forEach(function (group) { gl.deleteBuffer(group.buffer); gl.deleteVertexArray(group.shape); });
-        blocks = { far: makeBlocks(world.far, groundedSides), soft: makeBlocks(world.soft, groundedSides), near: makeBlocks(world.near, groundedSides), clouds: makeBlocks(world.clouds, cloudSides) };
-        shared.uCloudWrap = world.cloudWrap;
-        cloudHalf = world.cloudHalf;
+        focal = 0.5 / Math.tan(meadowView(aspect) / 2);
+        clearTimeout(buildTimer);
+        parts.forEach(dropPart);
+        parts = [];
+        // what the camera sees first, the rest a moment later
+        [0, 1, meadowParts - 1].forEach(function (part) { makePart(part, height); });
+        makeRest(height);
         makeSprings();
         pickHour();
     }
@@ -295,7 +343,7 @@ function startMeadow(gl) {
         gl.clearColor(0, 0, 0, 0);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         useProgram(programs.block, {});
-        drawBlocks(group);
+        drawParts(group, turn);
         gl.disable(gl.DEPTH_TEST);
         drawInto(help);
         useProgram(programs.blur, { tMap: layer.texture, uStep: [blur / 6 / layer.width, 0] });
@@ -311,12 +359,14 @@ function startMeadow(gl) {
 
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const meadowLoop = makeLoop(function (now, frames) {
-        if (!blocks || gl.isContextLost()) return false;
+        if (!parts.length || gl.isContextLost()) return false;
         const seconds = Math.min(frames * 0.0167, 0.05);
         moveSprings(seconds);
         shared.uTime += seconds * meadowSpeed;
         shared.uClock += seconds;
-        shared.uCloudShift += seconds * meadowCloudSpeed * cloudHalf;
+        turn += seconds / meadowRound * 2 * Math.PI;
+        cloudTurn += seconds * meadowCloudSpeed;
+        placeSun();
         shared.uGlowK = (0.9 + 0.1 * Math.cos(shared.uTime * 0.8)) * shared.glowSize;
 
         drawInto(null);
@@ -329,11 +379,12 @@ function startMeadow(gl) {
         useProgram(programs.ground, {});
         drawFlat(groundShape);
         useProgram(programs.block, {});
-        drawBlocks(blocks.far);
-        drawBlocks(blocks.clouds);
+        drawParts("far", turn);
+        drawParts("trees", turn);
+        drawParts("clouds", turn - cloudTurn);
         const blur = meadowBlur * meadowCanvas.height;
-        drawBlurred(blocks.soft, softLayer, softHelp, blur * 0.005);
-        drawBlurred(blocks.near, nearLayer, nearHelp, blur * 0.011);
+        drawBlurred("soft", softLayer, softHelp, blur * 0.005);
+        drawBlurred("near", nearLayer, nearHelp, blur * 0.011);
         useProgram(programs.post, {});
         drawFlat(screenShape);
         return isShown && isOnScreen && !isResting;

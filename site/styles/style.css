@@ -16,11 +16,18 @@
     font-display: swap;
 }
 
-/* the black weight */
+/* the game's own letters, drawn again as a free font by Idrees Hassan; monocraft fills in the few it has not */
 @font-face {
-    font-family: "Monocraft";
-    src: url("../fonts/monocraft-black.woff2") format("woff2");
-    font-weight: 900;
+    font-family: "Minecraft";
+    src: url("../fonts/minecraft-regular.woff2") format("woff2");
+    font-weight: 400;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Minecraft";
+    src: url("../fonts/minecraft-bold.woff2") format("woff2");
+    font-weight: 700;
     font-display: swap;
 }
 
@@ -50,6 +57,7 @@
     --surface: #434651;
     --line-color: #565c67;
     --go: #4a8f34;
+    --lighter: rgb(178 196 232 / 0.26);
     --gem: #4fe3d3;
     --bad: #ff5555;
     --bevel: inset 0 0.1875rem 0 #6b757d, inset 0 -0.1875rem 0 #2c2f39, inset 0.1875rem 0 0 #565c67, inset -0.1875rem 0 0 #363944;
@@ -69,10 +77,11 @@
     --fill-ease: cubic-bezier(0.65, 0, 0.35, 1);
     --cover: #3a7528;
     --pad: clamp(max(11px, 0.875rem), 2vw, 1.75rem);
-    --font-display: "Pixelify Sans", "Monocraft", ui-monospace, monospace;
-    --font-mono: "Monocraft", ui-monospace, Menlo, Consolas, monospace;
-    --font-pixel: "Monocraft", ui-monospace, monospace;
-    --font-text: var(--font-display);
+    --font-logo: "Pixelify Sans", "Minecraft", monospace;
+    --font-display: "Minecraft", "Monocraft", ui-monospace, monospace;
+    --font-mono: "Minecraft", "Monocraft", ui-monospace, Menlo, Consolas, monospace;
+    --font-pixel: "Minecraft", "Monocraft", ui-monospace, monospace;
+    --font-text: var(--font-logo);
 
     /* a faint block texture behind the sheet */
     --texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cg fill='%23fff' fill-opacity='.035'%3E%3Crect x='1' y='1' width='2' height='1'/%3E%3Crect x='5' y='2' width='1' height='2'/%3E%3Crect x='2' y='5' width='1' height='1'/%3E%3Crect x='6' y='6' width='2' height='1'/%3E%3Crect x='0' y='3' width='1' height='1'/%3E%3C/g%3E%3C/svg%3E");
@@ -220,7 +229,7 @@ textarea {
     .nav-logo {
         display: grid;
         place-items: center;
-        font: 900 1.75rem var(--font-display);
+        font: 700 1.75rem var(--font-display);
         letter-spacing: -0.04em;
         transition: background-color 0.3s, color 0.3s, border-color 0.3s, box-shadow 0.3s;
 
@@ -350,7 +359,7 @@ textarea {
 
     /* the block's plain title (SERVERS, ASK TO JOIN) */
     .block-title {
-        font: 900 clamp(1.05rem, 1.5vw, 1.4rem) / 1 var(--font-display);
+        font: 700 clamp(1.05rem, 1.5vw, 1.4rem) / 1 var(--font-display);
         letter-spacing: 0.02em;
     }
 
@@ -947,8 +956,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     cursor: pointer;
 
     &:not(.has-fill):hover {
-        background: var(--go);
-        box-shadow: var(--bevel-go);
+        border-color: var(--foreground);
     }
 
     &:active {
@@ -1215,6 +1223,12 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 }
 
 /* squares fill from the side the mouse comes in (directionFill.js) */
+@media (hover: hover) and (pointer: fine) {
+    .has-fill:hover {
+        border-color: var(--foreground);
+    }
+}
+
 .has-fill {
     position: relative;
     isolation: isolate;
@@ -1226,8 +1240,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: var(--go);
-    box-shadow: var(--bevel-go);
+    background: var(--lighter);
     clip-path: inset(0 0 100% 0);
     pointer-events: none;
 }
@@ -1242,12 +1255,6 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 
 .ping-bars {
     color: #5fe05a;
-}
-
-@media (hover: hover) and (pointer: fine) {
-    .has-fill:hover .ping-bars {
-        color: inherit;
-    }
 }
 
 .ping-off {
@@ -1280,7 +1287,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
         display: flex;
         margin: 0;
         color: #d6cdc8;
-        font: 700 11.5rem / 0.72 var(--font-display);
+        font: 700 11.5rem / 0.72 var(--font-logo);
         text-shadow:
             0 0.02em 0 #8d837f,
             0 0.04em 0 #7a716e,
@@ -1307,7 +1314,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 .subtitle {
     margin: 0.5em 0 0;
     color: #d6cdc8;
-    font: 700 2.1rem / 1 var(--font-display);
+    font: 700 2.1rem / 1 var(--font-logo);
     letter-spacing: 0.06em;
     text-transform: uppercase;
     text-shadow: 0 0.08em 0 #67605d, 0 0.18em 0 #000, 0.08em 0.06em 0 #000, -0.08em 0.06em 0 #000, 0.08em 0.14em 0 #000, -0.08em 0.14em 0 #000, 0 -0.07em 0 #000;
@@ -1443,8 +1450,8 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 
 /* things that fill in when pointed at also fill in when tapped */
 :is(.pill:not(:disabled), .nav-logo, .mc-button, .mc-close, .submit, .contact-link, .icon-link).is-pressed {
-    background: var(--go);
-    box-shadow: var(--bevel-go);
+    border-color: var(--foreground);
+    background-image: linear-gradient(var(--lighter), var(--lighter));
 }
 
 /* a hotbar head lifts, like picking it up */
@@ -1534,7 +1541,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    font: 900 min(38svh, 23vw)/0.8 var(--font-text);
+    font: 700 min(38svh, 23vw)/0.8 var(--font-text);
     font-stretch: 125%;
     letter-spacing: -0.05em;
     font-feature-settings: "tnum";

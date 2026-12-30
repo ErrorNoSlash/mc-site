@@ -27,7 +27,7 @@ vec3 hazeOf(vec3 col, float depth, float sunP) {
 }
 `;
 
-// one block: the wind and the mouse lean the grass, the clouds drift
+// one block: the wind and the mouse lean the grass, uTurn turns it to where the camera looks
 const voxelVertex = `
 attribute vec3 aCenter;
 attribute vec3 aSize;
@@ -37,8 +37,7 @@ uniform float uTime;
 uniform float uWind;
 uniform float uAspect;
 uniform sampler2D uPush;
-uniform float uCloudShift;
-uniform float uCloudWrap;
+uniform vec2 uTurn;
 varying vec3 vColor;
 varying vec3 vN;
 varying vec3 vLocal;
@@ -47,6 +46,7 @@ varying float vTip;
 varying float vKind;
 varying float vDepth;
 varying vec3 vClip;
+vec3 turned(vec3 p) { return vec3(p.x * uTurn.x - p.z * uTurn.y, p.y, p.x * uTurn.y + p.z * uTurn.x); }
 void main() {
     float kind = aBend.w;
     vec3 p = aCenter + position * aSize;
@@ -57,16 +57,12 @@ void main() {
         float gust = s > 0.0 ? s * s * s : 0.0;
         float sway = sin(uTime * 2.1 + r.x * 3.7 + r.y * 2.9);
         float lean = uWind * (0.11 * gust + 0.022 * sway);
-        vec4 rc = projectionMatrix * viewMatrix * vec4(r.x, h, r.y, 1.0);
+        vec4 rc = projectionMatrix * viewMatrix * vec4(turned(vec3(r.x, h, r.y)), 1.0);
         lean += texture2D(uPush, rc.xy / rc.w * 0.5 + 0.5).r;
         p.x += lean * h;
         p.y -= 0.5 * lean * lean * h;
-    } else if (kind > 2.5) {
-        float cx = aBend.x;
-        float nx = mod(cx + uCloudShift * aBend.y + uCloudWrap, 2.0 * uCloudWrap) - uCloudWrap;
-        p.x += nx - cx;
     }
-    vec4 mv = viewMatrix * vec4(p, 1.0);
+    vec4 mv = viewMatrix * vec4(turned(p), 1.0);
     gl_Position = projectionMatrix * mv;
     vColor = aColor.rgb;
     vTip = aColor.a;
@@ -103,6 +99,20 @@ void main() {
     vec3 n = vN;
     vec3 col = vColor;
     float sunP = sunNear(vClip.xy / vClip.z);
+    // leaves with holes and bark, 16 by 16 pixels on every side like the game's blocks
+    if (vKind > 3.5) {
+        vec3 lp = vLocal + 0.5;
+        vec2 uv = abs(n.y) > 0.5 ? lp.xz : (abs(n.x) > 0.5 ? lp.zy : lp.xy);
+        vec2 tx = floor(min(uv, 0.999) * 16.0) + floor(vTip * 97.0) + n.xy * 23.0;
+        float near = 1.0 - smoothstep(16.0, 46.0, vDepth);
+        bool isLeaf = vKind < 4.5;
+        float spot = isLeaf ? h21(floor(tx / vec2(2.0, 1.0)) + 3.0) * 0.6 + h21(tx) * 0.4 : h21(vec2(tx.x, floor(tx.y / 5.0))) * 0.7 + h21(tx) * 0.3;
+        if (isLeaf && spot < 0.3 * step(0.5, near)) discard;
+        float light = n.y > 0.5 ? 1.0 : n.y < -0.5 ? 0.5 : abs(n.x) > 0.5 ? 0.62 : 0.82;
+        col *= mix(0.95, 0.55 + spot * 0.8, 0.35 + 0.65 * near) * light;
+        gl_FragColor = vec4(hazeOf(col * uLight, vDepth, sunP), 1.0);
+        return;
+    }
     if (vKind > 2.5) {
         col = mix(col, vec3(1.0), uCloudWhite);
         vec3 top = mix(col, vec3(1.0), 0.45);
@@ -135,12 +145,13 @@ void main() {
 
 // the ground
 const groundVertex = `
+uniform vec2 uTurn;
 varying vec3 vW;
 varying float vDepth;
 varying vec3 vClip;
 void main() {
     vec4 wp = vec4(position, 1.0);
-    vW = wp.xyz;
+    vW = vec3(wp.x * uTurn.x - wp.z * uTurn.y, wp.y, wp.x * uTurn.y + wp.z * uTurn.x);
     vec4 mv = viewMatrix * wp;
     gl_Position = projectionMatrix * mv;
     vDepth = -mv.z;
@@ -160,7 +171,7 @@ varying vec3 vClip;
 ${glslNoise}
 ${glslLight}
 void main() {
-    float d = -vW.z;
+    float d = vDepth;
     vec2 cell = floor(vW.xz / uTile);
     float hs = h21(cell);
     float chk = mod(cell.x + cell.y, 2.0);
@@ -198,6 +209,7 @@ uniform float uGold;
 uniform float uNight;
 uniform float uTime;
 uniform float uClock;
+uniform float uPan;
 varying vec2 vUv;
 ${glslNoise}
 void main() {
@@ -221,7 +233,7 @@ void main() {
     float star = step(0.982, hs) * step(max(sd.x, sd.y), 0.07 + 0.09 * h21(cell + 1.7));
     star *= 0.55 + 0.45 * sin(uClock * (1.5 + hs * 3.0) + hs * 40.0);
     c += vec3(0.92, 0.95, 1.0) * star * uNight * (1.0 - smoothstep(0.55, 0.95, t));
-    vec2 sp = vec2(p.x * 1.3 + uTime * 0.004, p.y * 15.0);
+    vec2 sp = vec2((p.x + uPan) * 1.3 + uTime * 0.004, p.y * 15.0);
     float n = fbm(sp + fbm(sp * 0.5) * 1.6);
     float band = smoothstep(0.12, 0.3, t) * (1.0 - smoothstep(0.86, 1.0, t));
     vec3 wisp = mix(mix(uHor, vec3(1.0, 0.88, 0.8), 0.45), uGlow, g2);
