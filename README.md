@@ -146,7 +146,8 @@ A rank later on: `ranks.fish NAME admin` (or `mod`, `regular`, `member`). Surviv
 | the ranks' look   | `server/config/velocitab/tab_groups.yml` and `server/config/worlds/styled-chat.json` |
 | who may do what   | `server/ranks.fish`, then run it again                              |
 | the kick message  | the admin page (MiniMessage; `{name}` and `{site}` are filled in)   |
-| the share image   | `assets/og.py`, then `python3 assets/og.py` (needs Playwright) → `site/images/og-image.png` |
+| the share image   | `python3 assets/og.py` takes it again from the meadow (needs Playwright) → `site/images/og-image.png` |
+| the tab icon      | `site/images/favicon.svg`, `site/favicon.ico` and `site/images/apple-touch-icon.png` |
 
 </details>
 

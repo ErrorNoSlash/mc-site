@@ -85,3 +85,13 @@ function onMouse(element, type, handler) {
         if (e.pointerType === "mouse") handler(e);
     }, { passive: true });
 }
+
+// runs for a new width only, not when a phone hides its address bar
+function onNewWidth(run) {
+    let width = window.innerWidth;
+    window.addEventListener("resize", function () {
+        if (window.innerWidth === width) return;
+        width = window.innerWidth;
+        run();
+    });
+}

@@ -21,7 +21,7 @@ const meadowSky = {
 };
 
 let restMeadow = function () { };
-// under this many frames a second the picture gets less sharp, and stands still as the last step
+// under this many frames a second the picture gets less sharp, or stands still
 const meadowMinFrames = 30;
 const meadowSharpness = [1, 0.75, 0.55, 0.4];
 const meadowCanvas = document.createElement("canvas");

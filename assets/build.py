@@ -308,7 +308,7 @@ def window(t, W, H, title, body, label, shadow=10, bar=44, right="", vbw=None, o
 
 PAGES = [
     ("01", "join", "join.errornoslash.be", "the status, and the form to ask to join", "site/index.html"),
-    ("02", "admin", "join.errornoslash.be/admin.html", "approve, deny, switch the whitelist on", "site/admin.html"),
+    ("02", "admin", "mc-api.errornoslash.be/admin", "approve, deny, switch the whitelist on", "admin/"),
     ("03", "api", "mc-api.errornoslash.be", "server pings, requests, ntfy pushes", "api/"),
     ("04", "plugin", "built by github actions", "checks every login at the proxy", "velocity-plugin/"),
 ]
