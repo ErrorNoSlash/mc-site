@@ -115,7 +115,7 @@ function serverFor(key) {
 
 function fillServerPanel(key, isOpening) {
     const world = serverFor(key);
-    if (!world) return;
+    if (!world || (isBookBusy() && !isOpening)) return;
     const isNetwork = key === "network";
     const book = openBookFor(world, isNetwork, isOpening);
     if (!book) return;

@@ -841,11 +841,28 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     color: var(--ink);
     text-shadow: none;
 
-    /* the boards under the pages */
+    --closed: translateX(-25%);
+    --cover: calc(var(--edge) * -1) 0 calc(var(--edge) * -1) calc(var(--edge) * -1);
+
+    /* shut it is half as wide and lies in the middle, it moves aside as it opens */
+    &.is-opening {
+        animation: open-aside 0.85s cubic-bezier(0.45, 0.05, 0.2, 1) var(--wait, 0.26s) backwards;
+    }
+
+    &.is-shutting {
+        animation: shut-aside 0.4s cubic-bezier(0.5, 0, 0.25, 1) forwards;
+    }
+
+    /* the flying cover stands in for it */
+    &.is-waiting {
+        visibility: hidden;
+    }
+
+    /* the board under the right page */
     &::before {
         content: "";
         position: absolute;
-        inset: 0;
+        inset: 0 0 0 50%;
         border: 0.125rem solid #000;
         background: var(--spine);
         box-shadow: inset 0 0.1875rem 0 rgb(255 255 255 / 0.18), inset 0 -0.1875rem 0 rgb(0 0 0 / 0.3);
@@ -936,7 +953,21 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     transform-style: preserve-3d;
 
     .is-opening & {
-        animation: turn-cover 0.95s cubic-bezier(0.45, 0.05, 0.2, 1) 0.22s backwards;
+        animation: turn-cover 0.85s cubic-bezier(0.45, 0.05, 0.2, 1) var(--wait, 0.26s) backwards;
+    }
+
+    .is-shutting & {
+        animation: shut-cover 0.4s cubic-bezier(0.5, 0, 0.25, 1) forwards;
+    }
+
+    /* the board under the left page */
+    &::before {
+        content: "";
+        position: absolute;
+        inset: var(--cover);
+        border: 0.125rem solid #000;
+        background: var(--spine);
+        backface-visibility: hidden;
     }
 }
 
@@ -946,7 +977,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 
 .leaf-cover {
     position: absolute;
-    inset: calc(var(--edge) * -1);
+    inset: var(--cover);
     display: flex;
     flex-direction: column;
     gap: 1rem;
@@ -967,6 +998,91 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     }
 }
 
+@keyframes open-aside {
+    from {
+        transform: var(--closed);
+    }
+}
+
+@keyframes shut-aside {
+    to {
+        transform: var(--closed);
+    }
+}
+
+@keyframes shut-cover {
+    to {
+        transform: var(--turned, rotateY(180deg));
+    }
+}
+
+/* the cover in the air between the shelf and the window (openBook.js) */
+.book-flight {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    gap: calc(0.4rem + 0.6rem * var(--big));
+    overflow: hidden;
+    padding: calc(0.75rem + 0.65rem * var(--big));
+    border: 0.125rem solid #000;
+    --gold: color-mix(in srgb, #e0b04c calc(var(--big) * 100%), transparent);
+    background:
+        linear-gradient(var(--gold), var(--gold)) 0 0.6rem / 100% 0.1875rem no-repeat,
+        linear-gradient(var(--gold), var(--gold)) 0 calc(100% - 0.6rem) / 100% 0.1875rem no-repeat,
+        var(--spine);
+    box-shadow: 0 1.5rem 2.5rem rgb(0 0 0 / 0.45);
+    color: #fff;
+    text-shadow: var(--word-shadow);
+    pointer-events: none;
+
+    &.is-faded {
+        filter: saturate(calc(0.45 + 0.55 * var(--big))) brightness(calc(0.8 + 0.2 * var(--big)));
+    }
+
+    & svg {
+        flex: none;
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: calc(1 + 0.7778 * var(--big));
+        border: 0.125rem solid #000;
+    }
+
+    /* on a phone the big picture is small too */
+    @media (max-width: 560px) {
+        & svg {
+            width: calc(100% * (1 - var(--big)) + 11rem * var(--big));
+        }
+    }
+
+    & b {
+        font: 700 calc(1.15rem + 0.45rem * var(--big)) / 1.1 var(--font-pixel);
+        overflow-wrap: anywhere;
+    }
+
+    & span {
+        color: #ffe27a;
+        font-size: max(11px, 0.8125rem);
+        opacity: calc(1 - 4 * var(--big));
+    }
+}
+
+/* the window a book just left */
+.panel.is-leaving {
+    position: absolute;
+    place-self: center;
+    opacity: var(--left, 1);
+    pointer-events: none;
+}
+
+/* a turning cover sticks out of the window for a moment */
+.panel.is-book:has(:is(.is-opening, .is-shutting)) .panel-body {
+    overflow: visible;
+}
+
 @keyframes turn-cover {
     from {
         transform: var(--turned, rotateY(180deg));
@@ -977,6 +1093,13 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 @media (max-width: 560px) {
     .open-book {
         --turned: rotateX(-180deg);
+        --closed: translateY(-25%);
+        --cover: calc(var(--edge) * -1) calc(var(--edge) * -1) 0;
+
+        &::before {
+            inset: 50% 0 0;
+        }
+
         grid-template: 1fr 1fr / 1fr;
         min-height: 0;
     }
@@ -1237,31 +1360,18 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     }
 }
 
-/* the small square one with a picture, like the game has next to its menu */
-.mc-button.is-icon {
-    flex: 0 0 auto;
-    width: 3rem;
-    padding: 0.55rem;
-
-    & svg {
-        display: block;
-        width: 1.4rem;
-        height: 1.4rem;
-        margin: auto;
-        fill: currentColor;
-        fill-rule: evenodd;
-    }
-}
-
-/* THE QR CODE: a light circle grows out of the button, the code is always dark on light so every phone can read it (qrCode.js) */
+/* THE QR CODE: a light circle grows out of the button, the code stays dark on a light square so every phone can read it (qrCode.js) */
 .qr-screen {
     position: fixed;
     inset: 0;
     z-index: 1100;
-    background: #eadcb6;
-    color: #2a1c0e;
+    --qr-paper: #d3c08f;
+    --qr-ink: #1d1206;
+    background: #17191f;
+    color: #ececec;
     clip-path: circle(0 at var(--qr-at));
-    transition: clip-path 420ms 260ms cubic-bezier(0.23, 1, 0.32, 1);
+    pointer-events: none;
+    transition: clip-path 340ms cubic-bezier(0.6, 0, 0.5, 1);
 
     &[hidden] {
         display: none;
@@ -1269,6 +1379,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 
     &.is-open {
         clip-path: circle(var(--qr-reach) at var(--qr-at));
+        pointer-events: auto;
         transition: clip-path 620ms cubic-bezier(0.23, 1, 0.32, 1);
     }
 
@@ -1306,6 +1417,10 @@ body.popup-open .sheet :is(*, *::before, *::after) {
         background: none;
         color: inherit;
         font: 400 0.9375rem/1.2 var(--font-pixel);
+
+        &:hover {
+            color: #fff;
+        }
     }
 
     &.is-ready .qr-words {

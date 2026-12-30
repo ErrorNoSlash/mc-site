@@ -58,6 +58,6 @@ veil.addEventListener("focusin", function (e) {
 veil.addEventListener("click", function (e) {
     const book = e.target.closest(".book");
     if (!book) return;
-    if (book.classList.contains("is-open")) return openServer(book.dataset.server, book);
+    if (book.classList.contains("is-open")) return pickBook(book);
     openBook(book);
 });

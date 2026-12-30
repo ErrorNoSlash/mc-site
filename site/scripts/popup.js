@@ -19,6 +19,9 @@ function hashPanel() {
 function showPopup(name, opener, keepFocus) {
     const panel = popupPanel(name);
     if (!panel && !popupName) return;
+    // whoever wants to finish something first stops this and calls again
+    const leaving = { name: popupName, next: name, go: function () { showPopup(name, opener, keepFocus); } };
+    if (popupName && !document.dispatchEvent(new CustomEvent("popupleave", { cancelable: true, detail: leaving }))) return;
     if (panel && !popupName) popupOpener = opener || document.activeElement;
     popupName = panel ? name : "";
 

@@ -319,7 +319,7 @@ function blockedRow(player) {
 /*the table's header line, the same columns as the rows*/
 function tableHead(isBlacklist) {
     return h("div", { class: "player-row is-head", role: "row" },
-        ...["player", "where", isBlacklist ? "why" : "listed", isBlacklist ? "" : "logins", ""].map(function (name) {
+        ...["player", isBlacklist ? "since" : "last seen", isBlacklist ? "why" : "listed", isBlacklist ? "" : "logins", ""].map(function (name) {
             return h("div", { role: "columnheader" }, name);
         })
     );
@@ -542,12 +542,26 @@ function showPlayer(edition, name, uuid) {
     showPopup("player");
 }
 
+/*"today", "yesterday" or the date*/
+function dayName(at) {
+    const day = new Date(at), yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    if (day.toDateString() === new Date().toDateString()) return "today";
+    if (day.toDateString() === yesterday.toDateString()) return "yesterday";
+    return day.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+}
+
+/*the lines, with the day above the first one of each day*/
 function historyRows(activity) {
     const requestsShown = new Set();
-    return activity.map(function (entry) {
+    let lastDay = "";
+    return activity.flatMap(function (entry) {
         const isNewest = Boolean(entry.requestId) && !requestsShown.has(entry.requestId);
         if (entry.requestId) requestsShown.add(entry.requestId);
-        return historyRow(entry, isNewest);
+        const row = historyRow(entry, isNewest), day = dayName(entry.at);
+        if (day === lastDay) return [row];
+        lastDay = day;
+        return [h("li", { class: "day" }, day), row];
     });
 }
 
@@ -861,7 +875,7 @@ filterButtons.forEach(function (button) {
         playerFilter = button.dataset.filter;
         const isBlacklist = playerFilter === "blacklist";
         filterButtons.forEach(function (other) { other.setAttribute("aria-pressed", String(other === button)); });
-        document.querySelector("#listed-head").textContent = "dias@mc:~$ /" + (isBlacklist ? "blacklist" : "whitelist") + " list";
+        document.querySelector("#listed-head").textContent = isBlacklist ? "Blacklist" : "Whitelist";
         document.querySelector("#reason-field").hidden = !isBlacklist;
         document.querySelector("#add-button").textContent = isBlacklist ? "block" : "add";
         if (overview) renderPlayers();
@@ -969,7 +983,7 @@ function showPage(page) {
     });
 }
 
-document.querySelectorAll("#admin-view [data-show]").forEach(function (button) {
+document.querySelectorAll("[data-show]").forEach(function (button) {
     button.addEventListener("click", function () { showPage(button.dataset.show); });
 });
 

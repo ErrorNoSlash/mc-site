@@ -58,6 +58,7 @@
 
     <!-- scripts -->
     <script src="scripts/helpers.js" defer></script>
+    <script src="scripts/smoothScroll.js" defer></script>
     <script src="scripts/pageTransition.js" defer></script>
     <script src="scripts/preloader.js" defer></script>
     <script src="scripts/config.js" defer></script>
@@ -131,11 +132,13 @@
             <!-- players only: the API asks for the code from /map -->
             <a class="mc-button is-wide" href="https://mc-api.errornoslash.be/map/">World Map <span class="menu-side"><i class="gem"></i></span></a>
             <!-- one small button for every world -->
-            <div class="worlds" id="server-list" aria-live="polite"><p class="menu-note">asking every world how it's doing</p></div>
+            <div class="worlds">
+                <div class="world-list" id="server-list" aria-live="polite"><p class="menu-note">asking every world how it's doing</p></div>
+                <!-- this page as a code to scan (qrCode.js) -->
+                <button class="mc-button world is-qr" type="button" aria-label="Show a QR code of this page" title="QR code" data-qr="https://join.errornoslash.be/" data-qr-text="Scan me to join on another phone" data-qr-close="Done"><svg viewBox="0 0 11 11" aria-hidden="true"><path d="M0 0h5v5H0zM1 1v3h3V1zM2 2h1v1H2zM6 0h5v5H6zM7 1v3h3V1zM8 2h1v1H8zM0 6h5v5H0zM1 7v3h3V7zM2 8h1v1H2zM6 6h2v2H6zM9 6h2v1H9zM8 8h1v1H8zM10 8h1v2h-1zM6 9h1v2H6zM8 10h2v1H8z"/></svg></button>
+            </div>
             <a class="mc-button" href="#join" data-popup="join" data-check>Already Asked?</a>
             <a class="mc-button" href="https://contact.errornoslash.be" data-contact-link data-popup="contact">Contact...</a>
-            <!-- this page as a code to scan (qrCode.js) -->
-            <button class="mc-button is-icon" type="button" aria-label="Show a QR code of this page" title="QR code" data-qr="https://join.errornoslash.be/" data-qr-text="Scan me to join on another phone" data-qr-close="Done"><svg viewBox="0 0 11 11" aria-hidden="true"><path d="M0 0h5v5H0zM1 1v3h3V1zM2 2h1v1H2zM6 0h5v5H6zM7 1v3h3V1zM8 2h1v1H8zM0 6h5v5H0zM1 7v3h3V7zM2 8h1v1H2zM6 6h2v2H6zM9 6h2v1H9zM8 8h1v1H8zM10 8h1v2h-1zM6 9h1v2H6zM8 10h2v1H8z"/></svg></button>
         </nav>
 
         <!-- who's online: the experience bar and the hotbar -->

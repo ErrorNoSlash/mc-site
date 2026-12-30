@@ -3,9 +3,12 @@
 :root {
     --admin-accent: #ffaa00;
     --admin-online: #5fe05a;
-    --admin-quiet: #b4b9c4;
+    --admin-quiet: #bcc1cc;
     --admin-hair: rgb(255 255 255 / 0.14);
     --line: 0.125rem solid #000;
+    /* everything starts and ends at the same place, and every head is as tall */
+    --pad: clamp(max(11px, 0.875rem), 1.7vw, 1.75rem);
+    --head: 3.25rem;
 }
 
 /* a still wall of dark stone bricks, darker to the edges (a drawn 32 by 32 tile, four times as big) */
@@ -68,13 +71,44 @@
     }
 }
 
-/* PAGES: the tabs on the left, the player search on the right */
+/* THE BAR: the logo, the pages, the search and the way out in one row */
+.admin-page .nav {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    min-height: 4rem;
+
+    & > * + * {
+        border-left: 0;
+    }
+
+    .nav-logo {
+        align-self: stretch;
+        padding-inline: var(--pad);
+    }
+
+    .nav-tabs {
+        padding-right: var(--pad);
+    }
+
+    /* the prompt before the login, the pages after it */
+    .sheet:has(#admin-view:not([hidden])) & .nav-prompt,
+    .sheet:has(#admin-view[hidden]) & .admin-pages {
+        display: none;
+    }
+}
+
 .admin-pages {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    padding: 0.6rem var(--pad);
+    min-width: 0;
+}
+
+/* the meadow only lives behind the login */
+.sheet:has(#login-screen[hidden]) > .meadow {
+    display: none;
 }
 
 /* the tabs, the open one filled */
@@ -283,12 +317,17 @@
     }
 }
 
-/* NUMBERS: the title, four numbers and the switch, a line between each */
+/* NUMBERS: eight columns, two for the title and the switch; the overview under it splits at the same line, five and three */
 .stats {
-    grid-template-columns: minmax(0, 1.35fr) repeat(4, minmax(0, 1fr)) minmax(0, 1.3fr);
+    grid-template-columns: minmax(0, 2fr) repeat(4, minmax(0, 1fr)) minmax(0, 2fr);
 
     &>*+* {
         border-left: var(--line-width) solid var(--admin-hair);
+    }
+
+    /* the same line as between the two sides under it */
+    & > :nth-child(5) {
+        border-left: var(--line);
     }
 }
 
@@ -411,7 +450,7 @@
 /* OVERVIEW: the work on the left, the servers on the right */
 .overview {
     flex: 1 0 auto;
-    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
 }
 
 /* each side, its sections stacked */
@@ -438,7 +477,19 @@
     }
 
     .block-head {
-        border-bottom-color: var(--admin-hair);
+        height: var(--head);
+        min-height: 0;
+        padding: 0 var(--pad);
+        border-bottom: var(--line-width) solid var(--admin-hair);
+        background: #1d2028;
+
+        & > :first-child {
+            font: 700 1.15rem / 1 var(--font-display);
+        }
+
+        .caption {
+            color: var(--admin-quiet);
+        }
     }
 }
 
@@ -642,7 +693,7 @@
 /* the table: the same columns in every row, the numbers right-aligned */
 .player-row {
     display: grid;
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.2fr) minmax(0, 0.8fr) 4rem 2.75rem;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) 4rem 2.25rem;
     align-items: center;
     gap: 1rem;
     min-height: 3.6rem;
@@ -668,10 +719,17 @@
         text-align: right;
     }
 
+    /* the edition: there when you look for it */
+    .tag {
+        border-color: transparent;
+        background: color-mix(in srgb, var(--foreground) 9%, transparent);
+        color: var(--admin-quiet);
+    }
+
     .cell-where,
     .cell-listed {
         overflow: hidden;
-        font-size: max(11px, 0.8125rem);
+        font-size: max(11px, 0.875rem);
         white-space: nowrap;
         text-overflow: ellipsis;
         color: var(--admin-quiet);
@@ -749,9 +807,13 @@
         background: var(--admin-online);
     }
 
-    /* off or not answering: the whole block fades */
-    &:is(.is-off, .is-down) {
-        opacity: 0.5;
+    /* off or not answering: its name steps back, why stays easy to read */
+    &:is(.is-off, .is-down) .world-name {
+        color: var(--admin-quiet);
+    }
+
+    &:is(.is-off, .is-down) .world-state {
+        white-space: normal;
     }
 }
 
@@ -816,22 +878,30 @@
     display: grid;
     align-content: start;
     margin: 0;
-    padding: 0.4rem var(--pad) 0.8rem;
+    padding: 0 var(--pad) 0.8rem;
     list-style: none;
 
     & li {
         display: grid;
-        grid-template-columns: 3.25rem 1rem minmax(0, 1fr);
+        grid-template-columns: 2.75rem 1rem minmax(0, 1fr);
         align-items: center;
         gap: 0.3rem 0.8rem;
         padding: 0.55rem 0;
         border-bottom: var(--line-width) solid var(--admin-hair);
-        font-size: max(11px, 0.8125rem);
+        font-size: max(11px, 0.875rem);
         line-height: 1.4;
 
         &:last-child {
             border-bottom: none;
         }
+    }
+
+    /* the day above what happened on it */
+    & .day {
+        display: block;
+        padding: 1rem 0 0.35rem;
+        color: var(--admin-quiet);
+        font: 400 max(11px, 0.75rem) / 1.2 var(--font-pixel);
     }
 
     & time {
@@ -975,7 +1045,6 @@
             position: sticky;
             top: 0;
             z-index: 1;
-            background: #1d2028;
         }
     }
 }
@@ -995,6 +1064,10 @@
 
     /* the title is left out: the menu and the tabs say where you are */
     .stats {
+        & > :nth-child(5) {
+            border-left: var(--line-width) solid var(--admin-hair);
+        }
+
         grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.3fr);
 
         .stat-title {
@@ -1009,8 +1082,37 @@
 
 /* PHONES: numbers two by two, cards and rows stack */
 @media (max-width: 760px) {
+    .admin-page .nav {
+        grid-template-columns: auto 1fr;
+        min-height: 0;
+
+        .nav-logo {
+            padding-block: 0.6rem;
+        }
+
+        .nav-tabs {
+            justify-content: flex-end;
+        }
+
+        .admin-pages {
+            grid-area: 2 / 1 / 3 / -1;
+            padding: 0.6rem var(--pad);
+            border-top: var(--line-width) solid var(--admin-hair);
+        }
+
+        .nav-prompt {
+            display: none;
+        }
+    }
+
     .admin-pages {
         gap: 0.5rem;
+    }
+
+    /* the filters go under the title */
+    .players .block-head.block-head {
+        height: auto;
+        padding-block: 0.8rem;
     }
 
     .tab-count:not(:empty) {
@@ -1022,8 +1124,8 @@
         gap: 0.35rem;
 
         .pill {
-            padding-inline: 0.42rem;
-            font-size: 0.75rem;
+            padding-inline: 0.36rem;
+            font-size: 0.7rem;
         }
 
         transition: opacity 0.2s, visibility 0.2s;
@@ -1107,6 +1209,16 @@
     .admin-page #refreshed {
         display: none;
     }
+}
+
+/* the footer ends where everything ends */
+.admin-page .site-footer {
+    padding: 0.8rem var(--pad);
+    color: var(--admin-quiet);
+}
+
+.enforce .stat-hint {
+    color: inherit;
 }
 
 /* the dialog buttons keep their label on one line */

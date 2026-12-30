@@ -27,6 +27,7 @@
 
     <!-- scripts -->
     <script src="scripts/helpers.js" defer></script>
+    <script src="scripts/smoothScroll.js" defer></script>
     <script src="scripts/config.js" defer></script>
     <script src="scripts/common.js" defer></script>
     <script src="scripts/cursor.js" defer></script>
@@ -37,6 +38,9 @@
     <script src="scripts/textRepel.js" defer></script>
     <script src="scripts/hoverFill.js" defer></script>
     <script src="scripts/labelInput.js" defer></script>
+    <script src="scripts/meadowShaders.js" defer></script>
+    <script src="scripts/meadowWorld.js" defer></script>
+    <script src="scripts/meadow.js" defer></script>
     <script src="codeCells.js" defer></script>
     <script src="goo.js" defer></script>
     <script src="gooeyDelete.js" defer></script>
@@ -77,10 +81,27 @@
     </div>
 
     <main class="sheet">
+        <!-- the meadow of the main page, only behind the login (meadow.js) -->
+        <div class="meadow" aria-hidden="true"></div>
+
         <div class="row nav">
             <a class="cell nav-logo" href="https://join.errornoslash.be/" aria-label="Back to the server page">ds/</a>
             <div class="cell nav-prompt">dias@mc:~$ /op dias<span class="caret"></span></div>
-            <nav class="cell nav-tabs" aria-label="Admin">
+            <!-- the pages, and a search that narrows the player list (admin.js; "/" jumps to it) -->
+            <nav class="admin-pages" aria-label="Pages">
+                <span class="page-tabs">
+                    <button class="pill" type="button" data-show="overview" aria-pressed="true">overview<span class="tab-count" id="tab-needs"></span></button>
+                    <button class="pill" type="button" data-show="history" aria-pressed="false">history</button>
+                    <button class="pill" type="button" data-show="message" aria-pressed="false">message</button>
+                </span>
+                <!-- one button that pulls apart into a button and a field (goo.js) -->
+                <div class="player-search" id="search-box" role="search">
+                    <svg class="goo" viewBox="0 0 16 16" aria-hidden="true"><path class="goo-fill"/><path class="goo-line"/></svg>
+                    <input type="text" id="player-search" placeholder="find a player" aria-label="Find a player" autocomplete="off" spellcheck="false" tabindex="-1">
+                    <button type="button" id="search-button" aria-label="Find a player" aria-expanded="false" title="Find a player ( / )"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg></button>
+                </div>
+            </nav>
+            <nav class="cell nav-tabs" aria-label="Site">
                 <a class="pill" href="https://join.errornoslash.be/">site</a>
                 <button class="pill" type="button" id="logout" hidden>log out</button>
             </nav>
@@ -133,21 +154,6 @@
         <!-- everything below needs the token -->
         <div id="admin-view" data-page="overview" hidden>
 
-            <!-- the pages, and a search that narrows the player list (admin.js; "/" jumps to it) -->
-            <nav class="row admin-pages" aria-label="Pages">
-                <span class="page-tabs">
-                    <button class="pill" type="button" data-show="overview" aria-pressed="true">overview<span class="tab-count" id="tab-needs"></span></button>
-                    <button class="pill" type="button" data-show="history" aria-pressed="false">history</button>
-                    <button class="pill" type="button" data-show="message" aria-pressed="false">message</button>
-                </span>
-                <!-- one button that pulls apart into a button and a field (goo.js) -->
-                <div class="player-search" id="search-box" role="search">
-                    <svg class="goo" viewBox="0 0 16 16" aria-hidden="true"><path class="goo-fill"/><path class="goo-line"/></svg>
-                    <input type="text" id="player-search" placeholder="find a player" aria-label="Find a player" autocomplete="off" spellcheck="false" tabindex="-1">
-                    <button type="button" id="search-button" aria-label="Find a player" aria-expanded="false" title="Find a player ( / )"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg></button>
-                </div>
-            </nav>
-
             <!-- the five numbers worth acting on, and the switch -->
             <div class="row stats" data-page="overview">
                 <div class="cell stat stat-title">
@@ -162,7 +168,7 @@
                 <button class="enforce" type="button" id="enforce" aria-pressed="false">
                     <span class="caption">whitelist is</span>
                     <span class="enforce-state"><b id="enforce-label">OFF</b><span class="switch" aria-hidden="true"></span></span>
-                    <span class="caption" id="enforce-hint">anyone can join · click to turn on</span>
+                    <span class="stat-hint" id="enforce-hint">anyone can join · click to turn on</span>
                 </button>
             </div>
 
@@ -171,7 +177,7 @@
                 <div class="overview-main">
                     <section class="admin-section needs" aria-labelledby="needs-head">
                         <div class="block-head">
-                            <span id="needs-head">dias@mc:~$ /needs-you</span>
+                            <span id="needs-head">Needs you</span>
                             <span class="head-tools">
                                 <button class="pill small" type="button" id="add-all-seen" hidden>add all</button>
                                 <span class="caption" id="ntfy-state"></span>
@@ -184,7 +190,7 @@
                     <!-- the whitelist, or the blacklist with the last filter -->
                     <section class="admin-section players" aria-labelledby="listed-head">
                         <div class="block-head">
-                            <span id="listed-head">dias@mc:~$ /whitelist list</span>
+                            <span id="listed-head">Whitelist</span>
                             <span class="filters" role="group" aria-label="Show">
                                 <button type="button" data-filter="all" aria-pressed="true">all <span id="count-all"></span></button>
                                 <button type="button" data-filter="online" aria-pressed="false">online <span id="count-online"></span></button>
@@ -201,7 +207,7 @@
                             </span>
                             <input type="hidden" name="edition" value="java">
                             <div class="label-field">
-                                <input id="add-name" type="text" name="name" placeholder=" " autocomplete="off" spellcheck="false" required>
+                                <input id="add-name" type="text" name="name" placeholder=" " title="" autocomplete="off" spellcheck="false" required>
                                 <span class="label-gap" aria-hidden="true"></span>
                                 <label for="add-name">name or gamertag</label>
                             </div>
@@ -218,11 +224,11 @@
 
                 <div class="overview-side">
                     <section class="admin-section worlds" aria-labelledby="worlds-head">
-                        <div class="block-head"><span id="worlds-head">dias@mc:~$ /worlds</span><span class="caption" id="worlds-updated"></span></div>
+                        <div class="block-head"><span id="worlds-head">Worlds</span><span class="caption" id="worlds-updated"></span></div>
                         <div class="world-list" id="world-list"></div>
                     </section>
                     <section class="admin-section recent" aria-labelledby="recent-head">
-                        <div class="block-head"><span id="recent-head">dias@mc:~$ /history</span><button class="pill small" type="button" data-show="history">all</button></div>
+                        <div class="block-head"><span id="recent-head">History</span><button class="pill small" type="button" data-show="history">all</button></div>
                         <ol class="history-list" id="recent-list"></ol>
                     </section>
                 </div>
@@ -230,13 +236,13 @@
 
             <!-- everything that changed, newest first -->
             <section class="row admin-section history-page" aria-labelledby="history-head" data-page="history">
-                <div class="block-head"><span id="history-head">dias@mc:~$ /whitelist history</span></div>
+                <div class="block-head"><span id="history-head">History</span></div>
                 <ol class="history-list" id="history-list"></ol>
             </section>
 
             <!-- the kick message: the editor on the left, what a turned-away player sees on the right -->
             <section class="row admin-section" aria-labelledby="message-head" data-page="message">
-                <div class="block-head"><span id="message-head">dias@mc:~$ /kick-message</span></div>
+                <div class="block-head"><span id="message-head">Kick message</span></div>
                 <div class="message-row">
                     <form class="message-editor" id="message-form">
                         <span class="caption">shown to people who aren't whitelisted · MiniMessage · {name} = their name · {site} = this site</span>

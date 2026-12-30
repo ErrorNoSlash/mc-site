@@ -1,15 +1,9 @@
-/*colour fills what the mouse points at: a circle from the mouse with a border, from the side without one*/
-const fillRound = ".pill:not(:disabled), .icon-button, .mc-close, .slot[data-name], .address, .submit, .contact-link, .icon-link, .mc-button, .choice span";
-const fillSide = ".enforce, .mc-entry";
+/*colour fills what the mouse points at, from the side the mouse comes in*/
+const fillSquares = ".pill:not(:disabled), .icon-button, .mc-close, .slot[data-name], .address, .submit, .contact-link, .icon-link, .mc-button, .choice span, .enforce, .mc-entry, .qr-close";
 const fillTime = 340;
 const fillEase = "cubic-bezier(0.65, 0, 0.35, 1)";
 
 // the closed and the open fill for where the mouse crosses the edge
-function roundFill(box, x, y) {
-    const size = Math.hypot(Math.max(x, box.width - x), Math.max(y, box.height - y)) + 2;
-    return [`circle(0px at ${x}px ${y}px)`, `circle(${size}px at ${x}px ${y}px)`];
-}
-
 function sideFill(box, x, y) {
     const sides = [
         [y / box.height, "inset(0px 0px 100% 0px)"],
@@ -22,7 +16,6 @@ function sideFill(box, x, y) {
 
 function addFill(square) {
     const fill = document.createElement("span");
-    const shape = square.matches(fillRound) ? roundFill : sideFill;
     let motion = null;
     fill.className = "fill";
     square.classList.add("has-fill");
@@ -30,7 +23,7 @@ function addFill(square) {
 
     function moveFill(e, isFilling) {
         const box = square.getBoundingClientRect(), own = fill.getBoundingClientRect();
-        const [closed, open] = shape(box, e.clientX - own.left, e.clientY - own.top);
+        const [closed, open] = sideFill(box, e.clientX - own.left, e.clientY - own.top);
         const isBusy = motion && motion.playState === "running";
         const from = isBusy ? getComputedStyle(fill).clipPath : isFilling ? closed : open;
         if (motion) motion.cancel();
@@ -38,7 +31,7 @@ function addFill(square) {
         motion = fill.animate([
             { clipPath: from, visibility: "visible" },
             { clipPath: isFilling ? open : closed, visibility: "visible" }
-        ], { duration: shape === roundFill ? fillTime + 60 : fillTime, easing: fillEase, fill: isFilling ? "forwards" : "none" });
+        ], { duration: fillTime, easing: fillEase, fill: isFilling ? "forwards" : "none" });
         // full: no shape any more, so a card that grows stays covered
         if (isFilling) motion.onfinish = function () {
             fill.style.cssText = "clip-path: none; visibility: visible";
@@ -52,6 +45,6 @@ function addFill(square) {
 
 // added on the first visit of the mouse, so squares that come in later work too
 onMouse(document, "pointerover", function (e) {
-    const square = e.target.closest(fillRound + ", " + fillSide);
+    const square = e.target.closest(fillSquares);
     if (square && !square.querySelector(":scope > .fill")) addFill(square);
 });
