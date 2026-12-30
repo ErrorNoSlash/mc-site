@@ -56,7 +56,7 @@ function gooOutline(goo, shape) {
 // one small step of the spring, the neck and the two loose ends
 function moveGoo(goo, shape, isOpen) {
     const snap = shape.gap * 0.8, meet = snap * 0.6;
-    goo.aim += ((isOpen ? 1 : 0) - goo.aim) * (isOpen ? 13 : 9) * gooStep;
+    goo.aim += ((isOpen ? 1 : 0) - goo.aim) * (isOpen ? 11 : 7.5) * gooStep;
     goo.speed += ((goo.aim - goo.part) * 196 - goo.speed * 23.5) * gooStep;
     goo.part += goo.speed * gooStep;
     const gap = gooPitch(goo.part, shape) - shape.size;

@@ -895,7 +895,7 @@ function searchWidth() {
     return Math.min(320, (row.clientWidth - 2 * row.firstElementChild.offsetLeft) / rem * 16);
 }
 
-const searchGoo = makeGoo([...searchFrame.querySelectorAll("path")], { size: searchSize, corner: 0, gap: 12, left: searchSize - openWidth, right: 0 }, function (part) {
+const searchGoo = makeGoo([...searchFrame.querySelectorAll("path")], { size: searchSize, corner: searchSize / 2, gap: 12, left: searchSize - openWidth, right: 0 }, function (part) {
     searchButton.style.transform = `translateX(${((searchSize - openWidth) / 16 * part).toFixed(3)}rem)`;
     searchBox.style.opacity = clamp((part - 0.72) / 0.26);
 });
