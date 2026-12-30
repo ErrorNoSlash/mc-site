@@ -1,6 +1,4 @@
-/* FONTS: Monocraft (a free font in the style of the game's text, SIL OFL, fonts/Monocraft-OFL.txt)
-   for everything small, Pixelify Sans (SIL OFL, fonts/PixelifySans-OFL.txt) for the big words.
-   all served from this site instead of Google Fonts: no extra connections before the text can show */
+/* fonts: Minecraft (SIL OFL, fonts/Minecraft-OFL.txt) for everything, Monocraft (SIL OFL, fonts/Monocraft-OFL.txt) for the few signs it has not */
 @font-face {
     font-family: "Monocraft";
     src: url("../fonts/monocraft-regular.woff2") format("woff2");
@@ -28,14 +26,6 @@
     font-family: "Minecraft";
     src: url("../fonts/minecraft-bold.woff2") format("woff2");
     font-weight: 700;
-    font-display: swap;
-}
-
-/* Pixelify Sans: one variable file with every weight from 400 to 700 */
-@font-face {
-    font-family: "Pixelify Sans";
-    src: url("../fonts/pixelify-sans.woff2") format("woff2");
-    font-weight: 400 700;
     font-display: swap;
 }
 
@@ -77,7 +67,7 @@
     --fill-ease: cubic-bezier(0.65, 0, 0.35, 1);
     --cover: #3a7528;
     --pad: clamp(max(11px, 0.875rem), 2vw, 1.75rem);
-    --font-logo: "Pixelify Sans", "Minecraft", monospace;
+    --font-logo: "Minecraft", "Monocraft", monospace;
     --font-display: "Minecraft", "Monocraft", ui-monospace, monospace;
     --font-mono: "Minecraft", "Monocraft", ui-monospace, Menlo, Consolas, monospace;
     --font-pixel: "Minecraft", "Monocraft", ui-monospace, monospace;
@@ -637,7 +627,7 @@ html.is-framed body {
     visibility: hidden;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.35s var(--ease-out), visibility 0s 0.35s;
+    transition: opacity 0.2s 0.14s, visibility 0s 0.35s;
 
     &.is-open {
         visibility: visible;
@@ -646,10 +636,6 @@ html.is-framed body {
         transition: opacity 0.35s var(--ease-out);
     }
 
-    /* closing: the window shrinks a little while the veil fades */
-    &:not(.is-open) .panel {
-        transform: scale(0.96);
-    }
 }
 
 /* while a popup is open nothing behind it moves (splash, cursors): no work is spent
@@ -667,10 +653,9 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     width: min(38rem, 100%);
     max-height: 100%;
     border: 0.1875rem solid #000;
-    background: #282b35;
+    background: var(--texture) 0 0 / 2rem 2rem, #282b35;
     box-shadow: var(--bevel);
     animation: panel-in 0.35s var(--ease-pop);
-    transition: transform 0.35s var(--ease-out);
 
     &[hidden] {
         display: none;
@@ -682,7 +667,11 @@ body.popup-open .sheet :is(*, *::before, *::after) {
         grid-template-columns: 2.25rem minmax(0, 1fr) 2.25rem;
         align-items: center;
         gap: 0.5rem;
-        padding: var(--panel-pad) var(--panel-pad) 0.75rem;
+        margin: 0.1875rem 0.1875rem 1rem;
+        padding: 0.6rem calc(var(--panel-pad) - 0.1875rem);
+        border-bottom: 0.125rem solid #000;
+        background: #1b1e26;
+        box-shadow: 0 0.1875rem 0 #3c414d;
         text-align: center;
 
         & h2 {
@@ -732,6 +721,32 @@ body.popup-open .sheet :is(*, *::before, *::after) {
         gap: 0.5rem;
         padding: var(--panel-pad);
     }
+}
+
+/* the box between the button and the window (popupMorph.js) */
+.morph {
+    position: fixed;
+    z-index: -1;
+    border: 0.1875rem solid #000;
+    box-shadow: var(--bevel);
+}
+
+.panel.is-morphing {
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+    overflow: hidden;
+    animation: none;
+}
+
+.panel.is-morphing .panel-head {
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+}
+
+.is-away {
+    opacity: 0;
 }
 
 /* the small contact popup behind ds/ */
@@ -1240,9 +1255,15 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: var(--lighter);
+    background: var(--go);
+    box-shadow: var(--bevel-go);
     clip-path: inset(0 0 100% 0);
     pointer-events: none;
+}
+
+/* already green: it gets lighter */
+:is(.submit, .pill:is(.is-main, .is-active, [aria-pressed="true"]), .enforce[aria-pressed="true"]) > .fill {
+    background: var(--lighter);
 }
 
 /* offered when no mail app opens (mailHint.js) */
@@ -1255,6 +1276,12 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 
 .ping-bars {
     color: #5fe05a;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .has-fill:hover .ping-bars {
+        color: inherit;
+    }
 }
 
 .ping-off {
@@ -1287,7 +1314,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
         display: flex;
         margin: 0;
         color: #d6cdc8;
-        font: 700 11.5rem / 0.72 var(--font-logo);
+        font: 700 9rem / 0.95 var(--font-logo);
         text-shadow:
             0 0.02em 0 #8d837f,
             0 0.04em 0 #7a716e,
@@ -1314,8 +1341,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 .subtitle {
     margin: 0.5em 0 0;
     color: #d6cdc8;
-    font: 700 2.1rem / 1 var(--font-logo);
-    letter-spacing: 0.06em;
+    font: 700 1.9rem / 1 var(--font-logo);
     text-transform: uppercase;
     text-shadow: 0 0.08em 0 #67605d, 0 0.18em 0 #000, 0.08em 0.06em 0 #000, -0.08em 0.06em 0 #000, 0.08em 0.14em 0 #000, -0.08em 0.14em 0 #000, 0 -0.07em 0 #000;
 }
@@ -1451,7 +1477,8 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 /* things that fill in when pointed at also fill in when tapped */
 :is(.pill:not(:disabled), .nav-logo, .mc-button, .mc-close, .submit, .contact-link, .icon-link).is-pressed {
     border-color: var(--foreground);
-    background-image: linear-gradient(var(--lighter), var(--lighter));
+    background: var(--go);
+    box-shadow: var(--bevel-go);
 }
 
 /* a hotbar head lifts, like picking it up */

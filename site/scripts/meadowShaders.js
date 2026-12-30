@@ -99,17 +99,31 @@ void main() {
     vec3 n = vN;
     vec3 col = vColor;
     float sunP = sunNear(vClip.xy / vClip.z);
-    // leaves with holes and bark, 16 by 16 pixels on every side like the game's blocks
+    // leaves with holes and bark: 16 by 16 pixels, the same on every block like in the game
     if (vKind > 3.5) {
         vec3 lp = vLocal + 0.5;
         vec2 uv = abs(n.y) > 0.5 ? lp.xz : (abs(n.x) > 0.5 ? lp.zy : lp.xy);
-        vec2 tx = floor(min(uv, 0.999) * 16.0) + floor(vTip * 97.0) + n.xy * 23.0;
-        float near = 1.0 - smoothstep(16.0, 46.0, vDepth);
-        bool isLeaf = vKind < 4.5;
-        float spot = isLeaf ? h21(floor(tx / vec2(2.0, 1.0)) + 3.0) * 0.6 + h21(tx) * 0.4 : h21(vec2(tx.x, floor(tx.y / 5.0))) * 0.7 + h21(tx) * 0.3;
-        if (isLeaf && spot < 0.3 * step(0.5, near)) discard;
-        float light = n.y > 0.5 ? 1.0 : n.y < -0.5 ? 0.5 : abs(n.x) > 0.5 ? 0.62 : 0.82;
-        col *= mix(0.95, 0.55 + spot * 0.8, 0.35 + 0.65 * near) * light;
+        vec2 tx = floor(min(uv, 0.999) * 16.0);
+        float near = 1.0 - smoothstep(24.0, 60.0, vDepth);
+        float light = n.y > 0.5 ? 1.0 : n.y < -0.5 ? 0.55 : abs(n.x) > 0.5 ? 0.7 : 0.86;
+        float shade;
+        if (vKind < 4.5) {
+            // hanging leaves with gaps between them; the sides inside a crown are dark
+            float bit = n.x > 0.5 ? 0.0 : n.x < -0.5 ? 1.0 : n.y > 0.5 ? 2.0 : n.y < -0.5 ? 3.0 : 4.0;
+            bool isCovered = mod(floor(vTip / exp2(bit) + 0.01), 2.0) > 0.5;
+            float pair = floor(tx.x / 2.0), row = floor((tx.y + floor(h21(vec2(pair, 3.0)) * 4.0)) / 3.0);
+            float leaf = h21(vec2(pair, row) + 5.3), pixel = h21(tx + 41.7);
+            if (near > 0.3 && (leaf < 0.3 || pixel < 0.2)) discard;
+            shade = 0.72 + floor(leaf * 5.0) * 0.1 + (pixel > 0.78 ? 0.14 : 0.0);
+            if (isCovered) light *= 0.36;
+        } else {
+            // bark: every column its own brown, broken into long streaks
+            float up = tx.y + vTip * 16.0, own = h21(vec2(tx.x, 7.0) + n.xz * 13.0);
+            float streak = h21(vec2(tx.x + n.x * 31.0, floor((up + own * 9.0) / (4.0 + floor(own * 4.0)))));
+            shade = streak < 0.26 ? 0.4 : streak < 0.55 ? 0.62 : streak < 0.85 ? 0.82 : 1.06;
+            if (own < 0.2) shade *= 0.72;
+        }
+        col *= mix(vKind < 4.5 ? 0.8 : 0.62, shade, near) * light;
         gl_FragColor = vec4(hazeOf(col * uLight, vDepth, sunP), 1.0);
         return;
     }

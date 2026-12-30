@@ -17,7 +17,7 @@ const meadowColors = {
     stem: hexColor("#4A8C24"), leaf: hexColor("#2C5A16"), dirt: hexColor("#74491E")
 };
 // the leaves of the trees, dark and light
-const treeLeaves = [["#2C5226", "#3F6E34"], ["#A8430F", "#D8742A"], ["#7E1F18", "#B4372A"], ["#B8801A", "#DBA334"], ["#3E6B2C", "#5A8A3C"], ["#B4541A", "#E08A34"]];
+const treeLeaves = [["#3A6A34", "#477C3E"], ["#C4581A", "#D8702A"], ["#A02C22", "#B83C2C"], ["#D09A2A", "#DCAC3C"], ["#4F8038", "#5E9044"], ["#CC6420", "#DE8030"]];
 const flowerColors = ["#E0402C", "#F08030", "#F0B23A", "#C8341E", "#F2E6D2", "#7E9A34", "#F6F0EA", "#F2C83A"];
 
 // flowers: x, head, size, foot, petals, centre
@@ -214,41 +214,60 @@ function buildMeadow(focal, height, horizon, part) {
         }
     });
 
-    // trees like the game grows them: a trunk of logs, two wide rounds of leaves and two small ones on top
-    function putBlock(x, y, z, size, color, kind) {
-        put(layers.trees, x, y, z, size, size, size, shadeColor(hexColor(color), 0.92 + random() * 0.16), random(), 0, 0, 0, kind);
+    // trees like the game grows them; tip is the covered sides of leaves, and how high a log is
+    function putBlock(x, y, z, color, kind, tip) {
+        put(layers.trees, x, y, z, treeBlock, treeBlock, treeBlock, color, tip, 0, 0, 0, kind);
     }
-    function addTree(x, away, colors, tall, size) {
-        for (let up = 0; up < tall; up++) putBlock(x, (up + 0.5) * size, -away, size, "#5C4526", meadowKinds.log);
-        for (let up = tall - 3; up <= tall; up++) {
-            const reach = up < tall - 1 ? 2 : 1;
-            for (let a = -reach; a <= reach; a++) for (let b = -reach; b <= reach; b++) {
-                const isCorner = Math.abs(a) === reach && Math.abs(b) === reach;
-                if (isCorner && (up === tall || random() < 0.5)) continue;
-                if (!a && !b && up < tall) continue;
-                putBlock(x + a * size, (up + 0.5) * size, -away + b * size, size, colors[random() < 0.5 ? 0 : 1], meadowKinds.leaf);
+    // a crown: a reach in blocks for every layer, with ragged edges
+    function addCrown(x, away, color, bottom, reaches, ragged) {
+        const leaves = new Map();
+        reaches.forEach(function (reach, layer) {
+            const side = Math.ceil(reach);
+            for (let a = -side; a <= side; a++) for (let b = -side; b <= side; b++) {
+                const far = reaches.length > 4 ? Math.hypot(a, b) : Math.max(Math.abs(a), Math.abs(b)) + (Math.abs(a) === side && Math.abs(b) === side ? 0.4 : 0);
+                if (far > reach + 0.45 || far > reach - 0.7 && random() < ragged) continue;
+                leaves.set(a + "," + layer + "," + b, [a, layer, b]);
             }
-        }
+        });
+        leaves.forEach(function ([a, layer, b]) {
+            // which sides touch other leaves: those are dark
+            const covered = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1]].reduce(function (sum, side, bit) {
+                return leaves.has([a + side[0], layer + side[1], b + side[2]].join(",")) ? sum + Math.pow(2, bit) : sum;
+            }, 0);
+            putBlock(x + a * treeBlock, (bottom + layer + 0.5) * treeBlock, -away + b * treeBlock, color, meadowKinds.leaf, covered);
+        });
+    }
+    function addTree(x, away, colors, tall) {
+        for (let up = 0; up < tall; up++) putBlock(x, (up + 0.5) * treeBlock, -away, bark, meadowKinds.log, up);
+        addCrown(x, away, mixColors(hexColor(colors[0]), hexColor(colors[1]), random()), tall - 3, [2, 2, 1, 1], 0.12);
     }
     // the big one: a thick trunk and a wide crown over your head
-    function addBigTree(x, away, colors, tall, reach) {
-        const size = treeBlock;
-        for (let up = 0; up < tall; up++) for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) putBlock(x + (a - 0.5) * size, (up + 0.5) * size, -away + (b - 0.5) * size, size, "#4A3820", meadowKinds.log);
-        for (let up = -2; up <= 3; up++) for (let a = -reach; a <= reach; a++) for (let b = -reach; b <= reach; b++) {
-            const far = Math.hypot(a, up * 1.25, b) / (reach + 0.4);
-            if (far > 1 || far < 0.6 && up > -2 || random() < 0.06) continue;
-            putBlock(x + a * size, (tall + up + 0.5) * size, -away + b * size, size, colors[random() < 0.5 ? 0 : 1], meadowKinds.leaf);
-        }
+    function addBigTree(x, away, colors, tall) {
+        for (let up = 0; up < tall; up++) for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) putBlock(x + (a - 0.5) * treeBlock, (up + 0.5) * treeBlock, -away + (b - 0.5) * treeBlock, bark, meadowKinds.log, up);
+        addCrown(x, away, mixColors(hexColor(colors[0]), hexColor(colors[1]), 0.5), tall - 2, [2.6, 4.2, 4.6, 4, 3, 1.6], 0.3);
     }
-    function pickLeaves() { return treeLeaves[Math.floor(random() * treeLeaves.length)]; }
-    function treeSpot(away) { return (random() * 2 - 1) * halfWidth(away) * 0.95; }
+    const bark = hexColor("#7A5632"), spots = [];
+    // a free place, so the crowns do not grow into each other
+    function treeSpot(from, to) {
+        for (let tries = 0; tries < 12; tries++) {
+            const away = from + random() * (to - from), x = (random() * 2 - 1) * halfWidth(away) * 0.95;
+            const isFree = spots.every(function (spot) { return Math.hypot(spot[0] - x, spot[1] - away) > spot[2]; });
+            if (!isFree) continue;
+            spots.push([x, away, 3.8]);
+            return [x, away];
+        }
+        return null;
+    }
 
-    const bigSide = part % 2 ? 1 : -1;
-    if (part % 3 !== 1) addBigTree(bigSide * halfWidth(8.5) * (0.75 + random() * 0.2), 8.5 + random() * 2, treeLeaves[part % 2 ? 1 : 0], 5, 4);
-    [[13, 18, 2], [19, 30, 5], [32, 60, 12], [62, 120, 34]].forEach(function (ring) {
+    if (part % 3 !== 1) {
+        const away = 9 + random() * 2, x = (part % 2 ? 1 : -1) * halfWidth(away) * (0.72 + random() * 0.16);
+        spots.push([x, away, 5.4]);
+        addBigTree(x, away, treeLeaves[part % 2 ? 1 : 0], 6);
+    }
+    [[14, 19, 2], [20, 32, 5], [33, 60, 14], [62, 120, 36]].forEach(function (ring) {
         for (let index = 0; index < ring[2]; index++) {
-            const away = ring[0] + random() * (ring[1] - ring[0]);
-            addTree(treeSpot(away), away, pickLeaves(), 5 + Math.floor(random() * 2), treeBlock);
+            const spot = treeSpot(ring[0], ring[1]);
+            if (spot) addTree(spot[0], spot[1], treeLeaves[Math.floor(random() * treeLeaves.length)], 5 + Math.floor(random() * 2));
         }
     });
 

@@ -43,7 +43,7 @@
 
     <!-- fonts: served from this site, the stylesheet says which is which -->
     <link rel="preload" href="fonts/minecraft-regular.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="fonts/pixelify-sans.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/minecraft-bold.woff2" as="font" type="font/woff2" crossorigin>
 
     <!-- without javascript there is no status and no form -->
     <noscript>
@@ -68,6 +68,7 @@
     <script src="scripts/meadow.js" defer></script>
     <script src="scripts/popup.js" defer></script>
     <script src="scripts/panels.js" defer></script>
+    <script src="scripts/popupMorph.js" defer></script>
     <script src="scripts/card.js" defer></script>
     <script src="scripts/blockBreak.js" defer></script>
     <script src="scripts/textRoll.js" defer></script>
@@ -185,7 +186,7 @@
                 <p class="panel-players" id="panel-players"></p>
             </div>
             <div class="panel-buttons">
-                <button class="mc-button" type="button" data-panel="join">Join Server</button>
+                <button class="mc-button" type="button" data-popup="join">Join Server</button>
                 <button class="mc-button" type="button" id="panel-refresh">Refresh</button>
                 <button class="mc-button" type="button" data-close>Done</button>
             </div>
@@ -236,7 +237,7 @@
                 <div class="mc-list archive-list" id="panel-archive-list"></div>
             </div>
             <div class="panel-buttons">
-                <button class="mc-button" type="button" data-panel="status">Server List</button>
+                <button class="mc-button" type="button" data-popup="status">Server List</button>
                 <button class="mc-button" type="button" data-close>Done</button>
             </div>
         </section>
@@ -269,7 +270,7 @@
             <!-- the page's own request form moves in here while the popup is open -->
             <div class="panel-body" id="panel-form"></div>
             <div class="panel-buttons">
-                <button class="mc-button" type="button" data-panel="status">Server List</button>
+                <button class="mc-button" type="button" data-popup="status">Server List</button>
                 <button class="mc-button" type="button" id="panel-check">Already Asked?</button>
                 <button class="mc-button" type="button" data-close>Done</button>
             </div>
