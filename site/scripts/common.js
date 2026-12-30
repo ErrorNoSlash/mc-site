@@ -74,12 +74,12 @@ function timeAgo(iso) {
 
 /*big title: every letter its own <span>, so the CSS spreads them across the row*/
 function setTitleWord(word, label) {
-    document.querySelectorAll(".title .echo, .title h1").forEach(function (element) {
+    document.querySelectorAll(".logo h1").forEach(function (element) {
         element.replaceChildren(...[...word].map(function (letter) {
             return h("span", null, letter);
         }));
     });
-    const heading = document.querySelector(".title h1");
+    const heading = document.querySelector(".logo h1");
     if (heading) heading.setAttribute("aria-label", label || word);
 }
 
@@ -95,7 +95,7 @@ document.querySelectorAll("[data-contact-link]").forEach(function (element) {
 
 const svgNamespace = "http://www.w3.org/2000/svg";
 
-/*a tiny pixel drawing: rects is a list of [x, y, width, height, opacity?]*/
+/*a tiny pixel drawing: rects is a list of [x, y, width, height, opacity?, color?]*/
 function pixelSvg(width, height, rects, label) {
     const svg = document.createElementNS(svgNamespace, "svg");
     svg.setAttribute("viewBox", "0 0 " + width + " " + height);
@@ -107,13 +107,13 @@ function pixelSvg(width, height, rects, label) {
     } else {
         svg.setAttribute("aria-hidden", "true");
     }
-    for (const [x, y, w, hgt, opacity] of rects) {
+    for (const [x, y, w, hgt, opacity, color] of rects) {
         const rect = document.createElementNS(svgNamespace, "rect");
         rect.setAttribute("x", x);
         rect.setAttribute("y", y);
         rect.setAttribute("width", w);
         rect.setAttribute("height", hgt);
-        rect.setAttribute("fill", "currentColor");
+        rect.setAttribute("fill", color || "currentColor");
         if (opacity != null) rect.setAttribute("opacity", opacity);
         svg.append(rect);
     }
@@ -237,10 +237,15 @@ document.querySelectorAll(".splash").forEach(function (splash) {
     if (!lines.length) return;
     if (splash.hasAttribute("data-fixed")) return;
     let index = Math.floor(Math.random() * lines.length);
-    splash.textContent = lines[index];
+    // long lines are smaller, like in the game
+    function showLine() {
+        splash.textContent = lines[index];
+        splash.style.setProperty("--fit", Math.min(1, 16 / lines[index].length));
+    }
+    showLine();
     splash.addEventListener("click", function () {
         index = (index + 1) % lines.length;
-        splash.textContent = lines[index];
+        showLine();
         // restart the little pop
         splash.classList.remove("is-new");
         void splash.offsetWidth;
@@ -249,7 +254,7 @@ document.querySelectorAll(".splash").forEach(function (splash) {
 });
 
 /*phones have no hover: a tap gives the same small effect for a moment*/
-const pressable = ".pill, .nav-logo, .title h1 span, .splash, .address, .lead-cta, .server-row, .slot, .choice, .submit, .mc-button, .mc-close, .mc-entry, .admin-row, .contact-link, .icon-link";
+const pressable = ".pill, .nav-logo, .splash, .address, .slot, .choice, .submit, .mc-button, .mc-close, .mc-entry, .admin-row, .contact-link, .icon-link";
 document.addEventListener("touchstart", function (e) {
     const target = e.target.closest(pressable);
     if (!target) return;

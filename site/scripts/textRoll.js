@@ -1,5 +1,5 @@
 /*the words of the small buttons roll up or down, away from the mouse*/
-const rollLinks = ".nav-tabs .pill:not(.theme-toggle), .footer-chip";
+const rollLinks = ".corner a";
 
 function rollText(link) {
     if (link.children.length) return;

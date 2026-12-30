@@ -39,16 +39,6 @@ if (document.documentElement.hasAttribute("data-cover")) {
     if (list.contains("is-loading") || list.contains("is-arriving")) list.add("is-covered");
 }
 
-// dark unless light was picked before (theme.js saves it); the toggle only shows when this ran
-document.documentElement.classList.add("can-theme");
-try {
-    if (localStorage.getItem("theme") === "light") {
-        document.documentElement.dataset.theme = "light";
-        const bar = document.querySelector('meta[name="theme-color"]');
-        if (bar) bar.content = "#e4e4e4";
-    }
-} catch (error) { }
-
 // the squares of the ds logo in the page transition, smaller towards the bottom
 function logoSquares(columns, rows) {
     const blocks = ["1111...1111", "11.11.11...", "11..1.1111.", "11..1..1111", "11..1....11", "1111..1111."];
@@ -67,12 +57,11 @@ function logoSquares(columns, rows) {
 // the css shows the logo until pageTransition.js takes over
 if (document.documentElement.classList.contains("is-arriving")) {
     const columns = Math.ceil(window.innerWidth / 16), rows = Math.ceil(window.innerHeight / 16);
-    const color = document.documentElement.dataset.theme === "light" ? "%231a1a1a" : "%23ececec";
     const path = logoSquares(columns, rows).map(function (square) {
         const gap = (1 - square.side) / 2;
         return `M${(square.column + gap).toFixed(3)} ${(square.row + gap).toFixed(3)}h${square.side.toFixed(3)}v${square.side.toFixed(3)}h-${square.side.toFixed(3)}z`;
     }).join("");
-    const picture = `%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${columns} ${rows}' preserveAspectRatio='none'%3E%3Cpath fill='${color}' d='${path}'/%3E%3C/svg%3E`;
+    const picture = `%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${columns} ${rows}' preserveAspectRatio='none'%3E%3Cpath fill='%23fff' d='${path}'/%3E%3C/svg%3E`;
     document.documentElement.style.setProperty("--logo", `url("data:image/svg+xml,${picture}")`);
 }
 

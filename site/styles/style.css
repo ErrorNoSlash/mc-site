@@ -44,10 +44,17 @@
     --z-cursor: 2147483647;
     --black: #040507;
 
-    --background: var(--black);
-    --foreground: #ececec;
-    --surface: #1c1c1c;
-    --line-color: #8a8a8a;
+    /* the game's colours: slate buttons that turn green, white words */
+    --background: #16181f;
+    --foreground: #ffffff;
+    --surface: #434651;
+    --line-color: #565c67;
+    --go: #4a8f34;
+    --gem: #4fe3d3;
+    --bad: #ff5555;
+    --bevel: inset 0 0.1875rem 0 #6b757d, inset 0 -0.1875rem 0 #2c2f39, inset 0.1875rem 0 0 #565c67, inset -0.1875rem 0 0 #363944;
+    --bevel-go: inset 0 0.1875rem 0 #83c960, inset 0 -0.1875rem 0 #2c5d1e, inset 0.1875rem 0 0 #61a945, inset -0.1875rem 0 0 #3a7528;
+    --word-shadow: 0.125em 0.125em 0 rgb(0 0 0 / 0.55);
 
     /* form fields, scrollbars and the like follow the theme too */
     color-scheme: dark;
@@ -60,7 +67,7 @@
     --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
     --ease-pop: cubic-bezier(0.3, 1.5, 0.5, 1);
     --fill-ease: cubic-bezier(0.65, 0, 0.35, 1);
-    --cover: #2a2a2a;
+    --cover: #3a7528;
     --pad: clamp(max(11px, 0.875rem), 2vw, 1.75rem);
     --font-display: "Pixelify Sans", "Monocraft", ui-monospace, monospace;
     --font-mono: "Monocraft", ui-monospace, Menlo, Consolas, monospace;
@@ -69,51 +76,6 @@
 
     /* a faint block texture behind the sheet */
     --texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cg fill='%23fff' fill-opacity='.035'%3E%3Crect x='1' y='1' width='2' height='1'/%3E%3Crect x='5' y='2' width='1' height='2'/%3E%3Crect x='2' y='5' width='1' height='1'/%3E%3Crect x='6' y='6' width='2' height='1'/%3E%3Crect x='0' y='3' width='1' height='1'/%3E%3C/g%3E%3C/svg%3E");
-}
-
-/* light theme: only when picked with the toggle in the nav (theme.js) */
-:root[data-theme="light"] {
-    --background: #e4e4e4;
-    --foreground: #1a1a1a;
-    --surface: #f6f6f6;
-    --line-color: #6f6f6f;
-    --cover: #b9b9b9;
-    --texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cg fill='%23000' fill-opacity='.05'%3E%3Crect x='1' y='1' width='2' height='1'/%3E%3Crect x='5' y='2' width='1' height='2'/%3E%3Crect x='2' y='5' width='1' height='1'/%3E%3Crect x='6' y='6' width='2' height='1'/%3E%3Crect x='0' y='3' width='1' height='1'/%3E%3C/g%3E%3C/svg%3E");
-    color-scheme: light;
-}
-
-/* THEME SWITCH (theme.js): for the length of a switch nothing fades and nothing moves (the question card
-   is gone at once, the caret waits), so the page is restyled once and the picture in the circle
-   stays still while it grows, which phones need to keep up */
-.theme-switching,
-.theme-switching *,
-.theme-switching *::before,
-.theme-switching *::after {
-    transition: none !important;
-    animation-play-state: paused !important;
-}
-
-/* the old colours stay as they are under the circle */
-::view-transition-old(root) {
-    animation: none;
-}
-
-/* the new colours grow out of the toggle as a circle (theme.js sets where, how big and how long). in css,
-   so the circle is there from the very first frame */
-::view-transition-new(root) {
-    mix-blend-mode: normal;
-    animation: theme-reveal var(--reveal-time, 0.6s) var(--ease-out) both;
-}
-
-/* from nothing at the toggle to the far corner of the screen */
-@keyframes theme-reveal {
-    from {
-        clip-path: circle(0 at var(--reveal-x) var(--reveal-y));
-    }
-
-    to {
-        clip-path: circle(var(--reveal-radius) at var(--reveal-x) var(--reveal-y));
-    }
 }
 
 /* every element counts padding and border inside its width */
@@ -210,7 +172,7 @@ textarea {
 }
 
 /* rows made of columns get a line between them */
-:is(.nav, .lead, .content)>*+* {
+.nav>*+* {
     border-left: var(--line);
 }
 
@@ -263,8 +225,8 @@ textarea {
         transition: background-color 0.3s, color 0.3s, border-color 0.3s, box-shadow 0.3s;
 
         &:is(:not(.has-fill):hover, .is-active) {
-            background: var(--foreground);
-            color: var(--background);
+            background: var(--go);
+            color: var(--foreground);
         }
     }
 
@@ -284,22 +246,23 @@ textarea {
 
 /* button: square, minecraft has no round corners */
 .pill {
-    border: var(--line-width) solid var(--foreground);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    height: 1.9375rem;
+    height: 2.125rem;
     padding: 0 0.875rem 0.15rem;
+    border: 0.125rem solid #000;
     background: var(--surface);
-    color: inherit;
+    box-shadow: var(--bevel);
+    color: var(--foreground);
     font: 700 max(11px, 0.875rem)/1 var(--font-mono);
+    text-shadow: var(--word-shadow);
     white-space: nowrap;
     cursor: pointer;
-    transition: background-color 0.3s, color 0.3s, border-color 0.3s, box-shadow 0.3s;
 
-    &.is-active {
-        background: var(--foreground);
-        color: var(--background);
+    &:is(.is-active, .is-main, [aria-pressed="true"]) {
+        background: var(--go);
+        box-shadow: var(--bevel-go);
     }
 
     &:disabled {
@@ -307,161 +270,17 @@ textarea {
         cursor: default;
     }
 
-    @media (hover: hover) and (pointer: fine) {
-        &:not(:disabled):hover {
-            background: var(--foreground);
-            color: var(--background);
-        }
-    }
-
     &.small {
-        height: 1.65rem;
+        height: 1.85rem;
         padding: 0 0.7rem 0.1rem;
         font-size: max(11px, 0.75rem);
-    }
-
-    /* the main action of its block: filled */
-    &.is-main {
-        background: var(--foreground);
-        color: var(--background);
-    }
-}
-
-/* title: one huge word, letters spread over the row, two sliced echoes on top */
-.title {
-    height: clamp(10rem, 30vh, 18rem);
-    container-type: size;
-    position: relative;
-    overflow: hidden;
-    padding: 0 var(--pad) 0.6rem;
-
-    .title-label {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 1rem;
-        height: 2.5rem;
-        font-weight: 700;
-        letter-spacing: 0.04em;
-        white-space: nowrap;
-
-        .title-star {
-            font-size: 1.5em;
-            vertical-align: -0.1em;
-        }
-
-        /* the name may shrink with "..." instead of making the row wider than the screen */
-        .title-name {
-            min-width: 0;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        /* the status on the right, in a box: "online · 3/20" */
-        .title-meta {
-            display: inline-flex;
-            align-items: center;
-            padding: 0.3em 0.85em 0.35em;
-            border: var(--line-width) solid var(--foreground);
-            background: var(--surface);
-            font: 700 max(11px, 0.8125rem) / 1 var(--font-mono);
-            text-transform: uppercase;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            /* a solid box: no need for the frosted glass the other label gets */
-            -webkit-backdrop-filter: none;
-            backdrop-filter: none;
-        }
-
-        &>span {
-            padding: 0 0.35em;
-            background: color-mix(in srgb, var(--background) 25%, transparent);
-            -webkit-backdrop-filter: blur(0.2rem);
-            backdrop-filter: blur(0.2rem);
-        }
-    }
-
-    .echo,
-    & h1 {
-        display: flex;
-        justify-content: space-between;
-        margin: 0;
-        font: 900 min(calc(100cqw / 5.2), calc((100cqh - 3.7rem) / 1.44)) var(--font-display);
-        letter-spacing: -0.045em;
-        white-space: nowrap;
-    }
-
-    .echo {
-        overflow: hidden;
-        line-height: 0.78;
-    }
-
-    .echo-far {
-        height: 0.2em;
-        opacity: 0.3;
-    }
-
-    .echo-near {
-        height: 0.34em;
-        opacity: 0.65;
-    }
-
-    & h1 {
-        line-height: 0.9;
-    }
-
-    .title-label,
-    .echo,
-    & h1 {
-        position: relative;
-    }
-
-    /* down: the word goes hollow */
-    &[data-state="offline"] :is(h1, .echo) {
-        color: transparent;
-        -webkit-text-stroke: max(0.0625rem, 0.012em) var(--foreground);
-    }
-
-    /* still asking, or no answer: the word fades in and out */
-    &:is([data-state="loading"], [data-state="unknown"]) h1 {
-        animation: breathe 1.6s ease-in-out infinite;
-    }
-
-    /* a shorter word (admin page) */
-    &.compact {
-        height: clamp(8rem, 22vh, 13rem);
-
-        .echo,
-        & h1 {
-            font-size: min(calc(100cqw / 3.9), calc((100cqh - 3.7rem) / 1.44));
-        }
-    }
-
-    /* a long word (MINECRAFT, the main page): smaller letters, so all nine fit across the row */
-    &.wide {
-
-        .echo,
-        & h1 {
-            font-size: min(calc(100cqw / 8.2), calc((100cqh - 3.7rem) / 1.44));
-        }
     }
 }
 
 /* the meadow behind the whole box (meadow.js); its sky shows until the meadow is there */
 .sheet:has(.meadow) {
-    --glass: color-mix(in srgb, var(--background) 62%, transparent);
     position: relative;
     isolation: isolate;
-
-    & > :is(.nav, .ticker, .steps),
-    .servers,
-    .join {
-        background: var(--glass);
-    }
-}
-
-:root[data-theme="light"] .sheet:has(.meadow) {
-    --glass: color-mix(in srgb, var(--background) 76%, transparent);
 }
 
 .meadow {
@@ -470,7 +289,7 @@ textarea {
     z-index: -1;
     overflow: hidden;
     pointer-events: none;
-    background: linear-gradient(#777, #808080 23%, #0c0c0c 23%);
+    background: linear-gradient(#6a97f5, #c4daf2 23%, #8a3e14 23%);
 
     & canvas {
         display: block;
@@ -479,328 +298,9 @@ textarea {
     }
 }
 
-:root[data-theme="light"] .meadow {
-    background: linear-gradient(#a0a0a0, #dadada 23%, #4a4a4a 23%);
-}
-
 /* server down: the meadow goes quiet */
-.sheet:has(.title[data-state="offline"]) .meadow {
+.sheet:has(.logo[data-state="offline"]) .meadow {
     opacity: 0.45;
-}
-
-/* the words on the meadow: light with a hard shadow, like the game's logo */
-.sheet:has(.meadow) .title :is(h1, .echo) {
-    color: #ececec;
-    text-shadow: 0.045em 0.045em 0 #040507;
-}
-
-/* hero: the title and the intro row over one world */
-.hero {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    flex: none;
-
-    &>.row {
-        position: relative;
-    }
-
-    /* the 360° strip is drawn twice side by side; sliding one width loops it */
-    .panorama {
-        position: absolute;
-        inset: 0;
-        overflow: hidden;
-        pointer-events: none;
-
-        & canvas {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: calc(var(--panorama-width, 100%) * 2);
-            height: var(--panorama-height, 100%);
-            image-rendering: pixelated;
-            animation: turn var(--panorama-turn, 200s) linear infinite;
-            will-change: transform;
-        }
-
-        &.is-paused canvas {
-            animation-play-state: paused;
-        }
-
-        /* the game's title-screen shading: a little darker at the top and the bottom */
-        &::after {
-            content: "";
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(to bottom,
-                    color-mix(in srgb, var(--background) 40%, transparent),
-                    transparent 30%,
-                    transparent 65%,
-                    color-mix(in srgb, var(--background) 35%, transparent));
-        }
-    }
-
-    /* server down: the world goes quiet */
-    &:has(.title[data-state="offline"]) .panorama {
-        opacity: 0.45;
-
-        & canvas {
-            animation-play-state: paused;
-        }
-    }
-
-    /* the intro and the addresses sit on frosted glass so they stay readable */
-    .lead :is(.lead-text, .lead-address) {
-        background: color-mix(in srgb, var(--background) 40%, transparent);
-        -webkit-backdrop-filter: blur(0.25rem);
-        backdrop-filter: blur(0.25rem);
-    }
-}
-
-/* lead: intro / addresses / inverted jump button */
-.lead {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 3fr);
-
-    .lead-text {
-        padding: clamp(max(11px, 0.6rem), 1.5vh, 1.25rem) var(--pad);
-
-        & p {
-            margin: 0 0 0.75rem;
-            font: 600 clamp(1.1rem, 2.2vw, 1.9rem) / 1.2 var(--font-display);
-            letter-spacing: -0.01em;
-        }
-
-        & em {
-            font: normal 400 clamp(1rem, 1.6vw, 1.4rem) var(--font-display);
-            opacity: 0.55;
-        }
-    }
-
-    .lead-address {
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        gap: 0.15rem;
-
-        /* the same address for java and bedrock: shown once, with a label that says so */
-        &[data-same] {
-            &> :nth-child(-n+2) {
-                display: none;
-            }
-
-            .same-only {
-                display: inline;
-            }
-        }
-    }
-
-    /* the address: the biggest thing in the intro row, it's what people come for */
-    .address {
-        font-size: clamp(1.35rem, 2.5vw, 2.3rem);
-    }
-
-    .lead-cta {
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        min-height: 7.5rem;
-        background: var(--foreground);
-        color: var(--background);
-        /* a stepped, pixel-style corner */
-        clip-path: polygon(0 0, 100% 0, 100% calc(100% - 2rem),
-                calc(100% - 0.5rem) calc(100% - 2rem), calc(100% - 0.5rem) calc(100% - 1.5rem),
-                calc(100% - 1rem) calc(100% - 1.5rem), calc(100% - 1rem) calc(100% - 1rem),
-                calc(100% - 1.5rem) calc(100% - 1rem), calc(100% - 1.5rem) calc(100% - 0.5rem),
-                calc(100% - 2rem) calc(100% - 0.5rem), calc(100% - 2rem) 100%, 0 100%);
-        transition: opacity 0.3s;
-
-        &:not(.has-fill):hover {
-            opacity: 0.85;
-        }
-
-        .arrow {
-            font: 900 clamp(2.25rem, 6vw, 5.5rem) / 1 var(--font-display);
-        }
-
-        /* what the button does, in big letters */
-        .cta-words {
-            font: 900 clamp(1.1rem, 2vw, 1.9rem) / 1 var(--font-display);
-            letter-spacing: -0.01em;
-        }
-    }
-}
-
-/* the server address: click to copy */
-.address {
-    position: relative;
-    justify-self: start;
-    width: fit-content;
-    max-width: 100%;
-    margin: 0 0 0.6rem;
-    padding: 0;
-    border: none;
-    background: none;
-    font: 800 clamp(1.05rem, 1.9vw, 1.6rem) / 1.2 var(--font-display);
-    text-align: left;
-    overflow-wrap: anywhere;
-    cursor: copy;
-
-    /* the dashed line under the address: hidden until pointed at */
-    text-decoration: underline dashed 0.125rem transparent;
-    text-underline-offset: 0.5em;
-    transition: text-decoration-color 0.3s var(--ease-out), text-underline-offset 0.3s var(--ease-out);
-
-    /* the small "copy" chip after the address */
-    &::after {
-        content: "copy";
-        display: inline-block;
-        margin-left: 0.5rem;
-        padding: 0.2rem 0.55rem;
-        border: var(--line-width) solid currentColor;
-        font: 700 max(11px, 0.625rem) / 1 var(--font-mono);
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-        vertical-align: 0.35em;
-        opacity: 0.45;
-        transition: opacity 0.3s var(--ease-out), background 0.3s var(--ease-out), color 0.3s var(--ease-out);
-    }
-
-    /* pointing at it: the line fades in and slides up under the address, the chip fills in */
-    &:is(:hover, :focus-visible) {
-        text-decoration-color: currentColor;
-        text-underline-offset: 0.25em;
-
-        &::after {
-            opacity: 1;
-            background: var(--foreground);
-            color: var(--background);
-        }
-    }
-
-    /* copied: the chip says so with a tick and pops in, the address dims for a moment */
-    &.is-copied {
-        text-decoration-color: transparent;
-        animation: copied-flash 0.5s ease-in-out;
-
-        &::after {
-            content: "\2713  copied!";
-            opacity: 1;
-            background: var(--foreground);
-            color: var(--background);
-            animation: copied-pop 0.35s var(--ease-pop);
-        }
-    }
-}
-
-/* content: servers | request form */
-.content {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-}
-
-/* how to join: its label, then three steps side by side, a line between them */
-.steps {
-    grid-template-columns: auto repeat(3, minmax(0, 1fr));
-
-    &>*+* {
-        border-left: var(--line);
-    }
-}
-
-/* "how to join", in front of the three steps */
-.steps-label {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding: 0.5rem var(--pad);
-
-    & b {
-        font: 900 clamp(1.5rem, 2.6vw, 2.3rem) / 0.95 var(--font-display);
-    }
-}
-
-/* one step, like a contact link: its small number, the big word with a line under it, its button on the right */
-.step {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-rows: auto auto;
-    align-items: end;
-    column-gap: clamp(max(11px, 0.6rem), 1.2vw, 1rem);
-    padding: 0.4rem var(--pad) 0.5rem;
-    border: none;
-    background: none;
-    color: inherit;
-    text-align: left;
-    cursor: pointer;
-    transition: background-color 0.3s, color 0.3s;
-
-    /* the keyboard gets the same fill as the mouse */
-    &:focus-visible {
-        background: var(--foreground);
-        color: var(--background);
-    }
-
-    /* the address was copied: the button says so for a moment (copy.js adds is-copied) */
-    &.is-copied {
-        .step-go-label {
-            display: none;
-        }
-
-        .step-go::before {
-            content: "COPIED \2713";
-            animation: copied-pop 0.35s var(--ease-pop);
-        }
-    }
-}
-
-/* the step's number, small and at the top, like the numbers on the contact links */
-.step-number {
-    grid-column: 1;
-    grid-row: 1 / 3;
-    align-self: start;
-    padding-top: 0.2rem;
-    font-size: max(11px, 0.6875rem);
-    opacity: 0.6;
-}
-
-/* the step itself: one heavy word */
-.step-name {
-    grid-column: 2;
-    grid-row: 1;
-    font: 900 clamp(1.4rem, 2.2vw, 2rem) / 0.95 var(--font-display);
-    letter-spacing: -0.02em;
-}
-
-/* what the step means, under the word */
-.step-detail {
-    grid-column: 2;
-    grid-row: 2;
-    margin-top: 0.25rem;
-    font-size: max(11px, 0.75rem);
-    opacity: 0.65;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-/* the step's button on the right, like the GO buttons on the contact site */
-.step-go {
-    grid-column: 3;
-    grid-row: 1 / 3;
-    align-self: center;
-}
-
-/* pointing at a step: the whole box fills in, its button flips the other way */
-@media (hover: hover) and (pointer: fine) {
-    .step:not(.has-fill):hover {
-        background: var(--foreground);
-        color: var(--background);
-
-        .step-go {
-            border-color: var(--background);
-            background: var(--background);
-            color: var(--foreground);
-        }
-    }
 }
 
 /* the arrow in a button or link card (GO ↗, NameMC ↗): a pixel arrow, one pixel as wide as the pixels of
@@ -824,14 +324,6 @@ textarea {
 :is(a, button):is(:hover, :focus-visible) .go-arrow {
     transform: translateX(0.15em);
     mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath d='M0 3h7v1H0zM3 0h1v1H3zM4 1h1v1H4zM5 2h1v1H5zM5 4h1v1H5zM4 5h1v1H4zM3 6h1v1H3z'/%3E%3C/svg%3E");
-}
-
-/* the two halves of the content row */
-.servers,
-.join {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
 }
 
 /* the terminal line at the top of a block */
@@ -871,110 +363,6 @@ textarea {
     }
 }
 
-/* the list of servers under the /ping line */
-.server-list {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-}
-
-/* one server: number, name + details, player count + ping bars */
-.server-row {
-    display: grid;
-    grid-template-columns: 2.25rem minmax(0, 1fr) auto;
-    align-items: center;
-    gap: clamp(max(11px, 0.625rem), 2vw, 1.25rem);
-    padding: 0.9rem var(--pad);
-    border-bottom: var(--line);
-
-    &:last-child {
-        border-bottom: none;
-    }
-
-    /* it opens its server popup */
-    &:is([data-server], [data-archive]) {
-        cursor: pointer;
-    }
-
-    /* the archived worlds: last, quieter than the live ones */
-    &.is-archive {
-        opacity: 0.7;
-    }
-
-    .server-number {
-        font-size: max(11px, 0.75rem);
-        opacity: 0.6;
-    }
-
-    /* the name in capitals, like the links on the contact site */
-    .server-name {
-        display: block;
-        font: 900 clamp(1.35rem, 2.6vw, 2.1rem) / 1.05 var(--font-display);
-        letter-spacing: -0.02em;
-        text-transform: uppercase;
-        overflow-wrap: anywhere;
-    }
-
-    .server-detail {
-        display: block;
-        margin-top: 0.2rem;
-        font-size: max(11px, 0.75rem);
-        opacity: 0.65;
-        overflow-wrap: anywhere;
-    }
-
-    /* players and ping bars (or OFF and the crossed-out signal, or the archive arrow) in a box;
-       every box the same size, its contents centred */
-    .server-state {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 0.6rem;
-        width: 6.5rem;
-        height: 2.25rem;
-        padding: 0 0.5rem;
-        border: var(--line-width) solid currentColor;
-        font: 700 max(11px, 0.875rem) var(--font-pixel);
-        white-space: nowrap;
-    }
-
-    .ping-bars {
-        width: 1.125rem;
-        height: 1.25rem;
-    }
-
-    /* the proxy everyone joins through: inverted */
-    &.is-network {
-        --tick: var(--foreground);
-        background: var(--foreground);
-        color: var(--background);
-
-        .server-number {
-            opacity: 1;
-            font-weight: 700;
-        }
-    }
-
-    &.is-offline {
-        .server-name {
-            text-decoration: line-through;
-            text-decoration-thickness: 0.08em;
-            opacity: 0.55;
-        }
-    }
-
-    /* turned off on purpose: dimmed, but not struck through like a server that is down */
-    &.is-off {
-        .server-name {
-            opacity: 0.55;
-        }
-    }
-
-    &.is-loading {
-        opacity: 0.6;
-    }
-}
-
 /* request form */
 .request-form {
     position: relative;
@@ -985,21 +373,20 @@ textarea {
     /* its fields: a dark, sunken box like minecraft's text fields */
     .field :is(input, textarea) {
         padding: 0.7rem 0.95rem;
-        border: 0.125rem solid color-mix(in srgb, var(--foreground) 22%, transparent);
-        background: var(--background);
-        box-shadow: inset 0.2rem 0.2rem 0 rgb(0 0 0 / 0.45);
+        border: 0.125rem solid #8b8f99;
+        background: #000;
         caret-color: var(--foreground);
         transition: border-color 0.2s;
 
         /* pointing at a field: its edge lights up a little */
         &:hover {
-            border-color: color-mix(in srgb, var(--foreground) 45%, transparent);
+            border-color: #c4c8d0;
         }
 
         /* typing in a field: the edge goes fully white, the box stays sunken (nothing sticks out) */
         &:focus {
             border-color: var(--foreground);
-            box-shadow: inset 0.2rem 0.2rem 0 rgb(0 0 0 / 0.45);
+            box-shadow: none;
         }
 
         /* the example text: quieter */
@@ -1018,34 +405,6 @@ textarea {
     .field .caption {
         opacity: 0.85;
     }
-}
-
-/* light mode: a lighter sunken shadow, black would look like a hole */
-:root[data-theme="light"] .request-form .field :is(input, textarea) {
-    box-shadow: inset 0.2rem 0.2rem 0 rgb(0 0 0 / 0.08);
-}
-
-/* on the page the form sits on a rounded card, like the whoami card on the contact site
-   (the one round thing on the page) */
-.join .request-form {
-    margin: clamp(max(11px, 0.75rem), 1.2vw, 1.25rem);
-    padding: clamp(1rem, 1.4vw, 1.5rem) clamp(1.2rem, 2vw, 2rem);
-    gap: 0.75rem;
-    border-radius: 1.25rem;
-    background: var(--surface);
-}
-
-/* the little { whitelist } label of the card, like { whoami } */
-.form-tag {
-    font-size: max(11px, 0.6875rem);
-    opacity: 0.6;
-}
-
-/* on the page it sits in the card's top right corner, so it costs no row */
-.join .form-tag {
-    position: absolute;
-    top: clamp(1rem, 1.4vw, 1.5rem);
-    right: clamp(1.2rem, 2vw, 2rem);
 }
 
 /* in the join popup the window is already the frame: no padding and no label there */
@@ -1090,14 +449,16 @@ textarea {
         align-items: center;
         height: 2.25rem;
         padding: 0 1.1rem 0.15rem;
-        border: var(--line-width) solid var(--foreground);
+        border: 0.125rem solid #000;
         background: var(--surface);
+        box-shadow: var(--bevel);
         font-weight: 700;
+        text-shadow: var(--word-shadow);
     }
 
     & input:checked + span {
-        background: var(--foreground);
-        color: var(--background);
+        background: var(--go);
+        box-shadow: var(--bevel-go);
     }
 
     & input:focus-visible + span {
@@ -1114,9 +475,9 @@ textarea {
     & :is(input, textarea) {
         width: 100%;
         padding: 0.7rem 0.8rem;
-        border: var(--line);
+        border: 0.125rem solid #8b8f99;
         border-radius: 0;
-        background: var(--surface);
+        background: #000;
         font-weight: 700;
         font-size: 1.05rem;
         resize: vertical;
@@ -1124,7 +485,6 @@ textarea {
         &:focus {
             outline: none;
             border-color: var(--foreground);
-            box-shadow: 0.25rem 0.25rem 0 var(--foreground);
         }
 
         &::placeholder {
@@ -1155,45 +515,21 @@ textarea {
     overflow: hidden;
 }
 
-/* the big submit row, fills with a circle like the contact links */
+/* the big send button */
 .submit {
-    position: relative;
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 1rem;
-    padding: 0.85rem 1.1rem;
-    border: var(--line-width) solid var(--foreground);
-    background: none;
-    font: 800 clamp(1.3rem, 2.4vw, 1.9rem) / 1 var(--font-display);
-    letter-spacing: -0.02em;
+    padding: 0.85rem 1.1rem 0.95rem;
+    border: 0.125rem solid #000;
+    background: var(--go);
+    box-shadow: var(--bevel-go);
+    color: var(--foreground);
+    font: 700 clamp(1.2rem, 2.2vw, 1.6rem) / 1 var(--font-display);
     text-align: left;
-    overflow: hidden;
+    text-shadow: var(--word-shadow);
     cursor: pointer;
-    z-index: 0;
-    transition: color 0.6s;
-
-    &::after {
-        content: "";
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        width: 150%;
-        min-height: 150%;
-        aspect-ratio: 1;
-        background: var(--foreground);
-        transform: translate(-50%, -50%) scale(0);
-        transition: transform 0.6s;
-        z-index: -1;
-    }
-
-    &:not(:disabled):is(:not(.has-fill):hover, :focus-visible) {
-        color: var(--background);
-
-        &::after {
-            transform: translate(-50%, -50%) scale(1);
-        }
-    }
 
     .link-go {
         font: 700 max(11px, 0.875rem) var(--font-mono);
@@ -1225,8 +561,8 @@ textarea {
 
     &[data-tone="error"] {
         padding: 0.6rem 0.75rem;
-        background: var(--foreground);
-        color: var(--background);
+        background: #7a1d1d;
+        color: var(--foreground);
     }
 
     &[data-tone="wait"] {
@@ -1275,100 +611,6 @@ html.is-framed body {
     }
 }
 
-/* the main page's footer: one filled bar inside the row, like the contact site's */
-.site-footer:has(.footer-pill) {
-    display: block;
-    padding: 0.55rem;
-
-    /* the narrowest phones: less room on the sides, so the bar keeps its one line */
-    @media (max-width: 19.375rem) {
-        padding-inline: 0.25rem;
-    }
-}
-
-/* the bar itself: the name, the year and small blocks, centred on desktop, the name left and the blocks right
-   on phones (the same bar as on the blog and the other sites, only square, minecraft has no round corners) */
-.footer-pill {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem 1rem;
-    /* as tall as the old footer: the same padding around a line of the same height (see the blocks) */
-    padding: 0.4rem 0.4rem 0.45rem 1rem;
-    background: var(--foreground);
-    color: var(--background);
-
-    /* desktop: everything centred in the bar, like the old footer, with even room on both ends */
-    @media (min-width: 761px) {
-        justify-content: center;
-        gap: 1.25rem;
-        padding-inline: 0.4rem;
-    }
-
-    /* the narrowest phones (a folded phone is 280px wide): a little less room, so it still fits on one line */
-    @media (max-width: 19.375rem) {
-        gap: 0.5rem;
-        padding-left: 0.625rem;
-    }
-
-    /* narrower still: the two halves stack, centred */
-    @media (max-width: 17.1875rem) {
-        justify-content: center;
-        padding: 0.5rem;
-    }
-
-    /* each half on one line: the name and the year lined up on their text, the blocks side by side */
-    &>span {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.375rem;
-    }
-
-    /* the name: in the pixel title font, small */
-    & b {
-        font: 700 max(11px, 0.9375rem) / 1 var(--font-display);
-        text-transform: uppercase;
-    }
-
-    /* the year: small mono, faded */
-    & small {
-        font: 400 max(11px, 0.6875rem) var(--font-mono);
-        opacity: 0.55;
-    }
-
-    /* a block in the footer bar: a small square in the page colours that turns into an outline when pointed at */
-    .footer-chip {
-        padding-inline: 0.6rem;
-        background: var(--background);
-        box-shadow: inset 0 0 0 var(--line-width) var(--background);
-        color: var(--foreground);
-        /* one line as tall as a line of the old footer's 12px text, so the bar keeps its height */
-        font: 700 max(11px, 0.6875rem) / 1.125rem var(--font-mono);
-        text-decoration: none;
-        transition: background-color 0.3s, color 0.3s;
-
-        /* the narrowest phones: a little slimmer */
-        @media (max-width: 19.375rem) {
-            padding-inline: 0.45rem;
-        }
-
-        /* reached with the keyboard */
-        &:focus-visible {
-            background: transparent;
-            color: var(--background);
-        }
-
-        /* pointed at, only where there is a mouse, so a tap does not leave it outlined on a phone */
-        @media (hover: hover) and (pointer: fine) {
-            &:hover {
-                background: transparent;
-                color: var(--background);
-            }
-        }
-    }
-}
-
 /* popups: a dark veil + a panel drawn like the game's menu screens (ds/ / status? / join?) */
 .veil {
     position: fixed;
@@ -1380,8 +622,8 @@ html.is-framed body {
     /* no live blur here: blurring the whole window was redone on every frame and lagged badly on
        Windows. a dark tint with a faint pixel checker, like the game's menu background, costs nothing */
     background:
-        repeating-conic-gradient(color-mix(in srgb, var(--foreground) 5%, transparent) 0 25%, transparent 0 50%) 0 0 / 0.5rem 0.5rem,
-        color-mix(in srgb, var(--background) 82%, transparent);
+        repeating-conic-gradient(rgb(255 255 255 / 0.04) 0 25%, transparent 0 50%) 0 0 / 0.5rem 0.5rem,
+        rgb(10 11 15 / 0.66);
     /* pointer-events off keeps the hidden buttons from being tapped */
     visibility: hidden;
     opacity: 0;
@@ -1415,12 +657,9 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     flex-direction: column;
     width: min(38rem, 100%);
     max-height: 100%;
-    border: 0.1875rem solid var(--foreground);
-    background: var(--background);
-    box-shadow:
-        inset 0.25rem 0.25rem 0 color-mix(in srgb, var(--foreground) 14%, transparent),
-        inset -0.25rem -0.25rem 0 color-mix(in srgb, #000 35%, transparent),
-        0.5rem 0.5rem 0 color-mix(in srgb, var(--foreground) 22%, transparent);
+    border: 0.1875rem solid #000;
+    background: #282b35;
+    box-shadow: var(--bevel);
     animation: panel-in 0.35s var(--ease-pop);
     transition: transform 0.35s var(--ease-out);
 
@@ -1441,7 +680,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
             grid-column: 2;
             margin: 0;
             font: 700 clamp(1.1rem, 3vw, 1.4rem) / 1.2 var(--font-pixel);
-            text-shadow: 0.125rem 0.125rem 0 color-mix(in srgb, var(--foreground) 25%, transparent);
+            text-shadow: var(--word-shadow);
         }
 
         .mc-close {
@@ -1573,7 +812,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     cursor: pointer;
     transition: transform 0.2s var(--ease-out);
 
-    &:is(:hover, :focus-visible) {
+    &:is(:not(.has-fill):hover, :not(.has-fill):focus-visible) {
         transform: translateY(-0.125rem);
     }
 
@@ -1608,7 +847,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 
     & li {
         display: grid;
-        grid-template-columns: 3.25rem minmax(0, 1fr);
+        grid-template-columns: 3.25rem 1rem minmax(0, 1fr);
         gap: 0.75rem;
     }
 
@@ -1618,54 +857,30 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     }
 }
 
-/* the one big link to the contact site, filling in from the middle like the send button */
+/* the one big link to the contact site */
 .contact-link {
-    position: relative;
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 1rem;
     padding: 0.75rem 1rem;
-    border: 0.125rem solid var(--foreground);
-    overflow: hidden;
-    z-index: 0;
-    transition: color 0.4s var(--ease-out);
+    border: 0.125rem solid #000;
+    background: var(--surface);
+    box-shadow: var(--bevel);
 
     & b {
         display: block;
-        font: 800 1.5rem / 1.1 var(--font-display);
+        font: 700 1.5rem / 1.1 var(--font-display);
     }
 
     & small {
         font-size: max(11px, 0.75rem);
-        opacity: 0.6;
+        opacity: 0.75;
     }
 
     .link-go {
         font: 700 max(11px, 0.875rem) var(--font-mono);
         white-space: nowrap;
-    }
-
-    &::after {
-        content: "";
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        width: 150%;
-        min-height: 150%;
-        aspect-ratio: 1;
-        background: var(--foreground);
-        transform: translate(-50%, -50%) scale(0);
-        transition: transform 0.5s var(--ease-out);
-        z-index: -1;
-    }
-
-    &:is(:not(.has-fill):hover, :focus-visible, .is-pressed) {
-        color: var(--background);
-
-        &::after {
-            transform: translate(-50%, -50%) scale(1);
-        }
     }
 }
 
@@ -1680,18 +895,9 @@ body.popup-open .sheet :is(*, *::before, *::after) {
         display: grid;
         place-items: center;
         aspect-ratio: 1;
-        border: 0.125rem solid var(--foreground);
+        border: 0.125rem solid #000;
         background: var(--surface);
-        box-shadow:
-            inset 0.1875rem 0.1875rem 0 color-mix(in srgb, var(--foreground) 22%, transparent),
-            inset -0.1875rem -0.1875rem 0 color-mix(in srgb, #000 35%, transparent);
-        transition: background 0.2s var(--ease-out), color 0.2s var(--ease-out), transform 0.3s var(--ease-pop);
-
-        &:is(:not(.has-fill):hover, :focus-visible, .is-pressed) {
-            background: var(--foreground);
-            color: var(--background);
-            transform: translateY(-0.125rem);
-        }
+        box-shadow: var(--bevel);
     }
 
     & svg {
@@ -1719,42 +925,33 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     width: 2.25rem;
     height: 2.25rem;
     padding: 0;
-    border: 0.125rem solid var(--foreground);
+    border: 0.125rem solid #000;
     background: var(--surface);
+    box-shadow: var(--bevel);
+    color: var(--foreground);
     font: 700 max(11px, 0.875rem) / 1 var(--font-pixel);
     cursor: pointer;
-    transition: background 0.2s var(--ease-out), color 0.2s var(--ease-out);
-
-    &:is(:hover, :focus-visible) {
-        background: var(--foreground);
-        color: var(--background);
-    }
 }
 
-/* a game menu button: flat face, light top-left edge, dark bottom-right edge, inverted when pointed at */
+/* a game menu button: a slate face, light on top, dark below */
 .mc-button {
     flex: 1 1 8rem;
-    text-align: center;
-    padding: 0.6rem 1rem 0.7rem;
-    border: 0.125rem solid var(--foreground);
+    padding: 0.7rem 1rem 0.8rem;
+    border: 0.125rem solid #000;
     background: var(--surface);
-    box-shadow:
-        inset 0.1875rem 0.1875rem 0 color-mix(in srgb, var(--foreground) 22%, transparent),
-        inset -0.1875rem -0.1875rem 0 color-mix(in srgb, #000 35%, transparent);
-    font: 700 max(11px, 0.875rem) / 1 var(--font-pixel);
-    text-shadow: 0.125rem 0.125rem 0 color-mix(in srgb, var(--foreground) 20%, transparent);
+    box-shadow: var(--bevel);
+    color: var(--foreground);
+    font: 400 max(11px, 0.9375rem) / 1 var(--font-pixel);
+    text-align: center;
+    text-shadow: var(--word-shadow);
     cursor: pointer;
-    transition: background 0.2s var(--ease-out), color 0.2s var(--ease-out), box-shadow 0.15s var(--ease-out), transform 0.15s var(--ease-out);
 
-    &:is(:not(.has-fill):hover, :focus-visible) {
-        background: var(--foreground);
-        color: var(--background);
-        text-shadow: none;
+    &:not(.has-fill):hover {
+        background: var(--go);
+        box-shadow: var(--bevel-go);
     }
 
-    /* pressed: the bevel flips and the button sinks a hair, like the game's buttons */
     &:active {
-        box-shadow: inset 0.1875rem 0.1875rem 0 color-mix(in srgb, #000 35%, transparent);
         transform: translateY(0.0625rem);
     }
 }
@@ -1764,9 +961,8 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     display: grid;
     gap: 0.25rem;
     padding: 0.375rem;
-    border: 0.125rem solid var(--foreground);
-    background: color-mix(in srgb, var(--foreground) 6%, var(--background));
-    box-shadow: inset 0.1875rem 0.1875rem 0 color-mix(in srgb, #000 30%, transparent);
+    border: 0.125rem solid #000;
+    background: #101218;
 }
 
 /* one server: icon, name with a grey line under it, players and ping bars */
@@ -1820,8 +1016,8 @@ body.popup-open .sheet :is(*, *::before, *::after) {
             content: "\2713  copied!";
             margin-left: 0.5rem;
             padding: 0 0.35rem;
-            background: var(--foreground);
-            color: var(--background);
+            background: var(--go);
+            color: var(--foreground);
             font-weight: 700;
         }
 
@@ -1898,9 +1094,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 .world-thumb {
     width: 4rem;
     height: 4rem;
-    border: 0.125rem solid var(--foreground);
-    background: var(--background);
-    box-shadow: 0.1875rem 0.1875rem 0 color-mix(in srgb, #000 40%, transparent);
+    border: 0.125rem solid #000;
 }
 
 /* how big the world's backup is, in a box like the server list's */
@@ -1928,22 +1122,20 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 
 /* admin page */
 
-/* the login screen: the title and the login window fill the window over the turning world */
+/* the login screen: the logo and the login window over the meadow */
 .login-screen {
     flex: 1 0 auto;
-
-    /* the world fills a lot more of the window here than on the main page, so it stays quieter
-       behind the login window */
-    .panorama {
-        opacity: 0.55;
-    }
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 3rem;
+    padding: 2rem var(--pad);
 }
 
-/* the window sits in the middle of the world, like the menu buttons on the game's title screen */
 .login-view {
-    flex: 1 0 auto;
+    display: grid;
     place-items: center;
-    padding: clamp(1.5rem, 6vh, 4rem) var(--pad);
+    width: 100%;
 }
 
 /* the login window: a little narrower than the popups */
@@ -1995,53 +1187,9 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 /* small notice bar under the nav (errors, "saved") */
 .notice {
     padding: 0.55rem 0.875rem;
-    background: var(--foreground);
-    color: var(--background);
+    background: var(--go);
+    color: var(--foreground);
     font-weight: 700;
-}
-
-/* the pages for a wrong address, no mail app and no javascript: a game window on the meadow */
-.notice-screen {
-    flex: 1 0 auto;
-
-    & > .row {
-        border-bottom: none;
-    }
-}
-
-.notice-view {
-    flex: 1 0 auto;
-    place-items: center;
-    padding: clamp(1.5rem, 6vh, 4rem) var(--pad);
-}
-
-.notice-body {
-    line-height: 1.7;
-
-    & p {
-        margin: 0 0 0.75rem;
-    }
-
-    & a {
-        text-decoration: underline;
-        text-underline-offset: 0.25em;
-    }
-}
-
-a.mc-button {
-    display: block;
-}
-
-/* the board of leds */
-.ticker {
-    display: block;
-    height: clamp(1.75rem, 3.4vw, 2.25rem);
-    overflow: hidden;
-}
-
-.led-track {
-    height: 100%;
-    will-change: transform;
 }
 
 /* words roll away from the mouse (textRoll.js) */
@@ -2069,6 +1217,7 @@ a.mc-button {
 /* squares fill from the side the mouse comes in (directionFill.js) */
 .has-fill {
     position: relative;
+    isolation: isolate;
     flex-shrink: 0;
     overflow: hidden;
 }
@@ -2076,8 +1225,9 @@ a.mc-button {
 .fill {
     position: absolute;
     inset: 0;
-    -webkit-backdrop-filter: invert(1);
-    backdrop-filter: invert(1);
+    z-index: -1;
+    background: var(--go);
+    box-shadow: var(--bevel-go);
     clip-path: inset(0 0 100% 0);
     pointer-events: none;
 }
@@ -2090,93 +1240,94 @@ a.mc-button {
 
 /* minecraft touches */
 
-/* splash text: tilted, pulsing, a new line on every click */
-.splash {
-    position: absolute;
-    top: 3.6rem;
-    right: calc(var(--pad) + 0.75rem);
-    z-index: 2;
-    margin: 0;
-    padding: 0.25rem 0.6rem;
-    border: var(--line-width) solid var(--foreground);
-    background: var(--background);
-    box-shadow: 0.2rem 0.2rem 0 var(--foreground);
-    font: 700 clamp(max(11px, 0.75rem), 1.35vw, 1.05rem) / 1.2 var(--font-pixel);
-    text-shadow: 0.1em 0.1em 0 color-mix(in srgb, currentColor 30%, transparent);
-    white-space: nowrap;
-    transform: rotate(-11deg);
-    cursor: pointer;
-    user-select: none;
-    animation: splash 0.5s ease-in-out infinite alternate;
+.ping-bars {
+    color: #5fe05a;
 }
 
-/* the experience bar: the number of players is the "level" */
-.xp {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    max-width: 24rem;
-    margin-top: 0.5rem;
-
-    .xp-level {
-        min-width: 1.5rem;
-        font: 700 1rem / 1 var(--font-pixel);
-        text-align: center;
+@media (hover: hover) and (pointer: fine) {
+    .has-fill:hover .ping-bars {
+        color: inherit;
     }
+}
 
-    .xp-track {
-        position: relative;
-        flex: 1;
-        height: 0.6rem;
-        border: var(--line-width) solid currentColor;
+.ping-off {
+    color: var(--bad);
+}
 
-        /* the little segment lines */
-        &::after {
-            content: "";
-            position: absolute;
-            inset: 0;
-            background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 18 - 0.125rem), var(--tick, var(--background)) 0 calc(100% / 18));
+/* a little diamond, red when something is down */
+.gem {
+    display: inline-block;
+    width: 0.75rem;
+    height: 0.75rem;
+    background: linear-gradient(135deg, #c9fff7 0 35%, var(--gem) 35%);
+    box-shadow: 0 0 0 0.125rem #0d3d3a;
+    clip-path: polygon(25% -20%, 75% -20%, 75% 0, 100% 0, 100% 25%, 120% 25%, 120% 75%, 100% 75%, 100% 100%, 75% 100%, 75% 120%, 25% 120%, 25% 100%, 0 100%, 0 75%, -20% 75%, -20% 25%, 0 25%, 0 0, 25% 0);
+
+    .is-down & {
+        background: linear-gradient(135deg, #ffc9c9 0 35%, var(--bad) 35%);
+        box-shadow: 0 0 0 0.125rem #4d0f0f;
+    }
+}
+
+/* the logo: thick stone letters, a line under them and the splash on the corner */
+.logo {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    justify-self: center;
+
+    & h1 {
+        display: flex;
+        margin: 0;
+        color: #d6cdc8;
+        font: 700 11.5rem / 0.72 var(--font-display);
+        text-shadow:
+            0 0.02em 0 #8d837f,
+            0 0.04em 0 #7a716e,
+            0 0.06em 0 #67605d,
+            0 0.08em 0 #55504d,
+            0 0.1em 0 #44403e,
+            0 0.13em 0 #000,
+            0.025em 0.03em 0 #000,
+            -0.025em 0.03em 0 #000,
+            0.025em 0.12em 0 #000,
+            -0.025em 0.12em 0 #000,
+            0 -0.025em 0 #000;
+
+        & span {
+            will-change: transform;
         }
     }
 
-    .xp-fill {
-        display: block;
-        height: 100%;
-        background: currentColor;
-        transition: width 0.8s var(--ease-out);
+    &[data-state="offline"] h1 {
+        color: #8a8380;
     }
 }
 
-/* players online, at the top of the server list: the count, then a hotbar of player heads */
-.hotbar-row {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    border-bottom: var(--line);
-
-    &>*+* {
-        border-left: var(--line);
-    }
+.subtitle {
+    margin: 0.5em 0 0;
+    color: #d6cdc8;
+    font: 700 2.1rem / 1 var(--font-display);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-shadow: 0 0.08em 0 #67605d, 0 0.18em 0 #000, 0.08em 0.06em 0 #000, -0.08em 0.06em 0 #000, 0.08em 0.14em 0 #000, -0.08em 0.14em 0 #000, 0 -0.07em 0 #000;
 }
 
-/* the "players online" count left of the hotbar */
-.hotbar-label {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    min-width: 0;
-    padding: 0.45rem var(--pad);
-
-    & b {
-        font: 900 clamp(1.4rem, 2.6vw, 2.1rem) / 1 var(--font-display);
-    }
-}
-
-/* the cell holding the hotbar: the hotbar in the middle */
-.hotbar-cell {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    padding: 0.3rem calc(var(--pad) - 0.4rem);
+/* splash text: tilted, pulsing, a new line on every click */
+.splash {
+    position: absolute;
+    right: -2.2em;
+    bottom: 1em;
+    z-index: 2;
+    margin: 0;
+    color: #ffff00;
+    font: 400 calc(1.9rem * var(--fit, 1)) / 1.2 var(--font-pixel);
+    text-shadow: 0.125em 0.125em 0 #3f3f00;
+    white-space: nowrap;
+    transform: rotate(-20deg);
+    cursor: pointer;
+    user-select: none;
+    animation: splash 0.5s ease-in-out infinite alternate;
 }
 
 /* more players than slots: the hotbar scrolls sideways (wheel, drag or swipe) */
@@ -2200,7 +1351,7 @@ a.mc-button {
     width: max-content;
     margin: 0;
     padding: 0;
-    border: 0.1875rem solid var(--foreground);
+    border: 0.1875rem solid #000;
     list-style: none;
 }
 
@@ -2209,9 +1360,9 @@ a.mc-button {
     position: fixed;
     z-index: 10;
     padding: 0.25rem 0.5rem;
-    background: var(--foreground);
-    color: var(--background);
-    box-shadow: 0 0 0 0.125rem var(--background), 0 0 0 0.25rem var(--foreground);
+    background: #100010;
+    color: var(--foreground);
+    box-shadow: 0 0 0 0.125rem #3b1a78, 0 0 0 0.25rem #100010;
     font: 400 max(11px, 0.75rem) / 1.2 var(--font-pixel);
     white-space: nowrap;
     transform: translate(-50%, calc(-100% - 0.75rem));
@@ -2225,21 +1376,18 @@ a.mc-button {
     place-items: center;
     width: var(--slot);
     height: var(--slot);
-    background: var(--surface);
-    /* the sunken look of an inventory slot */
-    box-shadow:
-        inset 0.1875rem 0.1875rem 0 color-mix(in srgb, var(--foreground) 22%, transparent),
-        inset -0.1875rem -0.1875rem 0 color-mix(in srgb, var(--background) 60%, transparent);
+    background: rgb(60 62 70 / 0.72);
+    /* the raised edge of the hotbar */
+    box-shadow: inset 0 0 0 0.1875rem #9a9ca4;
     outline: none;
 
     &+& {
-        border-left: 0.125rem solid var(--foreground);
+        border-left: 0.125rem solid #000;
     }
 
     .head {
         width: 58%;
         height: 58%;
-        filter: grayscale(1) contrast(1.1);
     }
 
     &.is-hidden .head {
@@ -2256,10 +1404,6 @@ a.mc-button {
         pointer-events: none;
     }
 
-    &:is(:hover, :focus-visible) .head {
-        filter: none;
-    }
-
 }
 
 /* the "advancement made!" toast */
@@ -2274,8 +1418,8 @@ a.mc-button {
     gap: 0.8rem;
     margin-bottom: 0.4rem;
     padding: 0.6rem 0.9rem 0.6rem 0.6rem;
-    background: var(--foreground);
-    color: var(--background);
+    background: var(--go);
+    color: var(--foreground);
     box-shadow: inset 0 0 0 0.1875rem var(--foreground), inset 0 0 0 0.3125rem var(--background);
     animation: toast-in 0.45s var(--ease-out);
 
@@ -2298,39 +1442,9 @@ a.mc-button {
 /* small hover effects (mouse) and the same on a tap (phones, common.js adds is-pressed for a moment) */
 
 /* things that fill in when pointed at also fill in when tapped */
-:is(.pill:not(:disabled), .nav-logo, .mc-button, .mc-close).is-pressed {
-    background: var(--foreground);
-    color: var(--background);
-}
-
-/* the send button fills in on a tap */
-.submit.is-pressed {
-    color: var(--background);
-
-    &::after {
-        transform: translate(-50%, -50%) scale(1);
-    }
-}
-
-/* the copy chip fills in on a tap */
-.address.is-pressed::after {
-    opacity: 1;
-    background: var(--foreground);
-    color: var(--background);
-}
-
-/* the big word: a letter hops up a little */
-.title h1 span {
-    transition: transform 0.3s var(--ease-pop);
-}
-
-/* a server row: a faint tint and the name steps right */
-.server-row {
-    transition: background 0.25s;
-
-    .server-name {
-        transition: transform 0.3s var(--ease-out);
-    }
+:is(.pill:not(:disabled), .nav-logo, .mc-button, .mc-close, .submit, .contact-link, .icon-link).is-pressed {
+    background: var(--go);
+    box-shadow: var(--bevel-go);
 }
 
 /* a hotbar head lifts, like picking it up */
@@ -2340,25 +1454,12 @@ a.mc-button {
 }
 
 /* java / bedrock and the jump button nudge */
-.choice span,
-.lead-cta .arrow {
+.choice span {
     transition: transform 0.3s var(--ease-pop), background 0.3s, color 0.3s;
 }
 
 /* with a mouse: the effects on hover */
 @media (hover: hover) and (pointer: fine) {
-    .title h1 span:hover {
-        transform: translateY(-0.05em);
-    }
-
-    .server-row:not(.is-network, .has-fill):hover {
-        background: color-mix(in srgb, var(--foreground) 6%, transparent);
-    }
-
-    .server-row:hover .server-name {
-        transform: translateX(0.35rem);
-    }
-
     .slot:hover .head,
     .mc-entry:hover .mc-icon {
         transform: translateY(-0.125rem);
@@ -2366,24 +1467,6 @@ a.mc-button {
 
     .choice:hover span {
         transform: translateY(-0.125rem);
-    }
-
-    .lead-cta:hover .arrow {
-        transform: translateY(0.25rem);
-    }
-}
-
-/* on a phone: the same effects on a tap */
-.title h1 span.is-pressed {
-    transform: translateY(-0.05em);
-}
-
-/* a tapped server row: tint + name step */
-.server-row.is-pressed {
-    background: color-mix(in srgb, var(--foreground) 6%, transparent);
-
-    .server-name {
-        transform: translateX(0.35rem);
     }
 }
 
@@ -2396,11 +1479,6 @@ a.mc-button {
 /* a tapped server in the popup gets its outline */
 .mc-entry.is-pressed {
     border-color: var(--foreground);
-}
-
-/* the jump arrow nudges down on a tap */
-.lead-cta.is-pressed .arrow {
-    transform: translateY(0.25rem);
 }
 
 /* a new splash line pops in */
@@ -2563,100 +1641,61 @@ a.mc-button {
     }
 }
 
-/* cursor (fine pointers only): the contact site's cursor, drawn like the game's crosshair and block outline.
-   sized in px, not rem: the page's text grows and shrinks with the window, the cursor stays the same */
+/* the cursor: the game's crosshair, and under it the attack bar over things you can click (cursor.js) */
 .cursor-dot,
-.cursor-outline {
+.cursor-bar {
     display: none;
-    pointer-events: none;
     position: fixed;
     top: 0;
     left: 0;
     z-index: var(--z-cursor);
-    /* inverts what is under it: the cursor is black on white parts of the page and white on dark parts.
-       a filter on its own few pixels, not a blend mode: blending made the browser redraw the whole page on every frame.
-       the masks below give it its shape */
-    -webkit-backdrop-filter: invert(1);
-    backdrop-filter: invert(1);
+    pointer-events: none;
     will-change: transform;
-    transition: opacity 0.3s;
+    transition: opacity 0.15s;
 }
 
-/* the crosshair from the middle of the game screen; the negative margin centers it on the pointer */
 .cursor-dot {
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0 -7px;
+    background:
+        linear-gradient(#fff, #fff) center / 14px 2px no-repeat,
+        linear-gradient(#fff, #fff) center / 2px 14px no-repeat;
+    filter: drop-shadow(1px 1px 0 rgb(0 0 0 / 0.7));
+}
+
+.cursor-bar {
     width: 16px;
-    height: 16px;
-    margin: -8px 0 0 -8px;
-    -webkit-mask:
-        linear-gradient(#000, #000) center / 100% 2px no-repeat,
-        linear-gradient(#000, #000) center / 2px 100% no-repeat;
-    mask:
-        linear-gradient(#000, #000) center / 100% 2px no-repeat,
-        linear-gradient(#000, #000) center / 2px 100% no-repeat;
+    height: 4px;
+    margin: 11px 0 0 -8px;
+    border: 1px solid #000;
+    background: linear-gradient(#fff, #fff) 0 0 / 0% 100% no-repeat #4a4a4a;
+    opacity: 0;
+    transition: opacity 0.15s, background-size 0.25s linear;
 }
 
-/* how thick the edge of the block outline is, animated when it fills in */
-@property --cursor-edge {
-    syntax: "<length-percentage>";
-    inherits: false;
-    initial-value: 2px;
+.cursor-on-link .cursor-bar {
+    background-size: 100% 100%;
+    opacity: 1;
 }
 
-/* the block outline that trails behind it (cursor.js also makes it bigger over a link and smaller on a click).
-   four strips along the edges: only they invert */
-.cursor-outline {
-    width: 30px;
-    height: 30px;
-    margin: -15px 0 0 -15px;
-    -webkit-mask:
-        linear-gradient(#000, #000) top / 100% var(--cursor-edge) no-repeat,
-        linear-gradient(#000, #000) bottom / 100% var(--cursor-edge) no-repeat,
-        linear-gradient(#000, #000) left / var(--cursor-edge) 100% no-repeat,
-        linear-gradient(#000, #000) right / var(--cursor-edge) 100% no-repeat;
-    mask:
-        linear-gradient(#000, #000) top / 100% var(--cursor-edge) no-repeat,
-        linear-gradient(#000, #000) bottom / 100% var(--cursor-edge) no-repeat,
-        linear-gradient(#000, #000) left / var(--cursor-edge) 100% no-repeat,
-        linear-gradient(#000, #000) right / var(--cursor-edge) 100% no-repeat;
-    transition: --cursor-edge 0.25s, opacity 0.3s;
+.cursor-down .cursor-bar {
+    background-size: 0% 100%;
+    transition: none;
 }
 
-/* over a link or button (cursor.js adds cursor-on-link): the outline fills in and inverts everything
-   under it, while the crosshair fades out. it is clear at a glance what you can click */
-body.cursor-on-link {
-
-    .cursor-outline {
-        --cursor-edge: 50%;
-    }
-
-    .cursor-dot {
-        opacity: 0;
-    }
-}
-
-/* mouse only: hide the real cursor once the custom one has appeared */
 @media (hover: hover) and (pointer: fine) {
-
     body.cursor-visible,
     body.cursor-visible * {
         cursor: none !important;
     }
 
-    body.cursor-visible {
-
-        .cursor-dot,
-        .cursor-outline {
-            display: block;
-        }
+    .cursor-visible :is(.cursor-dot, .cursor-bar) {
+        display: block;
     }
 
-    /* the mouse has left the window: the cursor fades out */
-    body.cursor-away {
-
-        .cursor-dot,
-        .cursor-outline {
-            opacity: 0;
-        }
+    .cursor-away :is(.cursor-dot, .cursor-bar) {
+        opacity: 0;
     }
 }
 
@@ -2683,13 +1722,6 @@ body.cursor-on-link {
     }
 }
 
-/* turn: slides the panorama one full turn, then loops */
-@keyframes turn {
-    to {
-        transform: translateX(calc(-1 * var(--panorama-width)));
-    }
-}
-
 /* rotate-phone: turns the phone on the rotate notice upright and back */
 @keyframes rotate-phone {
 
@@ -2711,7 +1743,7 @@ body.cursor-on-link {
 /* splash: the title-screen text grows and shrinks */
 @keyframes splash {
     to {
-        transform: rotate(-11deg) scale(1.08);
+        transform: rotate(-20deg) scale(1.06);
     }
 }
 
@@ -2726,7 +1758,7 @@ body.cursor-on-link {
 /* splash-new: a fresh splash line grows in */
 @keyframes splash-new {
     from {
-        transform: rotate(-11deg) scale(0.7);
+        transform: rotate(-20deg) scale(0.7);
     }
 }
 
@@ -2735,13 +1767,6 @@ body.cursor-on-link {
     from {
         transform: scale(0.75);
         opacity: 0.4;
-    }
-}
-
-/* copied-flash: the copied address dims and comes back once */
-@keyframes copied-flash {
-    50% {
-        opacity: 0.55;
     }
 }
 
@@ -2762,20 +1787,6 @@ body.cursor-on-link {
 }
 
 /* ------------------------------ */
-/* TABLETS (up to 980px width)    */
-/* ------------------------------ */
-@media (max-width: 980px) {
-    .content {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .content>*+* {
-        border-left: none;
-        border-top: var(--line);
-    }
-}
-
-/* ------------------------------ */
 /* MOBILE (up to ~760px width)    */
 /* ------------------------------ */
 @media (max-width: 760px) {
@@ -2788,55 +1799,6 @@ body.cursor-on-link {
 
         .nav-tabs {
             justify-content: flex-end;
-        }
-    }
-
-    .title {
-        height: clamp(8rem, 24vh, 11rem);
-    }
-
-    .splash {
-        top: auto;
-        bottom: 1rem;
-        right: 0.5rem;
-        max-width: 70%;
-        font-size: max(11px, 0.5625rem);
-        white-space: normal;
-        text-align: center;
-    }
-
-    .hotbar-row {
-        grid-template-columns: minmax(0, 1fr);
-
-        &>*+* {
-            border-left: none;
-            border-top: var(--line);
-        }
-    }
-
-    .hotbar-label {
-        flex-direction: row;
-        justify-content: flex-start;
-        align-items: baseline;
-        gap: 0.75rem;
-    }
-
-    .hotbar-cell .hotbar-scroll {
-        max-width: 100%;
-    }
-
-    /* the form is right below on a phone, so the jump button goes */
-    .lead {
-        grid-template-columns: minmax(0, 1fr);
-
-        .lead-address {
-            border-left: none;
-            border-top: var(--line);
-            padding: 0.75rem var(--pad) 0.25rem;
-        }
-
-        .lead-cta {
-            display: none;
         }
     }
 
@@ -2853,50 +1815,6 @@ body.cursor-on-link {
     .site-footer {
         flex-direction: column;
         gap: 0.2rem;
-    }
-
-    /* the name above the title: just DS NETWORK, so the status box fits beside it */
-    .title-sub {
-        display: none;
-    }
-
-    /* no room for the "how to join" label: the three steps fill the row */
-    .steps {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-    .steps-label {
-        display: none;
-    }
-
-    /* the steps' line on the left starts at the first real step */
-    .steps-label+.step {
-        border-left: none;
-    }
-
-    /* a step: just the number and the word, the whole box is the button */
-    .step {
-        grid-template-columns: auto minmax(0, 1fr);
-        padding: 0.45rem 0.7rem 0.55rem;
-
-        :is(.step-detail, .step-go) {
-            display: none;
-        }
-    }
-
-    /* a smaller word */
-    .step-name {
-        font-size: 1.35rem;
-    }
-
-    /* copied on a phone: the word itself says so */
-    .step.is-copied .step-name {
-        font-size: 0;
-
-        &::before {
-            content: "COPIED";
-            font-size: 1.35rem;
-        }
     }
 
     /* archived worlds: smaller pictures, the size moves under the name */
@@ -2917,265 +1835,7 @@ body.cursor-on-link {
     }
 }
 
-/* ------------------------------ */
-/* ONE SCREEN (main page only)    */
-/* ------------------------------ */
-/* one screen, no page scrolling (the main page only: body.fit).
-   desktop: everything fits the window and the big title gives up height first.
-   phones: only the status; status? and join? open popups everywhere (panels.js) */
-.same-only {
-    display: none;
-}
-
-/* the main page itself never scrolls */
-html:has(body.fit) {
-    height: 100%;
-    overflow: hidden;
-}
-
-/* the main page: everything fits the window */
-body.fit {
-    height: 100dvh;
-    min-height: 0;
-    overflow: hidden;
-
-    .sheet {
-        min-height: 0;
-        overflow: hidden;
-    }
-
-    /* the title would like 18rem but is the first to give way (down to 9rem) */
-    .hero {
-        --title-min: 9rem;
-        --title-max: 18rem;
-        display: grid;
-        grid-template-rows: minmax(var(--title-min), var(--title-max)) auto;
-        flex: 0 1000 auto;
-        /* never smaller than the smallest title plus the intro row (panels.js measures it) */
-        min-height: calc(var(--title-min) + var(--lead-height, 8rem));
-    }
-
-    .title {
-        height: auto;
-        min-height: 0;
-    }
-
-    /* if something is still too tall (lots of servers, a long form reply),
-       that block scrolls on its own; the page itself never does */
-    .content {
-        flex: 1 1 auto;
-        min-height: 0;
-        grid-template-rows: minmax(0, 1fr);
-
-        &>section {
-            min-height: 0;
-            overflow-y: auto;
-            overscroll-behavior: contain;
-            scrollbar-width: thin;
-        }
-
-        /* a long server list scrolls under its /ping line */
-        &>.servers {
-            overflow: hidden;
-
-            /* size: contained, so a long list never asks for room (it would take it
-               from the title); it fills whatever is left and scrolls */
-            .server-list {
-                flex: 1 1 0;
-                min-height: 0;
-                contain: size;
-                overflow-y: auto;
-                overscroll-behavior: contain;
-                scrollbar-width: thin;
-            }
-        }
-    }
-}
-
-/* desktop: sized by width AND height, whichever is tighter (70rem = the whole page) */
-@media (min-width: 1200px) {
-    html:has(body.fit) {
-        font-size: clamp(11px, min(100vw / 120, 100dvh / 70), 26px);
-    }
-}
-
-/* small laptops and tablets: sized by the window height only */
-/* computers: the title row (and the world behind it) stays a bit lower than it could be, so the
-   servers and the form get more of the screen; it still gives way first when they need room */
-@media (min-width: 981px) {
-    body.fit .hero {
-        --title-max: clamp(12rem, 25dvh, 20rem);
-    }
-}
-
-@media (min-width: 761px) and (max-width: 1199px) {
-    html:has(body.fit) {
-        font-size: clamp(11px, 100dvh / 70, 16px);
-    }
-}
-
-/* tablets keep status and join side by side, so it all fits on one screen */
-@media (min-width: 761px) and (max-width: 980px) and (min-height: 601px) {
-    body.fit .lead {
-        grid-template-columns: minmax(0, 5fr) minmax(0, 5fr) minmax(0, 2fr);
-    }
-
-    body.fit .address::after {
-        white-space: nowrap;
-    }
-
-    body.fit .content {
-        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-
-        &>*+* {
-            border-top: none;
-            border-left: var(--line);
-        }
-    }
-}
-
-/* phones (and short landscape screens) */
-@media (max-width: 760px), (max-width: 980px) and (max-height: 600px) {
-    html:has(body.fit) {
-        font-size: clamp(11.5px, 100dvh / 50, 16px);
-    }
-
-    body.fit {
-        .hero {
-            --title-min: 6rem;
-            --title-max: 11rem;
-        }
-
-        /* one column: addresses on the status screen, the intro on the join screen */
-        .lead {
-            grid-template-columns: minmax(0, 1fr);
-
-            .lead-address {
-                border-left: none;
-                border-top: none;
-                padding: 0.6rem var(--pad) 0.5rem;
-            }
-
-            .lead-cta {
-                display: none;
-            }
-        }
-
-        .lead-text {
-            padding-block: 0.75rem;
-        }
-
-        /* the count is already in the title and the server list */
-        .hotbar-row {
-            grid-template-columns: minmax(0, 1fr);
-        }
-
-        .hotbar-label {
-            display: none;
-        }
-
-        .hotbar-cell {
-            border-left: none !important;
-            border-top: none !important;
-            padding-block: 0.6rem;
-        }
-
-        .content>*+* {
-            border-top: none;
-        }
-
-        /* tighter server rows */
-        .server-row {
-            padding: 0.55rem var(--pad);
-
-            .server-name {
-                font-size: 1.25rem;
-            }
-
-            .server-detail {
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
-            }
-
-            .xp {
-                display: none;
-            }
-        }
-
-        .block-head {
-            min-height: 2.4rem;
-            padding-block: 0.35rem;
-        }
-
-        .request-form {
-            gap: 0.75rem;
-        }
-
-        .site-footer {
-            flex-direction: row;
-            padding-block: 0.5rem;
-        }
-    }
-
-    /* phones show the status; the intro and the form are in the join? popup */
-    body.fit :is(.lead-text, .join) {
-        display: none;
-    }
-}
-
-/* landscape phones: no room for the extras, the title and the list come first */
-@media (max-width: 980px) and (max-height: 600px) {
-    body.fit :is(.ticker, .hotbar-row) {
-        display: none;
-    }
-}
-
-/* the light / dark toggle in the nav: a square pill with a phosphor icon, the sun in dark mode
-   (click for light) and the moon in light mode (click for dark). it only shows once the script is
-   there (firstPaint.js adds can-theme), and stays on phones, where the other pills fold into the menu */
-.theme-toggle {
-    display: none;
-}
-
-/* square, the same height as the other pills; the two icons sit on top of each other */
-:root.can-theme .nav-tabs .pill.theme-toggle {
-    display: inline-flex;
-    position: relative;
-    align-items: center;
-    justify-content: center;
-    width: 1.9375rem;
-    padding: 0;
-    overflow: hidden;
-}
-
-/* the icons follow the pill's text colour, so they flip with it on hover */
-.theme-icon {
-    position: absolute;
-    width: 1.125rem;
-    height: 1.125rem;
-    transition: transform 0.45s var(--ease-out), opacity 0.3s ease;
-}
-
-/* dark mode: the sun is out, the moon waits below the edge */
-.theme-icon-moon {
-    opacity: 0;
-    transform: translateY(110%) rotate(-60deg);
-}
-
-/* light mode: the sun sets, the moon rises */
-:root[data-theme="light"] .theme-icon-sun {
-    opacity: 0;
-    transform: translateY(-110%) rotate(60deg);
-}
-
-/* and the moon takes its place */
-:root[data-theme="light"] .theme-icon-moon {
-    opacity: 1;
-    transform: none;
-}
-
-/* the cards from card.js (here only the light mode question, under the toggle): drawn blocky, like the game */
+/* the cards from card.js ("nothing opened?" for mail): drawn blocky, like the game */
 .prompt-card {
     position: fixed;
     /* over the page and its popups, under the preloader, the curtain and the custom cursor (the layers in :root) */
@@ -3220,35 +1880,8 @@ body.fit {
 
 /* the suggested answer (staying dark) is the filled one */
 .prompt-card-answers .is-filled {
-    background: var(--foreground);
-    color: var(--background);
-}
-
-/* a full-height line between the nav's buttons and the theme toggle, like the lines between the
-   nav's boxes, so the toggle sits in a little box of its own and reads as a setting, not a page.
-   only there when the toggle is (firstPaint.js adds can-theme) */
-.theme-divider {
-    display: none;
-}
-
-/* it runs from the top of the nav to the bottom (through the box's padding), with as much room on
-   each side as the toggle has to the nav's right edge */
-:root.can-theme .nav-tabs .theme-divider {
-    display: block;
-    align-self: stretch;
-    flex: none;
-    /* drawn as a border, like every other line in the nav: browsers round borders to whole screen pixels,
-       so on big and sharp screens it stays exactly as thin as the lines around it */
-    width: 0;
-    border-left: var(--line-width, 0.0625rem) solid var(--line-color, var(--foreground));
-    margin: calc(-1 * 0.75rem) 0.375rem;
-}
-
-/* phones: the nav box is a little tighter */
-@media (max-width: 47.99rem) {
-    :root.can-theme .nav-tabs .theme-divider {
-        margin-inline: 0.375rem;
-    }
+    background: var(--go);
+    color: var(--foreground);
 }
 
 /* narrow phones: three buttons and the toggle only fit with less room between and inside them */
@@ -3259,17 +1892,8 @@ body.fit {
     }
 
     /* and inside each, the toggle keeps its square */
-    .nav .nav-tabs .pill:not(.theme-toggle) {
+    .nav .nav-tabs .pill {
         padding-inline: 0.4rem;
     }
 
-    /* the toggle is never squeezed */
-    .nav .nav-tabs .theme-toggle {
-        flex: none;
-    }
-
-    /* and around the line before the toggle */
-    :root.can-theme .nav .nav-tabs .theme-divider {
-        margin-inline: 0.125rem;
-    }
 }

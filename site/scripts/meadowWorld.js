@@ -11,25 +11,30 @@ function hexColor(text) {
 }
 
 const meadowColors = {
-    grassDark: hexColor("#172604"), grassMid: hexColor("#4A700E"), grassLight: hexColor("#8AAA18"), grassTip: hexColor("#CACC34"),
-    stem: hexColor("#4A8C24"), leaf: hexColor("#2C5A16"), dirt: hexColor("#74491E")
+    grassDark: hexColor("#46200C"), grassMid: hexColor("#8E3E12"), grassLight: hexColor("#BC561A"), grassTip: hexColor("#DC7A2E"),
+    stem: hexColor("#4A8C24"), leaf: hexColor("#2C5A16"), dirt: hexColor("#74491E"), bark: hexColor("#4E3A22")
 };
-const flowerColors = ["#E0402C", "#F08030", "#F08AB0", "#D04A9A", "#3C6AE0", "#7A4AD0", "#F6F0EA", "#F2C83A"];
+// across, away, how tall, how wide, two leaf colours
+const trees = [
+    [0.02, 7, 2.1, 1.25, "#1E3A22", "#3E6A3A"], [0.17, 17, 3, 1.5, "#A8430F", "#E8822A"], [0.985, 9, 2.2, 1.2, "#7A1F1A", "#C03A2C"],
+    [0.86, 16, 2.7, 1.4, "#B85A12", "#F09A32"], [0.74, 26, 2.8, 1.6, "#2A4A26", "#4C7A3C"], [0.3, 30, 2.6, 1.6, "#8A2A1E", "#CC4A30"]
+];
+const flowerColors = ["#E0402C", "#F08030", "#F0B23A", "#C8341E", "#F2E6D2", "#7E9A34", "#F6F0EA", "#F2C83A"];
 
 // flowers: x, head, size, foot, petals, centre
 const bigFlowers = [
     [0.118, 0.655, 0.04, 0.735, "#D8352A", "#F08030"], [0.03, 0.69, 0.036, 0.765, "#F07A30", "#F2C83A"],
-    [0.3, 0.728, 0.05, 0.83, "#F6F0EE", "#F2C83A"], [0.847, 0.69, 0.022, 0.745, "#E0508A", "#F2C83A"],
-    [0.905, 0.655, 0.038, 0.74, "#F0507A", "#F2C83A"], [0.935, 0.74, 0.046, 0.85, "#F6B83A", "#E09A2A"],
+    [0.3, 0.728, 0.05, 0.83, "#F6F0EE", "#F2C83A"], [0.847, 0.69, 0.022, 0.745, "#D8352A", "#F2C83A"],
+    [0.905, 0.655, 0.038, 0.74, "#E0402C", "#F2C83A"], [0.935, 0.74, 0.046, 0.85, "#F6B83A", "#E09A2A"],
     [0.69, 0.79, 0.07, 0.975, "#FFF4EC", "#F4C24A"]
 ];
-const frontFlowers = [[0.45, 1, 0.068, 1.16, "#E890B0", "#F2C83A"], [0.95, 0.965, 0.068, 1.16, "#F6C040", "#E09A2A"]];
+const frontFlowers = [[0.45, 1, 0.068, 1.16, "#F2E6D2", "#F2C83A"], [0.95, 0.965, 0.068, 1.16, "#F6C040", "#E09A2A"]];
 const smallFlowers = [
-    [0.075, 0.603, 0.018, 0.64, "#D88AB8", "#F2C83A"], [0.45, 0.598, 0.021, 0.64, "#3A5AE0", "#F2C83A"],
+    [0.075, 0.603, 0.018, 0.64, "#F0B23A", "#F2C83A"], [0.45, 0.598, 0.021, 0.64, "#F4F0EA", "#F2C83A"],
     [0.67, 0.603, 0.018, 0.642, "#D83030", "#F2C83A"], [0.63, 0.632, 0.019, 0.672, "#F4F0EA", "#F2C83A"],
     [0.2, 0.62, 0.018, 0.66, "#F08030", "#F2C83A"], [0.88, 0.598, 0.016, 0.632, "#F2E6D2", "#F2C83A"],
     [0.94, 0.62, 0.016, 0.655, "#F2C83A", "#E86A2A"], [0.61, 0.567, 0.012, 0.592, "#E86A2A", "#F2C83A"],
-    [0.4, 0.575, 0.013, 0.6, "#7A4AD0", "#F2C83A"]
+    [0.4, 0.575, 0.013, 0.6, "#7E9A34", "#F2C83A"]
 ];
 
 // clouds: blocks as left, top, right, bottom around an anchor
@@ -70,7 +75,7 @@ function buildMeadow(aspect, height, horizon) {
     const random = seededRandom(7 * 9973 + 17);
     const focal = 0.5 / Math.tan(meadowView(aspect) / 2);
     const wide = Math.pow(Math.max(1, aspect / 0.5), 0.8);
-    const flowerAmount = 0.74;
+    const flowerAmount = 0.3;
     const layers = { far: [], soft: [], near: [], clouds: [] };
     const white = [1, 1, 1];
 
@@ -208,6 +213,24 @@ function buildMeadow(aspect, height, horizon) {
             if (random() < 0.05) put(layers.far, x + tuft / 2, tall + tuft * 2.2, -away - tuft, tuft * 1.8, tuft * 1.5, tuft * 1.8, hexColor(pickFlowerColor()), 0, x + tuft / 2, -away, tuft * 2.2, meadowKinds.flower);
         }
     });
+
+    // a tree: a trunk and a hollow ball of leaves
+    function addTree(across, away, tall, reach, ...colors) {
+        const x = worldX(across * aspect, away), size = Math.max(0.11, away * 0.012), steps = Math.ceil(reach / size);
+        const trunk = reach * 0.3, bark = Math.ceil(tall / size);
+        for (let up = 0; up < bark; up++) {
+            for (let side = -1; side < 2; side++) {
+                put(layers.far, x + side * trunk / 3, (up + 0.5) * size, -away, trunk / 3, size, trunk, shadeColor(meadowColors.bark, 0.75 + random() * 0.5), 0, 0, 0, 0, meadowKinds.flower);
+            }
+        }
+        for (let a = -steps; a <= steps; a++) for (let b = -steps; b <= steps; b++) for (let c = 0; c <= steps; c++) {
+            const far = Math.hypot(a, b * 1.35, c) / steps;
+            if (far > 1 || far < 0.68 || random() < 0.2) continue;
+            const color = mixColors(hexColor(colors[0]), hexColor(colors[1]), random() * 0.6 + (b / steps + 1) * 0.2);
+            put(layers.far, x + a * size, tall + b * size, -away + c * size, size, size, size, color, 0, 0, 0, 0, meadowKinds.flower);
+        }
+    }
+    trees.forEach(function (tree) { addTree(...tree); });
 
     // hills on the skyline
     const hillEdge = halfWidth(170) * 1.1, hill = 2.4;

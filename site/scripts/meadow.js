@@ -1,8 +1,7 @@
-/*the meadow behind the whole box, after "Still Sunset Meadow" by Originkit, in greys: sunset in dark mode, daytime in light mode*/
+/*the meadow behind the whole box, after "Still Sunset Meadow" by Originkit, on a day in autumn*/
 const meadowBox = document.querySelector(".meadow");
 const meadowSheet = meadowBox.parentElement;
-const meadowHours = { dark: 18, light: 14.5 };
-const meadowTones = { dark: 2, light: 0.9 };
+const meadowHour = 14.5;
 const meadowHorizon = 0.23;
 const meadowMaxPixels = 2200000;
 const meadowWind = 2;
@@ -14,7 +13,7 @@ const meadowSpringRows = 28;
 const meadowFloats = 14;
 
 const meadowSky = {
-    day: { top: hexColor("#5E9BE6"), horizon: hexColor("#BCD9F2"), glow: hexColor("#FFF4DC"), light: [1.1, 1.1, 1.08], cloud: [1.04, 1.04, 1.04] },
+    day: { top: hexColor("#6A97F5"), horizon: hexColor("#C4DAF2"), glow: hexColor("#FFF4DC"), light: [1.1, 1.1, 1.08], cloud: [1.04, 1.04, 1.04] },
     gold: { top: hexColor("#E2A8AE"), horizon: hexColor("#F8A68E"), glow: hexColor("#FFCB8C"), light: [1, 1, 1], cloud: [1, 1, 1] },
     night: { top: hexColor("#060A20"), horizon: hexColor("#1A2350"), glow: hexColor("#9DB0F0"), light: [0.22, 0.27, 0.46], cloud: [0.3, 0.34, 0.5] }
 };
@@ -174,8 +173,8 @@ function startMeadow(gl) {
     const springTexture = makeTexture();
     const shared = {
         uTime: 0, uClock: 0, uWind: meadowWind, uCloudShift: 0, uPush: springTexture, uHazeK: meadowHaze, uHy: meadowHorizon,
-        uRim: hexColor("#F4D040"), uDirt: hexColor("#74491E"), uDirt2: hexColor("#4E3212"), uTurf: hexColor("#6A8216"), uTurf2: hexColor("#A4A026"),
-        uTile: meadowBlock * 1.6, uGDark: hexColor("#162404"), uGMid: hexColor("#34500E"), uGFar: hexColor("#647616"), uDapple: hexColor("#B09A1C"),
+        uRim: hexColor("#F08A3C"), uDirt: hexColor("#74491E"), uDirt2: hexColor("#4E3212"), uTurf: hexColor("#4C7A34"), uTurf2: hexColor("#6C9A44"),
+        uTile: meadowBlock * 1.6, uGDark: hexColor("#54240C"), uGMid: hexColor("#8A3E14"), uGFar: hexColor("#A65420"), uDapple: hexColor("#6E5A22"),
         uSun: hexColor("#FFF7E8"), uSunSize: 0.05,
         viewMatrix: new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, -meadowEye, 0, 1])
     };
@@ -213,9 +212,7 @@ function startMeadow(gl) {
     }
 
     function pickHour() {
-        const theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
-        shared.uTone = meadowTones[theme];
-        setHour(meadowHours[theme]);
+        setHour(meadowHour);
         meadowLoop.wake();
     }
 
@@ -355,7 +352,6 @@ function startMeadow(gl) {
     onMouse(meadowSheet, "pointerdown", function () { mouse.isDown = true; });
     onMouse(meadowSheet, "pointerleave", function () { mouse.isInside = false; });
     window.addEventListener("pointerup", function () { mouse.isDown = false; });
-    window.addEventListener("themechange", pickHour);
     // a lost graphics card: the sky of the stylesheet takes over
     meadowCanvas.addEventListener("webglcontextlost", function () { meadowCanvas.remove(); });
 
@@ -370,7 +366,7 @@ function startMeadow(gl) {
     });
 
     // one still picture until the preloader is done
-    pageShown.then(function () {
+    (typeof pageShown === "undefined" ? Promise.resolve() : pageShown).then(function () {
         isShown = true;
         meadowLoop.wake();
     });

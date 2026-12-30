@@ -1,19 +1,34 @@
 /* ADMIN PAGE, after login (admin.js draws it). the shared sheet (style.css) gives the frame, the fonts, the pills
    and the popups; this file lays out the admin's own parts: the pages, the numbers, what needs you, the player
-   table, the worlds and the history. one accent colour, and only for what needs you; green only means online */
+   table, the worlds and the history. gold is only for what needs you */
 
-/* the accent, a little darker on the light page so it stays readable */
+/* the game's colours: gold for what needs you, green for online */
 :root {
-    --admin-accent: #09add3;
-    --admin-online: #4ade80;
-    --admin-quiet: color-mix(in srgb, var(--foreground) 55%, transparent);
-    --admin-hair: color-mix(in srgb, var(--line-color) 35%, transparent);
+    --admin-accent: #ffaa00;
+    --admin-online: #5fe05a;
+    --admin-quiet: #b4b9c4;
+    --admin-hair: rgb(255 255 255 / 0.14);
+    --line: 0.125rem solid #000;
 }
 
-/* the same, for the light page */
-:root[data-theme="light"] {
-    --admin-accent: #0779a0;
-    --admin-online: #15803d;
+/* the rows float over the meadow on dark glass */
+.admin-page .sheet > .row,
+#admin-view > .row {
+    background: rgb(22 24 31 / 0.86);
+}
+
+.admin-page .sheet:has(#login-screen:not([hidden])) > .row {
+    background: rgb(22 24 31 / 0.6);
+}
+
+.admin-page .logo h1 {
+    font-size: min(11.5rem, 21vw);
+}
+
+.admin-page .logo .splash {
+    right: -2em;
+    bottom: -0.2em;
+    font-size: min(1.7rem, 5vw);
 }
 
 /* the icons' sprite itself takes no room */
@@ -64,8 +79,8 @@
     scrollbar-width: none;
 
     .pill[aria-pressed="true"] {
-        background: var(--foreground);
-        color: var(--background);
+        background: var(--go);
+        color: var(--foreground);
     }
 }
 
@@ -86,7 +101,8 @@
     flex: 0 1 20rem;
     height: 2.25rem;
     padding: 0 0.7rem;
-    border: var(--line-width) solid var(--admin-hair);
+    border: 0.125rem solid #8b8f99;
+    background: #000;
     color: var(--admin-quiet);
     transition: border-color 0.2s;
 
@@ -174,10 +190,11 @@
 /* the sticker beside ADMIN, a little crooked */
 .sticker {
     padding: 0.1rem 0.45rem 0.2rem;
-    border: 0.125rem solid currentColor;
-    font: 700 max(11px, 0.8125rem) / 1 var(--font-pixel);
+    color: #ffff00;
+    font: 400 max(11px, 1rem) / 1 var(--font-pixel);
+    text-shadow: 0.125em 0.125em 0 #3f3f00;
     white-space: nowrap;
-    transform: rotate(-6deg);
+    transform: rotate(-12deg);
 }
 
 /* the big on/off switch for the whitelist: filled white while it's on */
@@ -235,17 +252,14 @@
 
     /* on: the block on the right, the cell filled */
     &[aria-pressed="true"] {
-        background: var(--foreground);
-        color: var(--background);
+        background: var(--go);
+        color: var(--foreground);
 
         .switch::after {
             transform: translateX(1.75rem);
         }
     }
 
-    &:hover {
-        opacity: 0.85;
-    }
 }
 
 /* OVERVIEW: the work on the left, the servers on the right */
@@ -309,8 +323,9 @@
     align-items: center;
     gap: 0.4rem 1.1rem;
     padding: 1rem 1.1rem;
-    border: var(--line-width) solid var(--admin-hair);
-    background: var(--surface);
+    border: 0.125rem solid #000;
+    background: #343741;
+    box-shadow: var(--bevel);
     animation: rise 0.4s var(--ease-out);
 
     &>.head-button .head {
@@ -320,8 +335,7 @@
 
     /* a request is the one thing marked: the accent on its edge */
     &.is-request {
-        border-color: var(--admin-accent);
-        box-shadow: inset 0.1875rem 0 0 var(--admin-accent);
+        box-shadow: inset 0.3rem 0 0 var(--admin-accent), var(--bevel);
     }
 }
 
@@ -409,16 +423,10 @@
     width: 2.25rem;
     height: 2.25rem;
     padding: 0;
-    border: var(--line-width) solid var(--admin-hair);
-    background: none;
-    color: var(--admin-quiet);
+    border: 0.125rem solid #000;
+    background: var(--surface);
+    box-shadow: var(--bevel);
     cursor: pointer;
-    transition: color 0.2s, border-color 0.2s, background-color 0.2s;
-
-    &:is(:hover, :focus-visible) {
-        border-color: var(--foreground);
-        color: var(--foreground);
-    }
 }
 
 /* PLAYERS: the filters, one segmented row */
@@ -467,8 +475,8 @@
         min-width: 0;
         height: 2.25rem;
         padding: 0 0.6rem;
-        border: var(--line-width) solid var(--admin-hair);
-        background: var(--surface);
+        border: 0.125rem solid #8b8f99;
+        background: #000;
         font-weight: 700;
 
         &:focus {
@@ -488,8 +496,8 @@
         gap: 0.375rem;
 
         .pill[aria-pressed="true"] {
-            background: var(--foreground);
-            color: var(--background);
+            background: var(--go);
+            color: var(--foreground);
         }
     }
 }
@@ -566,7 +574,7 @@
     }
 }
 
-/* head + name, like the tab list; the head gets its colour back while its row is pointed at */
+/* head + name, like the tab list */
 .who {
     display: flex;
     align-items: center;
@@ -589,12 +597,6 @@
         width: 2.25rem;
         height: 2.25rem;
         border: var(--line-width) solid var(--admin-hair);
-        filter: grayscale(1) contrast(1.1);
-        transition: filter 0.2s;
-    }
-
-    .player-row:hover & .head {
-        filter: none;
     }
 }
 
@@ -784,8 +786,8 @@
         width: 100%;
         min-height: 5.5rem;
         padding: 0.6rem 0.7rem;
-        border: var(--line);
-        background: var(--surface);
+        border: 0.125rem solid #8b8f99;
+        background: #000;
         font-size: max(11px, 0.8125rem);
         resize: vertical;
     }
@@ -839,7 +841,7 @@
             position: sticky;
             top: 0;
             z-index: 1;
-            background: var(--background);
+            background: #1d2028;
         }
     }
 }
@@ -957,21 +959,6 @@
     /* the footer on one line: the refresh time is left out */
     .admin-page #refreshed {
         display: none;
-    }
-}
-
-/* less motion: cards appear at once, rows and buttons change at once */
-@media (prefers-reduced-motion: reduce) {
-
-    /* no rise, no fades */
-    .need-card,
-    .player-row,
-    .row-actions,
-    .enforce,
-    .enforce .switch::after,
-    .who .head {
-        animation: none;
-        transition: none;
     }
 }
 

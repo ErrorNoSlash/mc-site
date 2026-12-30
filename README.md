@@ -139,7 +139,8 @@ A rank later on: `ranks.fish NAME admin` (or `mod`, `regular`, `member`). Surviv
 | the splash texts  | the `splashes` list in `site/scripts/config.js`                     |
 | the player heads  | `headsUrl` in `site/scripts/config.js` (`""` for plain pixel heads) |
 | the meadow        | the constants at the top of `site/scripts/meadow.js`                |
-| the admin's world | the constants at the top of `site/scripts/panorama.js`              |
+| grass and trees   | `meadowColors` and `trees` in `site/scripts/meadowWorld.js`         |
+| the title screen  | `site/styles/home.css`                                               |
 | colours and lines | the CSS variables at the top of `site/styles/style.css`             |
 | the servers shown | `STATUS_SERVERS` in the compose file                                |
 | the ranks' look   | `server/config/velocitab/tab_groups.yml` and `server/config/worlds/styled-chat.json` |
@@ -272,7 +273,7 @@ A server you only want off for a while: `mc-off anarchy back in december` ([`ser
 
 <br>
 
-No widgets, no third-party cards. Like the profile README, the banner and the terminal are hand-written SVGs, animated with SMIL and a little CSS, in a dark and a light version that follow your system theme. They also come in a narrow version for phones. The site's pixel fonts (Monocraft and Pixelify Sans) are embedded in each one, and the block world under the marquee is the site's own panorama.
+No widgets, no third-party cards. Like the profile README, the banner and the terminal are hand-written SVGs, animated with SMIL and a little CSS, in a dark and a light version that follow your system theme. They also come in a narrow version for phones. The site's pixel fonts (Monocraft and Pixelify Sans) are embedded in each one, and the block world under the marquee is made for it.
 
 | piece        | what moves                                                                       |
 | ------------ | -------------------------------------------------------------------------------- |

@@ -7,10 +7,10 @@ const requestFormHome = requestForm.parentElement;
 
 /* the server list in the status popup, like the multiplayer screen */
 function serverIcon(isNetwork) {
-    // a grass block, or for the proxy a little stack of them
+    // a grass block, or for the proxy a chest
     const rects = isNetwork
-        ? [[0, 0, 8, 8, 0.25], [0, 0, 8, 2, 0.9], [0, 2, 8, 1, 0.55], [1, 4, 1, 1, 0.6], [5, 5, 1, 1, 0.6], [3, 6, 1, 1, 0.6], [6, 3, 1, 1, 0.6]]
-        : [[0, 0, 8, 8, 0.25], [0, 0, 8, 2, 0.75], [0, 2, 3, 1, 0.5], [5, 2, 3, 1, 0.5], [2, 5, 1, 1, 0.6], [6, 6, 1, 1, 0.6]];
+        ? [[0, 0, 8, 8, 1, "#3a2410"], [1, 1, 6, 6, 1, "#b0762a"], [0, 3, 8, 1, 1, "#3a2410"], [3, 2, 2, 3, 1, "#d8d8d8"]]
+        : [[0, 0, 8, 8, 1, "#79553a"], [0, 0, 8, 2, 1, "#6fae3e"], [0, 2, 3, 1, 1, "#5a9032"], [5, 2, 3, 1, 1, "#5a9032"], [2, 5, 1, 1, 1, "#5c3f2a"], [6, 6, 1, 1, 1, "#94694a"]];
     const icon = pixelSvg(8, 8, rects);
     icon.classList.add("mc-icon");
     return icon;
@@ -88,27 +88,22 @@ function worldThumb(name) {
         seed = (seed * 1664525 + 1013904223) >>> 0;
         return seed / 4294967296;
     }
-    // sky: lighter towards the top, a square sun, a cloud
-    const rects = [[0, 0, 16, 16, 0.16], [0, 0, 16, 3, 0.26], [0, 3, 16, 2, 0.21]];
-    rects.push([2 + Math.floor(random() * 4), 2, 2, 2, 0.95]);
+    // the sky, a square sun and a cloud
+    const rects = [[0, 0, 16, 16, 1, "#8db8ff"], [0, 0, 16, 4, 1, "#6c9cf5"], [2 + Math.floor(random() * 4), 2, 2, 2, 1, "#fff3a8"]];
     const cloudX = 8 + Math.floor(random() * 4);
-    rects.push([cloudX, 3, 4, 1, 0.5], [cloudX + 1, 2, 2, 1, 0.5]);
-    // hills: one column at a time, grass on top, dirt under it, the odd stone
+    rects.push([cloudX, 3, 4, 1, 1, "#ffffff"], [cloudX + 1, 2, 2, 1, 1, "#ffffff"]);
+    // hills: grass on top, dirt under it, the odd stone
     let ground = 9 + Math.floor(random() * 2);
     const treeAt = 2 + Math.floor(random() * 11);
     const heights = [];
     for (let x = 0; x < 16; x++) {
         ground = Math.max(7, Math.min(12, ground + Math.round((random() - 0.5) * 2.4)));
         heights.push(ground);
-        rects.push([x, ground, 1, 1, 0.95]);
-        rects.push([x, ground + 1, 1, 1, 0.7]);
-        rects.push([x, ground + 2, 1, 16 - ground - 2, 0.5]);
-        if (random() > 0.7) rects.push([x, ground + 3 + Math.floor(random() * 3), 1, 1, 0.3]);
+        rects.push([x, ground, 1, 1, 1, "#7cc142"], [x, ground + 1, 1, 1, 1, "#5a9032"], [x, ground + 2, 1, 14 - ground, 1, "#79553a"]);
+        if (random() > 0.7) rects.push([x, ground + 3 + Math.floor(random() * 3), 1, 1, 1, "#8c8c8c"]);
     }
-    // a tree: trunk and a round-ish crown
-    const base = heights[treeAt];
-    rects.push([treeAt, base - 3, 1, 3, 0.6]);
-    rects.push([treeAt - 1, base - 6, 3, 3, 0.85], [treeAt - 2, base - 5, 5, 1, 0.85]);
+    const base = heights[treeAt], leaves = random() > 0.5 ? "#2f6b2a" : "#c8661c";
+    rects.push([treeAt, base - 3, 1, 3, 1, "#4a3018"], [treeAt - 1, base - 6, 3, 3, 1, leaves], [treeAt - 2, base - 5, 5, 1, 1, leaves]);
     const thumb = pixelSvg(16, 16, rects);
     thumb.classList.add("world-thumb");
     return thumb;
@@ -225,8 +220,7 @@ function openServer(key, opener) {
     showPopup("server", opener);
 }
 
-/* a server row on the page opens its server, the archived worlds row their list; by click, tap,
-   Enter or Space */
+/* a world on the page opens its server, the archived worlds row their list; by click or tap */
 function openRow(row) {
     if (row.hasAttribute("data-archive")) showPopup("archive", row);
     else openServer(row.dataset.server, row);
@@ -235,13 +229,6 @@ function openRow(row) {
 serverList.addEventListener("click", function (e) {
     const row = e.target.closest("[data-server], [data-archive]");
     if (row) openRow(row);
-});
-
-serverList.addEventListener("keydown", function (e) {
-    const row = e.target.closest("[data-server], [data-archive]");
-    if (!row || (e.key !== "Enter" && e.key !== " ")) return;
-    e.preventDefault();
-    openRow(row);
 });
 
 /* a named head in the hotbar opens its player, by click, tap, Enter or Space */
@@ -263,11 +250,10 @@ hotbar.addEventListener("keydown", function (e) {
     openPlayer(slot);
 });
 
-// the title may shrink, the intro row under it may not: tell the CSS how tall that row is
-const heroBlock = document.querySelector(".hero");
-const leadRow = document.querySelector(".lead");
-function measureLead() {
-    heroBlock.style.setProperty("--lead-height", leadRow.offsetHeight + "px");
-}
-if ("ResizeObserver" in window) new ResizeObserver(measureLead).observe(leadRow);
-measureLead();
+/* the menu opens the form to ask, or to look an earlier question up */
+document.querySelectorAll(".menu [data-popup='join']").forEach(function (button) {
+    button.addEventListener("click", function () {
+        const isChecking = pageModeToggle.textContent !== "already asked?";
+        if (isChecking !== button.hasAttribute("data-check")) panelCheck.click();
+    });
+});

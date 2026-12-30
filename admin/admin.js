@@ -77,6 +77,7 @@ async function askLoginOptions() {
 function showLogin(message) {
     adminView.hidden = true;
     loginScreen.hidden = false;
+    restMeadow(false);
     askLoginOptions();
     logoutButton.hidden = true;
     securityLine.hidden = true;
@@ -697,7 +698,6 @@ function render(data) {
         !data.status ? "" : notUp.length ? notUp.map(function (server) { return server.name + (server.off ? " is off" : " is down"); }).join(" · ") : "all up");
     document.querySelector("#tab-needs").textContent = needs ? needs : "";
     document.querySelector("#hint-network").textContent = !network ? "" : network.online ? "network up · " + network.version : "the proxy isn't answering";
-    document.querySelector("#title-meta").textContent = "[ " + pending.length + " waiting ]";
     document.title = (needs ? "(" + needs + ") " : "") + "DS Network · admin";
 
     const on = data.whitelist.enforced;
@@ -750,6 +750,7 @@ async function load(auto) {
         isLoggedIn = true;
         loginScreen.hidden = true;
         adminView.hidden = false;
+        restMeadow(true);
         logoutButton.hidden = false;
         securityLine.hidden = false;
     } catch (error) {

@@ -14,7 +14,7 @@ function nearestSide(box, x, y) {
     return sides.sort(function (a, b) { return a[0] - b[0]; })[0][1];
 }
 
-const fillSquares = ".step, .server-row[data-server], .server-row[data-archive], .lead-cta, .nav-logo, .submit, .contact-link, .icon-link, .mc-button, .mc-entry, .choice span";
+const fillSquares = ".pill:not(:disabled), .icon-button, .enforce, .mc-close, .slot[data-name], .address, .submit, .contact-link, .icon-link, .mc-button, .mc-entry:not(.is-archived), .choice span";
 
 function addFill(square) {
     const fill = document.createElement("span");

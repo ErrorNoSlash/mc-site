@@ -1,20 +1,16 @@
-/*live status: the big word, the server list, the marquee and the tab title*/
+/*live status: the logo, the worlds, who is online and the tab title*/
 const serverList = document.querySelector("#server-list");
-const titleRow = document.querySelector(".title");
+const titleRow = document.querySelector(".logo");
 const titleMeta = document.querySelector("#title-meta");
-const titleHeading = document.querySelector(".title h1");
+const menuPlayers = document.querySelector("#menu-players");
+const titleHeading = document.querySelector(".logo h1");
 
-// the word never changes (the state shows in the box beside it and in the word's style), so its letters
-// are split once; every status update only changes what screen readers hear
+// the word never changes, only what screen readers hear
 setTitleWord("MINECRAFT", "DS Network, a Minecraft server");
 
 function setTitleState(state) {
     titleHeading.setAttribute("aria-label", "DS Network, a Minecraft server: " + state);
 }
-const updatedLabel = document.querySelector("#updated");
-const marquee = document.querySelector("#marquee");
-const setMarquee = makeTicker(marquee, marquee.dataset.text, "left", ledSpeed);
-
 let lastStatus = null;
 
 /*the addresses come from config.js*/
@@ -30,7 +26,7 @@ function fillAddresses() {
     bedrock.setAttribute("aria-label", "Copy Bedrock address " + site.bedrockAddress + ", port " + site.bedrockPort);
     // one address for both: it shows once. the html starts that way (it is, now), so the page does not jump
     // when this runs; if the two addresses ever differ in config.js, both show again
-    java.closest(".lead-address").toggleAttribute("data-same", site.javaAddress === site.bedrockAddress);
+    java.closest(".addresses").toggleAttribute("data-same", site.javaAddress === site.bedrockAddress);
 }
 
 fillAddresses();
@@ -40,48 +36,11 @@ function playersText(server) {
     return server.players.online + "/" + server.players.max;
 }
 
-/*how full the server is, drawn like the experience bar: the player count is the "level"*/
-function xpBar(server) {
-    const fill = server.players.max ? Math.min(100, Math.round(server.players.online / server.players.max * 100)) : 0;
-    return h("span", { class: "xp", title: server.players.online + " of " + server.players.max + " slots taken" },
-        h("span", { class: "xp-level" }, String(server.players.online)),
-        h("span", { class: "xp-track" }, h("span", { class: "xp-fill", style: "width:" + fill + "%" }))
-    );
-}
-
-function serverRow(server, index, isNetwork) {
-    const details = [];
-    if (server.online) {
-        if (isNetwork && server.motd) details.push(server.motd);
-        else if (server.version) details.push(server.version);
-        if (!isNetwork && server.players && server.players.names.length) details.push(server.players.names.join(", "));
-        else if (!isNetwork && server.players && server.players.online === 0) details.push("nobody on right now");
-    } else if (server.off) {
-        details.push(offText(server.off));
-    } else {
-        details.push(isNetwork ? "the proxy isn't answering" : "not answering pings");
-    }
-
-    // turned off on purpose (OFF) reads differently from down (DOWN, struck through)
-    const state = server.online ? "" : server.off ? " is-off" : " is-offline";
-
-    // the row opens its server popup (panels.js)
-    return h("div", {
-        class: "server-row" + state + (isNetwork ? " is-network" : ""),
-        role: "button", tabindex: "0", "aria-label": "About " + server.name,
-        "data-server": isNetwork ? "network" : String(index - 1)
-    },
-        h("span", { class: "server-number" }, isNetwork ? "~" : String(index).padStart(2, "0")),
-        h("span", null,
-            h("b", { class: "server-name" }, server.name),
-            h("small", { class: "server-detail" }, details.join(" · ")),
-            isNetwork && server.online && server.players ? xpBar(server) : null
-        ),
-        h("span", { class: "server-state" },
-            server.online ? playersText(server) : server.off ? "OFF" : "DOWN",
-            pingBars(server.online, server.latencyMs)
-        )
-    );
+// one world in the menu, with a gem that shows if it is up; it opens its popup (panels.js)
+function worldButton(server, index) {
+    const state = server.online ? "online " + playersText(server) : server.off ? "turned off" : "down";
+    return h("button", { class: "mc-button world" + (server.online ? "" : " is-down"), type: "button", "data-server": String(index), "data-name": server.name + " · " + state, "aria-label": server.name + ", " + state },
+        worldThumb(server.name), h("i", { class: "gem" }));
 }
 
 /*who's online, as a hotbar: one slot per player (named heads first, "?" heads for the
@@ -123,9 +82,11 @@ function renderHotbar(status) {
     hotbar.replaceChildren(...slots);
     hotbar.setAttribute("aria-label", players + " players online");
     document.querySelector("#hotbar-count").textContent = count;
+    const most = status.network.players && status.network.players.max;
+    document.querySelector("#xp-fill").style.width = most ? Math.min(100, count / most * 100) + "%" : "0";
 }
 
-/*the name tooltip lives outside the scroll box, so it isn't cut off*/
+/*the name tooltip of the hotbar and the worlds, outside the scroll box so it isn't cut off*/
 const hotbarTip = h("div", { class: "hotbar-tip", "aria-hidden": "true" });
 hotbarTip.hidden = true;
 document.body.append(hotbarTip);
@@ -141,10 +102,13 @@ function showTip(slot) {
     hotbarTip.style.top = box.top + "px";
     hotbarTip.hidden = false;
 }
-hotbar.addEventListener("pointerover", function (e) { showTip(e.target.closest(".slot")); });
-hotbar.addEventListener("focusin", function (e) { showTip(e.target.closest(".slot")); });
-hotbar.addEventListener("pointerleave", function () { hotbarTip.hidden = true; });
-hotbar.addEventListener("focusout", function () { hotbarTip.hidden = true; });
+[hotbar, serverList].forEach(function (list) {
+    list.addEventListener("pointerover", function (e) { showTip(e.target.closest("[data-name]")); });
+    list.addEventListener("focusin", function (e) { showTip(e.target.closest("[data-name]")); });
+    list.addEventListener("pointerleave", function () { hotbarTip.hidden = true; });
+    list.addEventListener("focusout", function () { hotbarTip.hidden = true; });
+    list.addEventListener("click", function () { hotbarTip.hidden = true; });
+});
 hotbarScroll.addEventListener("scroll", function () { hotbarTip.hidden = true; }, { passive: true });
 
 /*a mouse wheel scrolls the hotbar sideways when it's full*/
@@ -159,42 +123,22 @@ function render(status) {
     titleRow.dataset.state = network.online ? "online" : "offline";
     setTitleState(network.online ? "online" : "offline");
 
-    titleMeta.textContent = network.online
-        ? "online · " + playersText(network)
-        : "down";
+    titleMeta.textContent = network.online ? "online (" + playersText(network) + ")" : "down";
+    menuPlayers.replaceChildren(network.online ? playersText(network) : "down", pingBars(network.online, network.latencyMs));
 
     renderHotbar(status);
-    serverList.replaceChildren(
-        serverRow(network, 0, true),
-        ...status.servers.map(function (server, index) { return serverRow(server, index + 1, false); }),
-        ...archiveRows(status.archived)
-    );
-
-    const up = status.servers.filter(function (server) { return server.online; }).map(function (server) { return server.name.toUpperCase(); });
-    setMarquee((network.online ? "ONLINE " + playersText(network) : "OFFLINE")
-        + " ● " + (up.length ? up.join(" ● ") : "NO SERVERS UP")
-        + " ● " + (status.whitelist && status.whitelist.enforced ? "WHITELISTED" : "OPEN FOR NOW")
-        + " ● JAVA + BEDROCK");
+    serverList.replaceChildren(...status.servers.map(worldButton), ...archiveButton(status.archived));
 
     document.title = "DS Network · " + (network.online ? "online " + playersText(network) : "offline");
     lastStatus = status;
-    showUpdated();
     document.dispatchEvent(new CustomEvent("status", { detail: status }));
 }
 
-/*the last row: the archived worlds (mc-backup --archive on the server), when there are any;
-  it opens their popup (panels.js)*/
-function archiveRows(worlds) {
+/*the chest behind the worlds: the archived ones, when there are any*/
+function archiveButton(worlds) {
     if (!worlds || worlds.length === 0) return [];
-    const names = worlds.map(function (world) { return world.name; }).join(", ");
-    return [h("div", { class: "server-row is-archive", role: "button", tabindex: "0", "aria-label": "Archived worlds", "data-archive": "" },
-        h("span", { class: "server-number" }, "--"),
-        h("span", null,
-            h("b", { class: "server-name" }, "archived worlds"),
-            h("small", { class: "server-detail" }, worlds.length + (worlds.length === 1 ? " world" : " worlds") + " packed away · " + names)
-        ),
-        h("span", { class: "server-state" }, "→")
-    )];
+    const chest = serverIcon(true);
+    return [h("button", { class: "mc-button world", type: "button", "data-archive": "", "data-name": "archived worlds · " + worlds.length, "aria-label": "Archived worlds" }, chest)];
 }
 
 /*empty slots until the first answer*/
@@ -206,19 +150,8 @@ function renderUnreachable(error) {
     setTitleState("status unknown");
     titleMeta.textContent = "no answer";
     if (!lastStatus) {
-        serverList.replaceChildren(h("div", { class: "server-row is-offline" },
-            h("span", { class: "server-number" }, "!!"),
-            h("span", null,
-                h("b", { class: "server-name" }, "status unavailable"),
-                h("small", { class: "server-detail" }, error.message)),
-            h("span", { class: "server-state" }, "?")
-        ));
+        serverList.replaceChildren(h("p", { class: "menu-note" }, error.message));
     }
-    updatedLabel.textContent = "retrying...";
-}
-
-function showUpdated() {
-    if (lastStatus) updatedLabel.textContent = "updated " + timeAgo(lastStatus.updatedAt);
 }
 
 async function refresh() {
@@ -229,11 +162,11 @@ async function refresh() {
     }
 }
 
-refresh();
+// the worlds are drawn with panels.js, so once every script is there
+document.addEventListener("DOMContentLoaded", refresh);
 setInterval(function () {
     if (!document.hidden) refresh();
 }, site.refreshSeconds * 1000);
-setInterval(showUpdated, 5000);
 document.addEventListener("visibilitychange", function () {
     if (!document.hidden) refresh();
 });

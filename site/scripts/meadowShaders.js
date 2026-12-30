@@ -10,12 +10,6 @@ float vn(vec2 p) {
 float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a * vn(p); p = p * 2.03 + 17.1; a *= 0.5; } return s; }
 `;
 
-// everything in greys, darker in dark mode
-const glslGrey = `
-uniform float uTone;
-vec4 greyOf(vec3 col) { return vec4(vec3(pow(clamp(dot(col, vec3(0.3, 0.59, 0.11)), 0.0, 1.0), uTone)), 1.0); }
-`;
-
 // the light of the hour and the haze, shared by the blocks and the ground
 const glslLight = `
 uniform vec3 uGlow;
@@ -103,7 +97,7 @@ varying float vTip;
 varying float vKind;
 varying float vDepth;
 varying vec3 vClip;
-${glslNoise}${glslGrey}
+${glslNoise}
 ${glslLight}
 void main() {
     vec3 n = vN;
@@ -117,7 +111,7 @@ void main() {
         if (n.y < -0.5) col = under;
         else if (abs(n.x) > 0.5) col = mix(mix(col, under, 0.5), mix(col, top, 0.4), lit);
         else col = mix(mix(col, under, 0.3), mix(col, top, 0.3), vLocal.y + 0.5);
-        gl_FragColor = greyOf(mix(col * uCloudLight, uHazeA, 0.08));
+        gl_FragColor = vec4(mix(col * uCloudLight, uHazeA, 0.08), 1.0);
         return;
     }
     if (vKind > 1.5) {
@@ -135,7 +129,7 @@ void main() {
     col = mix(col, col * uGlow * 1.3, max(n.y, 0.0) * 0.2 + side * 0.25);
     col *= uLight;
     if (vKind < 0.5) col += uRim * uRimK * pow(vTip, 2.0) * (0.04 + 0.3 * sunP + 0.5 * smoothstep(5.0, 25.0, vDepth));
-    gl_FragColor = greyOf(hazeOf(col, vDepth, sunP));
+    gl_FragColor = vec4(hazeOf(col, vDepth, sunP), 1.0);
 }
 `;
 
@@ -163,7 +157,7 @@ uniform vec3 uDapple;
 varying vec3 vW;
 varying float vDepth;
 varying vec3 vClip;
-${glslNoise}${glslGrey}
+${glslNoise}
 ${glslLight}
 void main() {
     float d = -vW.z;
@@ -177,7 +171,7 @@ void main() {
     vec3 col = mix(far, tile, clamp(1.4 - d / 14.0, 0.0, 1.0));
     col = mix(col, col * uGlow * 1.3, 0.25) * uLight;
     float sunP = sunNear(vClip.xy / vClip.z);
-    gl_FragColor = greyOf(hazeOf(col, vDepth, sunP));
+    gl_FragColor = vec4(hazeOf(col, vDepth, sunP), 1.0);
 }
 `;
 
@@ -205,7 +199,7 @@ uniform float uNight;
 uniform float uTime;
 uniform float uClock;
 varying vec2 vUv;
-${glslNoise}${glslGrey}
+${glslNoise}
 void main() {
     vec2 p = vec2(vUv.x * uAspect, 1.0 - vUv.y);
     float t = clamp(p.y / uHy, 0.0, 1.0);
@@ -246,7 +240,7 @@ void main() {
     c = mix(c, uSun, sunM);
     c = mix(c, mix(uHor, uGlow, 0.5), step(uHy, p.y));
     c += (h21(gl_FragCoord.xy) - 0.5) / 255.0;
-    gl_FragColor = greyOf(c);
+    gl_FragColor = vec4(c, 1.0);
 }
 `;
 
@@ -297,6 +291,6 @@ void main() {
     vec3 glow = uGlow * g * uGlowK + vec3(0.55, 0.65, 1.0) * gm;
     vec2 v = vUv - 0.5;
     float vig = smoothstep(0.35, 0.95, length(v * vec2(1.0, 1.15)) * 1.2) * 0.14;
-    gl_FragColor = vec4(vec3(dot(glow, vec3(0.3, 0.59, 0.11))) * (1.0 - vig), vig);
+    gl_FragColor = vec4(glow * (1.0 - vig), vig);
 }
 `;
