@@ -26,7 +26,7 @@
 
     <!-- fonts: served from this site, the stylesheet says which is which -->
     <link rel="preload" href="fonts/minecraft-regular.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="fonts/minecraft-bold.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/pixelify-sans.woff2" as="font" type="font/woff2" crossorigin>
 
     <!-- visitor counts (umami, no cookies), only on the real site, not when testing locally -->
     <script async src="https://stats.errornoslash.be/script.js" data-website-id="2da1b772-f4c9-4818-a765-d163aad559bd" data-domains="join.errornoslash.be"></script>
@@ -59,6 +59,18 @@
     <!-- the cursor: the game's crosshair with its attack bar (cursor.js, mouse only) -->
     <div class="cursor-dot" data-cursor-dot></div>
     <div class="cursor-bar" data-cursor-bar></div>
+
+    <!-- a phone held sideways: asks to turn it upright (the same notice as the contact site and the portfolio, css only) -->
+    <div class="rotate-notice">
+        <div class="rotate-notice-frame">
+            <div class="rotate-notice-icon" aria-hidden="true"><span></span></div>
+            <div class="rotate-notice-text">
+                <p class="rotate-notice-prompt">dias@mc:~$ /rotate<span class="caret"></span></p>
+                <p class="rotate-notice-title">turn your phone upright</p>
+                <p class="rotate-notice-hint">[ this site is made for portrait ]</p>
+            </div>
+        </div>
+    </div>
 
     <main class="sheet">
         <!-- a meadow of blocks fills the whole box (meadow.js) -->

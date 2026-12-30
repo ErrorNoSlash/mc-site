@@ -85,6 +85,8 @@ uniform vec3 uDirt;
 uniform vec3 uDirt2;
 uniform vec3 uTurf;
 uniform vec3 uTurf2;
+uniform vec3 uBarkMid;
+uniform sampler2D uBark;
 varying vec3 vColor;
 varying vec3 vN;
 varying vec3 vLocal;
@@ -117,13 +119,13 @@ void main() {
             shade = 0.72 + floor(leaf * 5.0) * 0.1 + (pixel > 0.78 ? 0.14 : 0.0);
             if (isCovered) light *= 0.36;
         } else {
-            // bark: every column its own brown, broken into long streaks
-            float up = tx.y + vTip * 16.0, own = h21(vec2(tx.x, 7.0) + n.xz * 13.0);
-            float streak = h21(vec2(tx.x + n.x * 31.0, floor((up + own * 9.0) / (4.0 + floor(own * 4.0)))));
-            shade = streak < 0.26 ? 0.4 : streak < 0.55 ? 0.62 : streak < 0.85 ? 0.82 : 1.06;
-            if (own < 0.2) shade *= 0.72;
+            // bark: a drawn picture, four logs high before it repeats
+            float up = tx.y + mod(vTip, 4.0) * 16.0;
+            col = mix(uBarkMid, texture2D(uBark, (vec2(tx.x, up) + 0.5) / vec2(16.0, 64.0)).rgb, near);
+            gl_FragColor = vec4(hazeOf(col * light * uLight, vDepth, sunP), 1.0);
+            return;
         }
-        col *= mix(vKind < 4.5 ? 0.8 : 0.62, shade, near) * light;
+        col *= mix(0.8, shade, near) * light;
         gl_FragColor = vec4(hazeOf(col * uLight, vDepth, sunP), 1.0);
         return;
     }

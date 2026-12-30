@@ -671,8 +671,8 @@ function sendPlain(res, status, text) {
    only those folders, only known file types, nothing outside them (no "..") */
 function adminFile(relative) {
     if (relative === "" || relative === "index.html") return path.join(config.pageDir, "admin", "index.html");
-    // the page's own script and styles
-    if (/^(admin\.js|admin\.css)$/.test(relative)) return path.join(config.pageDir, "admin", relative);
+    // the page's own scripts and styles
+    if (/^(admin\.js|admin\.css|codeCells\.js)$/.test(relative)) return path.join(config.pageDir, "admin", relative);
     if (!/^(scripts|styles|fonts|images)(\/[\w.-]+)+$/.test(relative) || relative.includes("..")) return null;
     const root = path.join(config.pageDir, "site");
     const file = path.resolve(root, relative);

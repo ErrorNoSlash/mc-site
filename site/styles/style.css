@@ -1,4 +1,4 @@
-/* fonts: Minecraft (SIL OFL, fonts/Minecraft-OFL.txt) for everything, Monocraft (SIL OFL, fonts/Monocraft-OFL.txt) for the few signs it has not */
+/* fonts: Minecraft (SIL OFL, fonts/Minecraft-OFL.txt) for everything, Pixelify Sans (SIL OFL, fonts/PixelifySans-OFL.txt) for the title, Monocraft (SIL OFL, fonts/Monocraft-OFL.txt) for the few signs it has not */
 @font-face {
     font-family: "Monocraft";
     src: url("../fonts/monocraft-regular.woff2") format("woff2");
@@ -11,6 +11,14 @@
     font-family: "Monocraft";
     src: url("../fonts/monocraft-bold.woff2") format("woff2");
     font-weight: 700;
+    font-display: swap;
+}
+
+/* the title */
+@font-face {
+    font-family: "Pixelify Sans";
+    src: url("../fonts/pixelify-sans.woff2") format("woff2");
+    font-weight: 400 700;
     font-display: swap;
 }
 
@@ -67,7 +75,7 @@
     --fill-ease: cubic-bezier(0.65, 0, 0.35, 1);
     --cover: #3a7528;
     --pad: clamp(max(11px, 0.875rem), 2vw, 1.75rem);
-    --font-logo: "Minecraft", "Monocraft", monospace;
+    --font-logo: "Pixelify Sans", "Minecraft", monospace;
     --font-display: "Minecraft", "Monocraft", ui-monospace, monospace;
     --font-mono: "Minecraft", "Monocraft", ui-monospace, Menlo, Consolas, monospace;
     --font-pixel: "Minecraft", "Monocraft", ui-monospace, monospace;
@@ -618,24 +626,33 @@ html.is-framed body {
     display: grid;
     place-items: center;
     padding: clamp(max(11px, 0.75rem), 3vw, 2rem);
-    /* no live blur here: blurring the whole window was redone on every frame and lagged badly on
-       Windows. a dark tint with a faint pixel checker, like the game's menu background, costs nothing */
-    background:
-        repeating-conic-gradient(rgb(255 255 255 / 0.04) 0 25%, transparent 0 50%) 0 0 / 0.5rem 0.5rem,
-        rgb(10 11 15 / 0.66);
     /* pointer-events off keeps the hidden buttons from being tapped */
     visibility: hidden;
-    opacity: 0;
     pointer-events: none;
-    transition: opacity 0.2s 0.14s, visibility 0s 0.35s;
+    transition: visibility 0s 0.32s;
+
+    /* only the dark behind the window fades, with a faint pixel checker like the game's menus; no live blur, that lags on Windows */
+    &::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background:
+            repeating-conic-gradient(rgb(255 255 255 / 0.04) 0 25%, transparent 0 50%) 0 0 / 0.5rem 0.5rem,
+            rgb(10 11 15 / 0.66);
+        opacity: 0;
+        transition: opacity 0.3s;
+    }
 
     &.is-open {
         visibility: visible;
-        opacity: 1;
         pointer-events: auto;
-        transition: opacity 0.35s var(--ease-out);
-    }
+        transition: none;
 
+        &::before {
+            opacity: 1;
+        }
+    }
 }
 
 /* while a popup is open nothing behind it moves (splash, cursors): no work is spent
@@ -655,7 +672,6 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     border: 0.1875rem solid #000;
     background: var(--texture) 0 0 / 2rem 2rem, #282b35;
     box-shadow: var(--bevel);
-    animation: panel-in 0.35s var(--ease-pop);
 
     &[hidden] {
         display: none;
@@ -723,26 +739,37 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     }
 }
 
-/* the box between the button and the window (popupMorph.js) */
+/* the edge that grows with the window, and its title on the way (popupMorph.js) */
 .morph {
     position: fixed;
-    z-index: -1;
+    top: 0;
+    left: 0;
     border: 0.1875rem solid #000;
+    background: rgb(74 143 52 / var(--tint, 0));
     box-shadow: var(--bevel);
+    pointer-events: none;
+}
+
+.morph-label {
+    position: fixed;
+    top: 0;
+    left: 0;
+    text-align: center;
+    text-shadow: var(--word-shadow);
+    pointer-events: none;
 }
 
 .panel.is-morphing {
-    border-color: transparent;
-    background: none;
-    box-shadow: none;
-    overflow: hidden;
-    animation: none;
-}
+    pointer-events: none;
 
-.panel.is-morphing .panel-head {
-    border-color: transparent;
-    background: none;
-    box-shadow: none;
+    & > :not(.panel-head),
+    .mc-close {
+        opacity: var(--inside, 1);
+    }
+
+    & h2 {
+        visibility: hidden;
+    }
 }
 
 .is-away {
@@ -1314,7 +1341,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
         display: flex;
         margin: 0;
         color: #d6cdc8;
-        font: 700 9rem / 0.95 var(--font-logo);
+        font: 700 11.5rem / 0.72 var(--font-logo);
         text-shadow:
             0 0.02em 0 #8d837f,
             0 0.04em 0 #7a716e,
@@ -1341,7 +1368,8 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 .subtitle {
     margin: 0.5em 0 0;
     color: #d6cdc8;
-    font: 700 1.9rem / 1 var(--font-logo);
+    font: 700 2.1rem / 1 var(--font-logo);
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     text-shadow: 0 0.08em 0 #67605d, 0 0.18em 0 #000, 0.08em 0.06em 0 #000, -0.08em 0.06em 0 #000, 0.08em 0.14em 0 #000, -0.08em 0.14em 0 #000, 0 -0.07em 0 #000;
 }
@@ -1658,7 +1686,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     /* the big line, in the pixel title font */
     .rotate-notice-title {
         margin: 0.375rem 0 0.25rem;
-        font: 700 clamp(1.75rem, 6vw, 2.75rem) / 1 var(--font-display);
+        font: 700 clamp(1.125rem, 3.4vw, 1.75rem) / 1 var(--font-display);
     }
 
     /* the small hint under it, softer */
@@ -1669,7 +1697,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 }
 
 /* a phone held sideways: ask to rotate it back (the same test as the other sites) */
-@media (orientation: landscape) and (hover: none) and (pointer: coarse) and (min-width: 520px) and (max-width: 950px) and (max-height: 500px) {
+@media (orientation: landscape) and (pointer: coarse) and (min-width: 520px) and (max-width: 1000px) and (max-height: 500px) {
     .rotate-notice {
         display: flex;
     }
@@ -1801,14 +1829,6 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     from {
         transform: scale(0.75);
         opacity: 0.4;
-    }
-}
-
-/* panel-in: the popup grows in with a soft spring */
-@keyframes panel-in {
-    from {
-        opacity: 0;
-        transform: scale(0.94);
     }
 }
 

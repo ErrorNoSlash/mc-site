@@ -70,6 +70,25 @@ function meadowView(aspect) {
     return (50 - 14 * amount * amount * (3 - 2 * amount)) * Math.PI / 180;
 }
 
+// oak bark, 16 by 64 pixels: every column keeps its own brown for a while, the grooves stay dark
+const barkColors = ["#33251A", "#453322", "#5A442C", "#6C5335", "#7E623F"];
+const barkColumns = [2, 3, 0, 3, 4, 2, 1, 3, 2, 0, 2, 4, 3, 1, 3, 1];
+function drawBark() {
+    const random = seededRandom(41), pixels = new Uint8Array(16 * 64 * 4);
+    barkColumns.forEach(function (own, column) {
+        let level = own, left = 0;
+        for (let row = 0; row < 64; row++) {
+            if (left-- <= 0) {
+                const isOwn = random() < (own === 0 ? 0.8 : 0.6);
+                level = isOwn ? own : clamp(own + (random() < 0.55 ? 1 : -1), 0, 4);
+                left = isOwn ? 3 + Math.floor(random() * 7) : 1 + Math.floor(random() * 4);
+            }
+            pixels.set([...hexColor(barkColors[level]).map(function (value) { return value * 255; }), 255], (row * 16 + column) * 4);
+        }
+    });
+    return pixels;
+}
+
 // one part of the round, as wide as it needs to be to touch the next
 function buildMeadow(focal, height, horizon, part) {
     const aspect = 2 * focal * Math.tan(Math.PI / meadowParts);
@@ -238,15 +257,15 @@ function buildMeadow(focal, height, horizon, part) {
         });
     }
     function addTree(x, away, colors, tall) {
-        for (let up = 0; up < tall; up++) putBlock(x, (up + 0.5) * treeBlock, -away, bark, meadowKinds.log, up);
+        for (let up = 0; up < tall; up++) putBlock(x, (up + 0.5) * treeBlock, -away, white, meadowKinds.log, up);
         addCrown(x, away, mixColors(hexColor(colors[0]), hexColor(colors[1]), random()), tall - 3, [2, 2, 1, 1], 0.12);
     }
     // the big one: a thick trunk and a wide crown over your head
     function addBigTree(x, away, colors, tall) {
-        for (let up = 0; up < tall; up++) for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) putBlock(x + (a - 0.5) * treeBlock, (up + 0.5) * treeBlock, -away + (b - 0.5) * treeBlock, bark, meadowKinds.log, up);
+        for (let up = 0; up < tall; up++) for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) putBlock(x + (a - 0.5) * treeBlock, (up + 0.5) * treeBlock, -away + (b - 0.5) * treeBlock, white, meadowKinds.log, up + a * 2 + b);
         addCrown(x, away, mixColors(hexColor(colors[0]), hexColor(colors[1]), 0.5), tall - 2, [2.6, 4.2, 4.6, 4, 3, 1.6], 0.3);
     }
-    const bark = hexColor("#7A5632"), spots = [];
+    const spots = [];
     // a free place, so the crowns do not grow into each other
     function treeSpot(from, to) {
         for (let tries = 0; tries < 12; tries++) {

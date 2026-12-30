@@ -773,6 +773,7 @@ loginForm.addEventListener("submit", async function (e) {
     const token = loginForm.elements.token.value.trim();
     const remember = loginForm.elements.remember.checked;
     const code = loginForm.elements.code.value.trim();
+    checkCode();
     // the token and code leave the fields straight away; only the cookie the API answers with stays
     loginForm.elements.token.value = "";
     loginForm.elements.code.value = "";
@@ -782,10 +783,12 @@ loginForm.addEventListener("submit", async function (e) {
         await adminApi("/api/admin/login", { method: "POST", body: { token: token, code: code, remember: remember } });
     } catch (error) {
         loginOutput.dataset.tone = "error";
+        rejectCode();
         loginOutput.replaceChildren(h("span", null, "> " + (error.status === 401 ? error.message.toLowerCase().replace(/\.$/, "") : loginProblem(error))));
         return;
     }
     loginOutput.replaceChildren();
+    await acceptCode();
     loginForm.reset();
     await load();
 });
