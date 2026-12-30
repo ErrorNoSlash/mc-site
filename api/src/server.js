@@ -1,19 +1,25 @@
 // the whitelist api: status, requests and the admin, without dependencies
 
+import dns from "node:dns/promises";
 import http from "node:http";
 import net from "node:net";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import zlib from "node:zlib";
 import { base32Decode, checkCode, useCode } from "./totp.js";
 import { config, checkConfig } from "./config.js";
+import { addressGroup, keyFor, oneLine, sameText } from "./safe.js";
 import * as store from "./store.js";
 import { handleMap } from "./map.js";
 import { getStatus } from "./status.js";
 import { lookupJavaProfile } from "./mojang.js";
 import { notifyNewRequest, notifyDecision, notifyTest, notifySecurity, notifyTurnedAway, verifyAction, ntfyEnabled } from "./notify.js";
 
-function log(...parts) { console.log(new Date().toISOString(), ...parts); }
+// one line per event, whatever a name or address contains
+function log(...parts) {
+    console.log(new Date().toISOString(), ...parts.map(function (part) { return oneLine(part?.stack || part, 1000); }));
+}
 
 // SMALL HELPERS
 
@@ -42,18 +48,20 @@ function send(res, status, body, headers = {}, req = null) {
 
 function clientIp(req) {
     if (config.clientIpHeader) {
-        const value = req.headers[config.clientIpHeader];
-        if (value) return String(value).split(",").pop().trim();
+        const value = String(req.headers[config.clientIpHeader] || "").split(",").pop().trim();
+        if (value) return net.isIP(value) ? value.replace(/^::ffff:(?=[\d.]+$)/i, "") : "unknown";
     }
-    return req.socket.remoteAddress || "unknown";
+    return (req.socket.remoteAddress || "unknown").replace(/^::ffff:/, "");
 }
 
 function hashIp(ip) {
-    return crypto.createHmac("sha256", config.adminToken).update(ip).digest("base64url").slice(0, 16);
+    return crypto.createHmac("sha256", keyFor("address", config.adminToken)).update(ip).digest("base64url").slice(0, 16);
 }
 
+// always gives back an object, never null, a list or a bare value
 async function readJsonBody(req) {
-    if (!String(req.headers["content-type"] || "").includes("application/json")) {
+    // the exact type: a form on another site can send "text/plain; application/json" without asking
+    if (String(req.headers["content-type"] || "").split(";")[0].trim().toLowerCase() !== "application/json") {
         throw new HttpError(415, "Send JSON.");
     }
     const chunks = [];
@@ -63,19 +71,44 @@ async function readJsonBody(req) {
         if (size > 8 * 1024) throw new HttpError(413, "Too much data.");
         chunks.push(chunk);
     }
+    let body;
     try {
-        return JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
+        body = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
     } catch {
         throw new HttpError(400, "That is not valid JSON.");
+    }
+    if (body === null || typeof body !== "object" || Array.isArray(body)) throw new HttpError(400, "Send an object.");
+    return body;
+}
+
+// a value from a body as text; anything that isn't text counts as empty
+function textOf(value) { return typeof value === "string" ? value : ""; }
+
+function decodeKey(text) {
+    try {
+        return decodeURIComponent(text);
+    } catch {
+        throw new HttpError(400, "That address is not valid.");
     }
 }
 
 // fixed-window rate limits kept in memory
 const buckets = new Map();
+const maxBuckets = 20_000;
+
+function bucketId(name, key) { return `${name}:${addressGroup(key)}`; }
+
+// room for a new address during a flood: the oldest one goes, but never a login limit
+function makeRoom() {
+    for (const id of buckets.keys()) {
+        if (buckets.size < maxBuckets) return;
+        if (!id.startsWith("admin-")) buckets.delete(id);
+    }
+}
 
 // throws while a limit is used up, without counting this try
 function checkLimit(name, key, limit) {
-    const bucket = buckets.get(`${name}:${key}`);
+    const bucket = buckets.get(bucketId(name, key));
     if (bucket && bucket.resetAt > Date.now() && bucket.count >= limit) {
         const wait = Math.ceil((bucket.resetAt - Date.now()) / 1000);
         throw new HttpError(429, "Too many wrong tries, wait a while.", { retryAfter: wait });
@@ -83,10 +116,11 @@ function checkLimit(name, key, limit) {
 }
 
 function rateLimit(name, key, limit, windowSeconds) {
-    const id = `${name}:${key}`;
+    const id = bucketId(name, key);
     const now = Date.now();
     let bucket = buckets.get(id);
     if (!bucket || bucket.resetAt <= now) {
+        if (buckets.size >= maxBuckets) makeRoom();
         bucket = { count: 0, resetAt: now + windowSeconds * 1000 };
         buckets.set(id, bucket);
     }
@@ -117,7 +151,7 @@ for (const network of config.adminNetworks) {
 
 function fromAdminNetwork(req) {
     if (config.adminNetworks.length === 0) return true;
-    const ip = clientIp(req).replace(/^::ffff:/, "");
+    const ip = clientIp(req);
     const type = net.isIPv6(ip) ? "ipv6" : net.isIPv4(ip) ? "ipv4" : null;
     return Boolean(type) && adminNetworks.check(ip, type);
 }
@@ -128,10 +162,9 @@ tailscaleNetworks.addSubnet("100.64.0.0", 10, "ipv4");
 tailscaleNetworks.addSubnet("fd7a:115c:a1e0::", 48, "ipv6");
 
 function placeOf(ip) {
-    const clean = ip.replace(/^::ffff:/, "");
-    const type = net.isIPv6(clean) ? "ipv6" : "ipv4";
-    if (net.isIP(clean) && tailscaleNetworks.check(clean, type)) return "Tailscale";
-    if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|f[cd])/i.test(clean)) return "the home network";
+    const type = net.isIPv6(ip) ? "ipv6" : "ipv4";
+    if (net.isIP(ip) && tailscaleNetworks.check(ip, type)) return "Tailscale";
+    if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|f[cd])/i.test(ip)) return "the home network";
     return "outside the home network";
 }
 
@@ -152,7 +185,7 @@ function wrongToken(ip) {
         } catch {
             // the limit is reached: the alert below has gone out already
         }
-        if (buckets.get(`${limit.name}:${key}`)?.count === limit.limit) {
+        if (buckets.get(bucketId(limit.name, key))?.count === limit.limit) {
             const who = limit === lockout ? `${ip} (${placeOf(ip)})` : "several addresses";
             notifySecurity("Admin login locked", `${limit.limit} wrong admin tokens from ${who}. Logging in is blocked for 15 minutes${limit === lockout ? " from there" : " for everyone"}.`)
                 .catch(function (error) { log("ntfy:", error.message); });
@@ -162,14 +195,13 @@ function wrongToken(ip) {
 }
 
 function tokenMatches(value) {
-    const given = Buffer.from(String(value || ""));
-    const expected = Buffer.from(config.adminToken);
-    return given.length === expected.length && crypto.timingSafeEqual(given, expected);
+    return sameText(value, config.adminToken);
 }
 
 // the token is swapped for a random session id in a strict HttpOnly cookie
 const sessionCookie = "__Host-mc_admin";
 const sessions = new Map();
+const maxSessions = 20;
 
 function readSessionId(req) {
     const cookies = String(req.headers.cookie || "").split(";").map(function (part) { return part.trim(); });
@@ -182,6 +214,7 @@ function startSession(res, remember) {
     const id = crypto.randomBytes(32).toString("base64url");
     const lifetime = remember ? config.rememberDays * 86400 : config.sessionHours * 3600;
     const idleMs = remember ? config.rememberIdleDays * 86400_000 : config.idleMinutes * 60_000;
+    if (sessions.size >= maxSessions) sessions.delete(sessions.keys().next().value);
     sessions.set(id, { expires: Date.now() + lifetime * 1000, idleMs, idleUntil: Date.now() + idleMs });
     // without "remember" the cookie goes when the browser closes
     const maxAge = remember ? `; Max-Age=${lifetime}` : "";
@@ -219,7 +252,7 @@ function fromAdminPage(req) {
     return !origin || origin === adminOrigin(req);
 }
 
-// a session cookie, or the token as "Authorization: Bearer" for scripts
+// a session cookie; the token as "Authorization: Bearer" only while there is no second step to skip
 function requireAdmin(req, isAuto = false) {
     const ip = clientIp(req);
     if (hasSession(req, isAuto)) {
@@ -229,7 +262,7 @@ function requireAdmin(req, isAuto = false) {
         return;
     }
     const bearer = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
-    if (!bearer) throw new HttpError(401, "Log in first.");
+    if (!bearer || totpSecret) throw new HttpError(401, "Log in first.");
     checkLockouts(ip);
     if (!tokenMatches(bearer)) {
         wrongToken(ip);
@@ -238,13 +271,13 @@ function requireAdmin(req, isAuto = false) {
 }
 
 function cleanNote(value) {
-    return String(value || "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 300);
+    return oneLine(textOf(value), 300);
 }
 
 // checks a name and returns how it will look in game: { edition, name, enteredName, uuid }
 async function resolvePlayer(edition, rawName) {
     if (edition !== "java" && edition !== "bedrock") throw new HttpError(400, "Pick Java or Bedrock.");
-    let entered = String(rawName || "").trim();
+    let entered = textOf(rawName).trim();
 
     if (edition === "java") {
         if (!store.JAVA_NAME.test(entered)) {
@@ -317,7 +350,7 @@ route("POST", /^\/api\/requests$/, async function (req, res) {
     if (body.website) {
         log("honeypot hit from", hashIp(ip));
         res.statusCode = 201;
-        return { status: "pending", name: String(body.name || "").slice(0, 16), edition: body.edition };
+        return { status: "pending", name: oneLine(textOf(body.name), 16), edition: body.edition === "bedrock" ? "bedrock" : "java" };
     }
 
     // typos are fine (20 tries an hour), but at most 3 new requests an hour from one address
@@ -327,9 +360,9 @@ route("POST", /^\/api\/requests$/, async function (req, res) {
     if (note.length < 5) throw new HttpError(400, "Say who you are: who invited you, or your Discord name.");
     const player = await resolvePlayer(body.edition, body.name);
 
-    if (store.findBlocked(player.edition, player.name, player.uuid)) {
-        throw new HttpError(403, "This player can't request access to this server.", { status: "denied" });
-    }
+    // the blacklist isn't shown to anyone: it reads the same as a declined request
+    const declined = new HttpError(409, "Your last request was declined. Get in touch if you think that's a mistake.", { status: "denied" });
+    if (store.findBlocked(player.edition, player.name, player.uuid)) throw declined;
     if (store.findPlayer(player.edition, player.name, player.uuid)) {
         return { status: "approved", name: player.name, edition: player.edition, message: "You're already whitelisted." };
     }
@@ -337,9 +370,7 @@ route("POST", /^\/api\/requests$/, async function (req, res) {
     if (previous?.status === "pending") {
         return { status: "pending", name: player.name, edition: player.edition, message: "Your request is already waiting." };
     }
-    if (previous?.status === "denied") {
-        throw new HttpError(409, "Your last request was declined. Get in touch if you think that's a mistake.", { status: "denied" });
-    }
+    if (previous?.status === "denied") throw declined;
     if (store.pendingCount() >= config.maxPending) {
         throw new HttpError(503, "Too many requests are waiting right now. Try again later.");
     }
@@ -347,7 +378,13 @@ route("POST", /^\/api\/requests$/, async function (req, res) {
 
     const request = store.addRequest({ ...player, note, ipHash: hashIp(ip) });
     log(`new request ${request.id}: ${request.name} (${request.edition})`);
-    notifyNewRequest(request, store.pendingCount()).catch(function (error) { log("ntfy:", error.message); });
+    // a wave of requests still waits on the admin page, but doesn't bury the phone
+    try {
+        rateLimit("request-alert", "all", 20, 60 * 60);
+        notifyNewRequest(request, store.pendingCount()).catch(function (error) { log("ntfy:", error.message); });
+    } catch {
+        log("not notified: 20 requests this hour already");
+    }
 
     res.statusCode = 201;
     return { status: "pending", name: request.name, edition: request.edition };
@@ -356,6 +393,7 @@ route("POST", /^\/api\/requests$/, async function (req, res) {
 route("GET", /^\/api\/requests\/lookup$/, async function (req, res, url) {
     rateLimit("lookup", clientIp(req), 30, 60);
     const edition = url.searchParams.get("edition");
+    if (edition !== "java" && edition !== "bedrock") throw new HttpError(400, "Pick Java or Bedrock.");
     let name = String(url.searchParams.get("name") || "").trim();
     if (edition === "bedrock") {
         if (config.floodgatePrefix && name.startsWith(config.floodgatePrefix)) name = name.slice(config.floodgatePrefix.length);
@@ -380,6 +418,9 @@ route("POST", /^\/api\/act\/([\w-]+)\/(approve|deny|block|add|delete)$/, async f
     if (!(seen ? ["add", "block", "delete"] : ["approve", "deny", "block"]).includes(action)) {
         throw new HttpError(404, "No such button.");
     }
+    // one press per notification: an old button can't undo what was decided later
+    const expires = url.searchParams.get("exp");
+    if (store.isLinkUsed(id, expires)) return { ok: true, alreadyDecided: true };
     if (seen) {
         const entry = seenEntry(id.slice("seen-".length));
         if (action === "add") {
@@ -389,6 +430,7 @@ route("POST", /^\/api\/act\/([\w-]+)\/(approve|deny|block|add|delete)$/, async f
         } else {
             store.deleteSeen(entry);
         }
+        store.useLink(id, expires);
         log(`${action} ${entry.name} (${entry.edition}) from the seen list via ntfy`);
         return { ok: true, status: action };
     }
@@ -396,11 +438,13 @@ route("POST", /^\/api\/act\/([\w-]+)\/(approve|deny|block|add|delete)$/, async f
         const request = store.findRequest(id);
         if (!request) throw new HttpError(404, "No such request.");
         store.blockPlayer({ edition: request.edition, name: request.name, uuid: request.uuid, reason: "", source: "ntfy" });
+        store.useLink(id, expires);
         log(`blacklisted ${request.name} (${request.edition}) via ntfy`);
         notifyDecision(store.findRequest(id), "ntfy").catch(function (error) { log("ntfy:", error.message); });
         return { ok: true, status: "blocked" };
     }
     const { request, alreadyDecided } = await decide(id, action === "approve", "ntfy");
+    store.useLink(id, expires);
     return { ok: true, status: request.status, alreadyDecided: Boolean(alreadyDecided) };
 });
 
@@ -412,11 +456,12 @@ route("GET", /^\/api\/admin\/login$/, function () { return { code: Boolean(totpS
 route("POST", /^\/api\/admin\/login$/, async function (req, res) {
     const ip = clientIp(req);
     if (req.headers.origin !== adminOrigin(req)) throw new HttpError(403, "Log in from the admin page.");
-    checkLockouts(ip);
     const body = await readJsonBody(req);
+    // after the body, with no waiting in between: many tries at once are still counted one by one
+    checkLockouts(ip);
     // both are checked every time and a miss doesn't say which was wrong
-    const tokenOk = tokenMatches(String(body.token || "").trim());
-    const codeStep = totpSecret ? checkCode(totpSecret, String(body.code || "").trim()) : 0;
+    const tokenOk = tokenMatches(textOf(body.token).trim());
+    const codeStep = totpSecret ? checkCode(totpSecret, textOf(body.code).trim()) : 0;
     if (!tokenOk || codeStep < 0) {
         wrongToken(ip);
         throw new HttpError(401, totpSecret ? "Wrong token or code." : "Wrong admin token.");
@@ -424,7 +469,7 @@ route("POST", /^\/api\/admin\/login$/, async function (req, res) {
     if (totpSecret) useCode(codeStep);
     const remember = body.remember === true;
     startSession(res, remember);
-    store.recordLogin({ ip, from: placeOf(ip), remember });
+    store.recordLogin({ ip, from: placeOf(ip), remember, codeStep });
     log("admin: logged in from", hashIp(ip), remember ? "(remembered)" : "");
     // an alert for every login, so one that wasn't you stands out
     notifySecurity("Admin login", `Someone logged in to the admin from ${ip} (${placeOf(ip)})${totpSecret ? " with token and code" : " with the token"}${remember ? ", remembered for 30 days" : ""}. Not you? Open the admin and press "log out everywhere".`)
@@ -546,8 +591,9 @@ route("POST", /^\/api\/admin\/players$/, async function (req) {
 
 route("DELETE", /^\/api\/admin\/players\/(.+)$/, function (req, res, url, [key]) {
     requireAdmin(req);
-    if (!store.removePlayer(decodeURIComponent(key))) throw new HttpError(404, "Not on the whitelist.");
-    log(`removed ${decodeURIComponent(key)}`);
+    const player = decodeKey(key);
+    if (!store.removePlayer(player)) throw new HttpError(404, "Not on the whitelist.");
+    log(`removed ${player}`);
     return { ok: true };
 });
 
@@ -578,8 +624,9 @@ route("POST", /^\/api\/admin\/blocked$/, async function (req) {
 
 route("DELETE", /^\/api\/admin\/blocked\/(.+)$/, function (req, res, url, [key]) {
     requireAdmin(req);
-    if (!store.unblockPlayer(decodeURIComponent(key))) throw new HttpError(404, "Not on the blacklist.");
-    log(`took ${decodeURIComponent(key)} off the blacklist`);
+    const player = decodeKey(key);
+    if (!store.unblockPlayer(player)) throw new HttpError(404, "Not on the blacklist.");
+    log(`took ${player} off the blacklist`);
     return { ok: true };
 });
 
@@ -623,12 +670,12 @@ route("PUT", /^\/api\/admin\/settings$/, async function (req) {
 // the public site may read the public routes; the admin routes only answer their own page
 function applyCors(req, res, pathname) {
     const origin = req.headers.origin;
-    if (origin && config.allowedOrigins.includes(origin) && !pathname.startsWith("/api/admin/")) {
+    // never with cookies, and never the admin or the map
+    if (origin && config.allowedOrigins.includes(origin) && pathname.startsWith("/api/") && !pathname.startsWith("/api/admin/")) {
         res.setHeader("Access-Control-Allow-Origin", origin);
-        res.setHeader("Access-Control-Allow-Credentials", "true");
-        res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, If-None-Match");
+        res.setHeader("Access-Control-Allow-Headers", "Content-Type, If-None-Match");
         res.setHeader("Access-Control-Expose-Headers", "ETag");
-        res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+        res.setHeader("Access-Control-Allow-Methods", "GET, POST");
         res.setHeader("Access-Control-Max-Age", "600");
     }
     res.setHeader("Vary", "Origin");
@@ -664,30 +711,55 @@ function adminFile(relative) {
     return file.startsWith(root + path.sep) ? file : null;
 }
 
-async function serveAdminPage(res, relative) {
+// read and packed once: the files can't change while the container runs
+const pageFiles = new Map();
+
+async function readPageFile(file, type) {
+    if (!pageFiles.has(file)) {
+        const body = await fs.promises.readFile(file);
+        const packed = /^(text|image\/svg|application)/.test(type) ? zlib.gzipSync(body) : null;
+        const etag = `"${crypto.createHash("sha256").update(body).digest("base64url").slice(0, 27)}"`;
+        pageFiles.set(file, { body, packed, etag });
+    }
+    return pageFiles.get(file);
+}
+
+async function serveAdminPage(req, res, relative) {
     const file = adminFile(relative);
     const type = file && fileTypes[path.extname(file)];
     if (!type) return sendPlain(res, 404, "Not found.");
     try {
-        const body = await fs.promises.readFile(file);
+        const { body, packed, etag } = await readPageFile(file, type);
         res.setHeader("Content-Security-Policy", adminPagePolicy);
         res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
-        res.setHeader("Cache-Control", type.startsWith("text/html") ? "no-store" : "no-cache");
-        res.writeHead(200, { "Content-Type": type });
-        res.end(body);
+        res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()");
+        res.setHeader("Cache-Control", type.startsWith("text/html") ? "no-store" : "private, no-cache");
+        res.setHeader("Vary", "Accept-Encoding");
+        res.setHeader("ETag", etag);
+        // unchanged since last time: nothing to send
+        if (req.headers["if-none-match"] === etag) {
+            res.writeHead(304);
+            return res.end();
+        }
+        const canUnpack = packed && /\bgzip\b/.test(req.headers["accept-encoding"] || "");
+        res.writeHead(200, { "Content-Type": type, ...(canUnpack ? { "Content-Encoding": "gzip" } : {}) });
+        res.end(canUnpack ? packed : body);
     } catch {
         sendPlain(res, 404, "Not found.");
     }
 }
 
-const server = http.createServer(async function (req, res) {
+async function handle(req, res) {
     // the api only answers with data, nothing may run or frame it
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
     res.setHeader("X-Frame-Options", "DENY");
     res.setHeader("Referrer-Policy", "no-referrer");
+    res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
     res.setHeader("Cache-Control", "no-store");
-    const url = new URL(req.url, "http://localhost");
+    // only a plain path: "//" and "http://…" would name another server, and some of those can't be read
+    if (!req.url.startsWith("/") || !URL.canParse("http://localhost" + req.url)) return sendPlain(res, 400, "Not a valid address.");
+    const url = new URL("http://localhost" + req.url);
     applyCors(req, res, url.pathname);
 
     if (req.method === "OPTIONS") {
@@ -697,7 +769,7 @@ const server = http.createServer(async function (req, res) {
 
     // the map: only for players who logged in with /map (map.js)
     if (url.pathname === "/map" || url.pathname.startsWith("/map/")) {
-        return handleMap(req, res, url, clientIp(req), rateLimit).catch(function (error) {
+        return handleMap(req, res, url, clientIp(req), rateLimit, adminOrigin(req)).catch(function (error) {
             log("map:", error.message);
             if (!res.headersSent) sendPlain(res, 500, "Something broke on our side.");
         });
@@ -710,7 +782,7 @@ const server = http.createServer(async function (req, res) {
             res.writeHead(301, { Location: "/admin/" });
             return res.end();
         }
-        return serveAdminPage(res, url.pathname.slice("/admin/".length));
+        return serveAdminPage(req, res, url.pathname.slice("/admin/".length));
     }
 
     try {
@@ -735,7 +807,27 @@ const server = http.createServer(async function (req, res) {
         log("error:", error);
         return send(res, 500, { error: "Something broke on our side." });
     }
-});
+}
+
+// whatever goes wrong with one request, the others keep working
+function safely(req, res) {
+    res.on("error", function () { });
+    handle(req, res).catch(function (error) {
+        log("error:", error);
+        if (res.headersSent) return res.destroy();
+        sendPlain(res, 500, "Something broke on our side.");
+    });
+}
+
+// a request has to arrive within these times, so half-sent ones can't pile up
+function createServer() {
+    const created = http.createServer({
+        headersTimeout: 10_000, requestTimeout: 15_000, connectionsCheckingInterval: 2_000, maxHeaderSize: 16 * 1024,
+    }, safely);
+    created.maxConnections = 1000;
+    created.maxRequestsPerSocket = 1000;
+    return created;
+}
 
 const problems = checkConfig();
 if (problems.length) {
@@ -744,17 +836,53 @@ if (problems.length) {
 }
 try {
     store.load();
+    // a code that was used before a restart stays used
+    useCode(Math.max(-1, ...store.getLogins().map(function (login) { return login.codeStep || -1; })));
 } catch (error) {
     console.error("startup:", error.message);
     process.exit(1);
 }
 
-server.listen(config.port, function () {
+// with LISTEN_HOST: only the network with the proxy on it, and the container itself for its health check
+async function addresses() {
+    if (!config.listenHost) return [undefined];
+    for (let tries = 0; tries < 10; tries++) {
+        try {
+            return [(await dns.lookup(config.listenHost)).address, "127.0.0.1"];
+        } catch {
+            await new Promise(function (resolve) { setTimeout(resolve, 1000); });
+        }
+    }
+    console.error(`startup: LISTEN_HOST "${config.listenHost}" is not a name of this container (its alias in docker-compose.yml)`);
+    process.exit(1);
+}
+
+// slow on purpose, so made before the first visitor needs them
+keyFor("act", config.adminToken);
+keyFor("address", config.adminToken);
+
+const servers = [];
+for (const address of new Set(await addresses())) {
+    const server = createServer();
+    server.on("error", function (error) {
+        console.error(`startup: can't listen on ${address || "any address"}:${config.port}: ${error.message}`);
+        process.exit(1);
+    });
+    servers.push(server);
+    await new Promise(function (resolve) { server.listen(config.port, address, resolve); });
+}
+
+{
     const whitelist = store.getWhitelist();
-    log(`whitelist API on :${config.port}, ${whitelist.players.length} players, enforced=${whitelist.enforced}, ntfy=${ntfyEnabled() ? config.ntfy.topic : "off"}`);
+    log(`whitelist API on ${servers.map(function (server) { return server.address().address; }).join(" and ")} port ${config.port}, ${whitelist.players.length} players, enforced=${whitelist.enforced}, ntfy=${ntfyEnabled() ? config.ntfy.topic : "off"}`);
     log(config.adminNetworks.length ? `admin only from ${config.adminNetworks.join(", ")}` : "admin from anywhere (ADMIN_NETWORKS is empty)");
-});
+}
 
 for (const signal of ["SIGTERM", "SIGINT"]) {
-    process.on(signal, function () { server.close(function () { process.exit(0); }); });
+    process.on(signal, function () {
+        let left = servers.length;
+        for (const server of servers) server.close(function () { if (--left === 0) process.exit(0); });
+        // live map streams never end by themselves
+        setTimeout(function () { process.exit(0); }, 3000).unref();
+    });
 }

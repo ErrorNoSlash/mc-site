@@ -4,12 +4,14 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { config } from "./config.js";
+import { readUntrustedFile, writeAtomic } from "./safe.js";
 
 function requestsFile() { return path.join(config.dataDir, "requests.json"); }
 function whitelistFile() { return path.join(config.dataDir, "whitelist.json"); }
 function activityFile() { return path.join(config.dataDir, "activity.json"); }
 function loginsFile() { return path.join(config.dataDir, "logins.json"); }
 function seenAlertsFile() { return path.join(config.dataDir, "seen-alerts.json"); }
+function usedLinksFile() { return path.join(config.dataDir, "used-links.json"); }
 function exportFile() { return path.join(config.exportDir, "whitelist.txt"); }
 
 export const DEFAULT_MESSAGE =
@@ -31,6 +33,8 @@ let activity = [];
 let logins = [];
 // who was already announced and who was deleted, by uuid and time
 let seenAlerts = { alerted: {}, deleted: {} };
+// the notifications whose button was pressed, with the time their links end anyway
+let usedLinks = {};
 let lastExportTime = 0;
 
 function readJson(file, fallback) {
@@ -42,11 +46,15 @@ function readJson(file, fallback) {
     }
 }
 
-function writeAtomic(file, text, mtimeMs) {
-    const temporary = `${file}.${process.pid}.tmp`;
-    fs.writeFileSync(temporary, text);
-    if (mtimeMs) fs.utimesSync(temporary, mtimeMs / 1000, mtimeMs / 1000);
-    fs.renameSync(temporary, file);
+// files from before they were private to the API
+function makePrivate() {
+    for (const file of [requestsFile(), whitelistFile(), activityFile(), loginsFile(), seenAlertsFile(), usedLinksFile()]) {
+        try {
+            fs.chmodSync(file, 0o600);
+        } catch {
+            // not there yet, or not ours
+        }
+    }
 }
 
 export function load() {
@@ -77,6 +85,8 @@ export function load() {
         }
         saveSeenAlerts();
     }
+    usedLinks = readJson(usedLinksFile(), null)?.used || {};
+    makePrivate();
     exportWhitelist();
 }
 
@@ -144,7 +154,7 @@ function exportWhitelist() {
     ];
     // the plugin notices changes by modification time, so every export gets a strictly newer one
     lastExportTime = Math.max(Date.now(), lastExportTime + 1000);
-    writeAtomic(exportFile(), lines.join("\n") + "\n", lastExportTime);
+    writeAtomic(exportFile(), lines.join("\n") + "\n", { mode: 0o644, mtimeMs: lastExportTime });
 }
 
 // NAMES
@@ -357,6 +367,19 @@ export function updateSettings({ enforced, message }) {
     return whitelist;
 }
 
+// NOTIFICATION BUTTONS
+
+export function isLinkUsed(id, expires) {
+    return Object.hasOwn(usedLinks, `${id}:${expires}`);
+}
+
+export function useLink(id, expires) {
+    const now = Date.now() / 1000;
+    for (const [key, end] of Object.entries(usedLinks)) if (end < now) delete usedLinks[key];
+    usedLinks[`${id}:${expires}`] = Number(expires);
+    writeAtomic(usedLinksFile(), JSON.stringify({ version: 1, used: usedLinks }));
+}
+
 // ADMIN LOGINS
 
 export function recordLogin(login) {
@@ -371,10 +394,10 @@ export function getLogins() {
 
 // FILES OF OTHER PROGRAMS: read-only, with a size limit
 
-function readSmallFile(file, maxBytes) {
+function changedAt(file) {
     try {
-        if (fs.statSync(file).size > maxBytes) return null;
-        return fs.readFileSync(file, "utf8");
+        const info = fs.lstatSync(file);
+        return `${info.mtimeMs}:${info.size}:${info.ino}`;
     } catch {
         return null;
     }
@@ -383,10 +406,19 @@ function readSmallFile(file, maxBytes) {
 const UUID_TEXT = /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i;
 function validTime(value) { return Number.isFinite(value) && value > 0 && value < 8.64e15; }
 
-// everyone who joined, as the plugin wrote it to seen.tsv
+let seenCache = { version: null, entries: [] };
+
+// everyone who joined, as the plugin wrote it to seen.tsv; read again when it changes
 export function readSeen() {
-    const text = readSmallFile(config.seenFile, SEEN_MAX_BYTES);
-    if (!text) return [];
+    const version = changedAt(config.seenFile);
+    if (!version) return [];
+    if (version !== seenCache.version) {
+        seenCache = { version, entries: parseSeen(readUntrustedFile(config.seenFile, SEEN_MAX_BYTES) || "") };
+    }
+    return seenCache.entries;
+}
+
+function parseSeen(text) {
     return text.split("\n")
         .filter(function (line) { return line && !line.startsWith("#"); })
         .map(function (line) {
@@ -447,22 +479,18 @@ export function takeUnannounced(entries, everyone) {
 const listCache = new Map();
 
 function readServerList(file, toEntry) {
-    let mtimeMs;
-    try {
-        mtimeMs = fs.statSync(file).mtimeMs;
-    } catch {
-        return [];
-    }
+    const version = changedAt(file);
+    if (!version) return [];
     const cached = listCache.get(file);
-    if (cached && cached.mtimeMs === mtimeMs) return cached.entries;
-    const text = readSmallFile(file, ARCHIVED_MAX_BYTES) || "";
+    if (cached && cached.version === version) return cached.entries;
+    const text = readUntrustedFile(file, ARCHIVED_MAX_BYTES) || "";
     const entries = text.split("\n")
         .filter(function (line) { return line && !line.startsWith("#"); })
         .map(function (line) { return line.split("\t"); })
         .filter(function ([name, date]) { return /^[\w.-]{1,40}$/.test(name || "") && validTime(Date.parse(date)); })
         .slice(0, 100)
         .map(function ([name, date, extra]) { return toEntry(name, new Date(Date.parse(date)).toISOString(), extra); });
-    listCache.set(file, { mtimeMs, entries });
+    listCache.set(file, { version, entries });
     return entries;
 }
 

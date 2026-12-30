@@ -7,9 +7,15 @@ import path from "node:path";
 import { pipeline } from "node:stream";
 import { config } from "./config.js";
 import { mapPage } from "./mapPage.js";
+import { readUntrustedFile, sameText, writeAtomic } from "./safe.js";
 import * as store from "./store.js";
 
 const cookieName = "__Host-mc_map";
+const LOGINS_MAX_BYTES = 1024 * 1024;
+const SESSIONS_PER_PLAYER = 5;
+// tiles and live updates that may be on their way at once, for everyone together
+const MAX_OPEN = 200;
+let open = 0;
 
 function hash(text) {
     return crypto.createHash("sha256").update(text).digest("hex");
@@ -30,15 +36,14 @@ function loadState() {
         state.sessions ||= {};
         state.used ||= {};
     }
-    const now = Date.now();
-    for (const [key, session] of Object.entries(state.sessions)) if (session.expires <= now) delete state.sessions[key];
-    for (const [key, expires] of Object.entries(state.used)) if (expires <= now) delete state.used[key];
     return state;
 }
 
 function saveState() {
-    fs.writeFileSync(`${stateFile()}.tmp`, JSON.stringify(state));
-    fs.renameSync(`${stateFile()}.tmp`, stateFile());
+    const now = Date.now();
+    for (const [key, session] of Object.entries(state.sessions)) if (session.expires <= now) delete state.sessions[key];
+    for (const [key, expires] of Object.entries(state.used)) if (expires <= now) delete state.used[key];
+    writeAtomic(stateFile(), JSON.stringify(state));
 }
 
 // still on the whitelist and not on the blacklist. Java by uuid, Bedrock by name, like the proxy
@@ -55,17 +60,13 @@ function isPlayer(uuid, name) {
 
 // the login the link or code belongs to, if it is still good. it only works once
 function redeem(column, secret) {
-    let lines;
-    try {
-        lines = fs.readFileSync(config.mapLoginsFile, "utf8").split("\n");
-    } catch {
-        return null;
-    }
+    const lines = (readUntrustedFile(config.mapLoginsFile, LOGINS_MAX_BYTES) || "").split("\n");
     const wanted = hash(secret);
     const { used } = loadState();
     for (const line of lines) {
         const [link, code, uuid, name, expires] = line.split("\t");
-        if ([link, code][column] !== wanted || !(Number(expires) > Date.now()) || used[link]) continue;
+        if (!/^[0-9a-f-]{36}$/i.test(uuid || "") || !/^[.\w ]{1,32}$/.test(name || "")) continue;
+        if (!sameText([link, code][column], wanted) || !(Number(expires) > Date.now()) || Object.hasOwn(used, link)) continue;
         if (!isPlayer(uuid, name)) return null;
         used[link] = Number(expires);
         return { uuid, name };
@@ -76,7 +77,11 @@ function redeem(column, secret) {
 function startSession(res, player) {
     const id = crypto.randomBytes(32).toString("base64url");
     const lifetime = config.mapDays * 86400;
-    loadState().sessions[hash(id)] = { ...player, expires: Date.now() + lifetime * 1000 };
+    const { sessions } = loadState();
+    const own = Object.keys(sessions).filter(function (key) { return sessions[key].uuid === player.uuid; });
+    // the oldest login makes room for a new one
+    for (const key of own.slice(0, Math.max(0, own.length - SESSIONS_PER_PLAYER + 1))) delete sessions[key];
+    sessions[hash(id)] = { ...player, expires: Date.now() + lifetime * 1000 };
     saveState();
     res.writeHead(303, {
         Location: "/map/",
@@ -90,13 +95,13 @@ function hasSession(req) {
         .find(function (part) { return part.startsWith(cookieName + "="); });
     if (!found) return false;
     const session = loadState().sessions[hash(found.slice(cookieName.length + 1))];
-    return Boolean(session) && isPlayer(session.uuid, session.name);
+    return session?.expires > Date.now() && isPlayer(session.uuid, session.name);
 }
 
 function page(res, status, error = "") {
     res.writeHead(status, {
         "Content-Type": "text/html; charset=utf-8",
-        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'",
+        "Content-Security-Policy": "default-src 'none'; base-uri 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'",
     });
     res.end(mapPage(error));
 }
@@ -119,7 +124,20 @@ function pick(headers, names) {
     return Object.fromEntries(names.filter(function (name) { return headers[name]; }).map(function (name) { return [name, headers[name]]; }));
 }
 
-function proxy(req, res, target) {
+// the map runs on the same address as the admin, so its scripts may only talk to the map:
+// something bad in BlueMap or a world can't use an admin's login
+function mapPolicy(origin) {
+    return "default-src * data: blob: 'unsafe-inline' 'unsafe-eval'; "
+        + `connect-src ${origin}/map/ data: blob:; frame-src 'none'; object-src 'none'; `
+        + "base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+}
+
+function proxy(req, res, target, origin) {
+    if (open >= MAX_OPEN) {
+        res.writeHead(503, { "Content-Type": "text/plain; charset=utf-8", "Retry-After": "5" });
+        return res.end("The map is busy.");
+    }
+    open++;
     const upstream = new URL(config.mapUpstream);
     const out = http.request({
         host: upstream.hostname, port: upstream.port, method: req.method, path: target,
@@ -132,24 +150,29 @@ function proxy(req, res, target) {
         res.removeHeader("Content-Security-Policy");
         res.writeHead(answer.statusCode, {
             ...pick(answer.headers, responseHeaders),
-            "Content-Security-Policy": "frame-ancestors 'none'",
+            "Content-Security-Policy": mapPolicy(origin),
             "Cache-Control": cache,
             "Vary": "Cookie, Accept-Encoding",
             ...(live ? { "X-Accel-Buffering": "no" } : {}),
         });
         pipeline(answer, res, function () { });
     });
+    // a world that hangs doesn't keep the visitor waiting
+    out.setTimeout(60_000, function () { out.destroy(new Error("no answer")); });
     out.on("error", function () {
         if (res.headersSent) return res.destroy();
         res.writeHead(502, { "Content-Type": "text/plain; charset=utf-8" });
         res.end("The map is offline right now.");
     });
-    res.on("close", function () { out.destroy(); });
+    res.on("close", function () {
+        open--;
+        out.destroy();
+    });
     out.end();
 }
 
 // everything under /map. limit(name, key, tries, seconds) throws when someone guesses too often
-export async function handleMap(req, res, url, ip, limit) {
+export async function handleMap(req, res, url, ip, limit, origin) {
     const rest = url.pathname.slice("/map".length);
     const reading = req.method === "GET" || req.method === "HEAD";
     if (rest === "") {
@@ -168,18 +191,21 @@ export async function handleMap(req, res, url, ip, limit) {
     if (rest === "/login") {
         const link = url.searchParams.get("t");
         if (!link && req.method !== "POST") return page(res, 200);
+        const code = link ? "" : String((await readForm(req)).get("code") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
         try {
             limit("map-login", ip, 10, 10 * 60);
-            limit("map-login-all", "all", 100, 10 * 60);
+            // 8 letters: even this many guesses don't come near, and strangers can't use it up quickly
+            limit("map-login-all", "all", 2000, 10 * 60);
         } catch {
             return page(res, 429, "Too many tries. Wait ten minutes.");
         }
-        const code = link ? "" : String((await readForm(req)).get("code") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
         const player = link ? redeem(0, link) : redeem(1, code);
         if (!player) return page(res, 401, "That link or code is wrong, used or too old. Type /map again.");
         return startSession(res, player);
     }
     if (!reading) return page(res, 405);
     if (!hasSession(req)) return rest === "/" ? page(res, 200) : page(res, 401);
-    proxy(req, res, rest + url.search);
+    // no hidden slashes: nothing here needs them, and BlueMap shouldn't have to think about them
+    if (/%(2f|5c|00|2e)/i.test(rest) || rest.includes("//")) return page(res, 404);
+    proxy(req, res, rest + url.search, origin);
 }

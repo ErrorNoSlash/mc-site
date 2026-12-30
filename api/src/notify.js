@@ -2,23 +2,24 @@
 
 import crypto from "node:crypto";
 import { config } from "./config.js";
+import { keyFor, sameText } from "./safe.js";
 
 const ACTION_LIFETIME_SECONDS = 7 * 24 * 60 * 60;
 
 function signature(id, action, expires) {
-    return crypto.createHmac("sha256", config.adminToken).update(`act:${id}:${action}:${expires}`).digest("base64url");
+    return crypto.createHmac("sha256", keyFor("act", config.adminToken)).update(`act:${id}:${action}:${expires}`).digest("base64url");
 }
 
-export function signedActionUrl(id, action) {
-    const expires = Math.floor(Date.now() / 1000) + ACTION_LIFETIME_SECONDS;
+// the buttons of one notification share an end time: that marks them as one set, used up together
+function actionExpiry() { return Math.floor(Date.now() / 1000) + ACTION_LIFETIME_SECONDS; }
+
+function signedActionUrl(id, action, expires) {
     return `${config.publicApiUrl}/api/act/${encodeURIComponent(id)}/${action}?exp=${expires}&sig=${signature(id, action, expires)}`;
 }
 
 export function verifyAction(id, action, expires, sig) {
     if (!/^\d+$/.test(expires || "") || Number(expires) < Date.now() / 1000) return false;
-    const expected = Buffer.from(signature(id, action, expires));
-    const given = Buffer.from(String(sig || ""));
-    return expected.length === given.length && crypto.timingSafeEqual(expected, given);
+    return sameText(sig || "", signature(id, action, expires));
 }
 
 export function ntfyEnabled() {
@@ -43,6 +44,7 @@ async function publish(message) {
     try {
         response = await fetch(config.ntfy.url, {
             method: "POST",
+            redirect: "error",
             headers,
             body: JSON.stringify({ topic: config.ntfy.topic, ...message }),
             signal: AbortSignal.timeout(8000),
@@ -55,7 +57,7 @@ async function publish(message) {
         throw new Error(`ntfy refused the message (HTTP ${response.status}): check NTFY_TOKEN and that its user may write to "${config.ntfy.topic}"`);
     }
     if (!response.ok) {
-        throw new Error(`ntfy answered HTTP ${response.status}: ${(await response.text()).slice(0, 200)}`);
+        throw new Error(`ntfy answered HTTP ${response.status}`);
     }
 }
 
@@ -70,10 +72,11 @@ export async function notifyNewRequest(request, waiting = 1) {
     // ntfy shows three buttons at most; tapping the notification itself opens the admin page
     const actions = [];
     if (config.publicApiUrl) {
+        const expires = actionExpiry();
         actions.push(
-            { action: "http", label: "Approve", url: signedActionUrl(request.id, "approve"), method: "POST", clear: true },
-            { action: "http", label: "Deny", url: signedActionUrl(request.id, "deny"), method: "POST", clear: true },
-            { action: "http", label: "Block", url: signedActionUrl(request.id, "block"), method: "POST", clear: true },
+            { action: "http", label: "Approve", url: signedActionUrl(request.id, "approve", expires), method: "POST", clear: true },
+            { action: "http", label: "Deny", url: signedActionUrl(request.id, "deny", expires), method: "POST", clear: true },
+            { action: "http", label: "Block", url: signedActionUrl(request.id, "block", expires), method: "POST", clear: true },
         );
     }
 
@@ -91,10 +94,11 @@ export async function notifyNewRequest(request, waiting = 1) {
 export async function notifyTurnedAway(entry) {
     const adminUrl = config.publicApiUrl ? `${config.publicApiUrl}/admin/` : undefined;
     const id = `seen-${entry.uuid}`;
+    const expires = actionExpiry();
     const actions = config.publicApiUrl ? [
-        { action: "http", label: "Add", url: signedActionUrl(id, "add"), method: "POST", clear: true },
-        { action: "http", label: "Block", url: signedActionUrl(id, "block"), method: "POST", clear: true },
-        { action: "http", label: "Delete", url: signedActionUrl(id, "delete"), method: "POST", clear: true },
+        { action: "http", label: "Add", url: signedActionUrl(id, "add", expires), method: "POST", clear: true },
+        { action: "http", label: "Block", url: signedActionUrl(id, "block", expires), method: "POST", clear: true },
+        { action: "http", label: "Delete", url: signedActionUrl(id, "delete", expires), method: "POST", clear: true },
     ] : [];
     await publish({
         title: "Turned away: not on the whitelist",

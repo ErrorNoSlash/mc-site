@@ -161,13 +161,16 @@ A rank later on: `ranks.fish NAME admin` (or `mod`, `regular`, `member`). Surviv
 | **workflows**  | every action pinned to a full commit SHA, no permissions by default, Dependabot weekly |
 | **plugin jar** | built in GitHub Actions with a signed build-provenance attestation                    |
 | **container**  | Node 26 LTS, unprivileged user, read-only filesystem, no Linux capabilities, a `noexec` `/tmp`, ¼ core, 256 MB and 64 processes at most |
-| **if the API were taken over** | it writes only its own folder; the plugin's `seen.tsv` and the archived list are mounted read-only, the worlds and the proxy's folder not at all; its network reaches only NPM, Ntfy and the game servers; its ntfy token can only post to `mc-whitelist` |
+| **if the API were taken over** | it writes only its own folder; the plugin's `seen.tsv` and the archived list are mounted read-only, the worlds and the proxy's folder not at all; its network reaches only NPM, Ntfy and the game servers, and only answers NPM and Ntfy (`LISTEN_HOST`); its ntfy token can only post to `mc-whitelist` |
 | **plugin**     | treats the API's `whitelist.txt` as untrusted: size limits, every line checked, the kick message can only use colours and text styles (no clicks, links or hovers), the player's name can't add tags |
-| **admin**      | the page itself is served by the API and only exists on the home network and Tailscale (a 404 anywhere else); its calls are same-origin only, the public site can't make them; logging in takes the token **and** a 6-digit code from an authenticator app (`server/admin-2fa.fish`), a code works once; the token is swapped for an HttpOnly session cookie, never stored; a login ends after 30 min unused (7 days with remember) and after 12 h at most (30 days); every login and lockout is pushed to ntfy; 10 wrong tries lock an address out for 15 min, 30 from anywhere lock everyone out; the page shows the login before yours and can log out every device |
+| **admin**      | the page itself is served by the API and only exists on the home network and Tailscale (a 404 anywhere else); its calls are same-origin only, the public site can't make them; logging in takes the token **and** a 6-digit code from an authenticator app (`server/admin-2fa.fish`), a code works once, also after a restart; the token alone opens nothing while 2FA is on; the token is swapped for an HttpOnly session cookie, never stored; a login ends after 30 min unused (7 days with remember) and after 12 h at most (30 days); every login and lockout is pushed to ntfy; 10 wrong tries lock an address out for 15 min, 30 from anywhere lock everyone out; the page shows the login before yours and can log out every device |
+| **map**        | for whitelisted players only, 5 logins each; its scripts can only talk to `/map/`, so something bad in BlueMap or a world can't use an admin's login |
+| **other servers and files** | Mojang's and the game servers' answers, `seen.tsv` and the map logins are untrusted: size and time limits, every value checked |
+| **floods**     | limits per address (IPv6 per /64), half-sent requests closed after 15 s, a cap on connections and on Mojang lookups |
 | **site**       | https only, a strict Content-Security-Policy, API answers drawn as text (never HTML), the pages hide themselves inside someone else's frame |
-| **requests**   | Java names checked with Mojang, 3 an hour per address, a hidden field for bots        |
+| **requests**   | Java names checked with Mojang, 3 an hour per address, a hidden field for bots; the blacklist reads like any declined request |
 | **whitelist**  | Java by UUID, Bedrock by Floodgate name (Java names can't contain the dot)            |
-| **ntfy buttons** | signed links that work once and expire after 7 days                                 |
+| **ntfy buttons** | signed links that expire after 7 days; one press uses up the whole notification      |
 
 </details>
 
@@ -186,24 +189,25 @@ A rank later on: `ranks.fish NAME admin` (or `mod`, `regular`, `member`). Surviv
 | `GET`    | `/api/admin/login`                          | whether a code is asked for |
 | `POST`   | `/api/admin/login` `{token, code, remember}` | token + code → cookie |
 | `POST`   | `/api/admin/logout`                         | session          |
-| `POST`   | `/api/admin/logout-everywhere`              | session / token  |
-| `GET`    | `/api/admin/overview` (`?auto=1` doesn't count as use) | session / token |
-| `POST`   | `/api/admin/requests/:id/approve\|deny`     | session / token  |
-| `DELETE` | `/api/admin/requests/:id`                   | session / token  |
-| `POST`   | `/api/admin/players` `{edition, name}`      | session / token  |
-| `DELETE` | `/api/admin/players/:key`                   | session / token  |
-| `POST`   | `/api/admin/blocked` (a request, a player, or by name) | session / token |
-| `DELETE` | `/api/admin/blocked/:key`                   | session / token  |
-| `DELETE` | `/api/admin/seen/:uuid` (off the seen list until they come back) | session / token |
-| `PUT`    | `/api/admin/settings` `{enforced, message}` | session / token  |
-| `POST`   | `/api/admin/test-notification`              | session / token  |
+| `POST`   | `/api/admin/logout-everywhere`              | session          |
+| `GET`    | `/api/admin/overview` (`?auto=1` doesn't count as use) | session |
+| `POST`   | `/api/admin/requests/:id/approve\|deny`     | session          |
+| `DELETE` | `/api/admin/requests/:id`                   | session          |
+| `POST`   | `/api/admin/players` `{edition, name}`      | session          |
+| `DELETE` | `/api/admin/players/:key`                   | session          |
+| `POST`   | `/api/admin/blocked` (a request, a player, or by name) | session |
+| `DELETE` | `/api/admin/blocked/:key`                   | session          |
+| `DELETE` | `/api/admin/seen/:uuid` (off the seen list until they come back) | session |
+| `PUT`    | `/api/admin/settings` `{enforced, message}` | session          |
+| `POST`   | `/api/admin/test-notification`              | session          |
 
 | variable                    | default                     | meaning                                          |
 | --------------------------- | --------------------------- | ------------------------------------------------ |
 | `ADMIN_TOKEN`               | required                    | the admin password; also signs the ntfy buttons  |
 | `SITE_URL`                  | required                    | the site, for CORS, the kick message and ntfy    |
 | `ALLOWED_ORIGINS`           | required                    | origins allowed to call the API                  |
-| `PUBLIC_API_URL`            |                             | the API's https address, for the ntfy buttons    |
+| `PUBLIC_API_URL`            |                             | the API's https address, for the ntfy buttons and the admin page |
+| `LISTEN_HOST`               | every network               | only answer on the network with this alias        |
 | `CLIENT_IP_HEADER`          |                             | the header holding the visitor's address         |
 | `ADMIN_NETWORKS`            | anywhere                    | networks the admin works from, `10.0.0.0/24, …`  |
 | `SESSION_HOURS`             | `12`                        | how long a login lasts at most                   |

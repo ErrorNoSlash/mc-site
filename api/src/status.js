@@ -2,7 +2,13 @@
 
 import net from "node:net";
 import { config } from "./config.js";
+import { oneLine } from "./safe.js";
 import { readArchived, readOff } from "./store.js";
+
+// more than any real server sends
+const MAX_ANSWER = 256 * 1024;
+const MAX_ICON = 40 * 1024;
+const MAX_NAMES = 100;
 
 function writeVarInt(value) {
     const bytes = [];
@@ -38,12 +44,14 @@ function mcString(text) {
 }
 
 // a chat component (string or JSON) → plain text without colour codes
-export function plainText(component) {
-    if (component == null) return "";
+export function plainText(component, depth = 0) {
+    if (component == null || depth > 20) return "";
+    const inside = function (part) { return plainText(part, depth + 1); };
     if (typeof component === "string") return component.replace(/§./g, "").replace(/&[0-9a-fk-or]/gi, "");
-    if (Array.isArray(component)) return component.map(plainText).join("");
-    let text = plainText(component.text ?? component.translate ?? "");
-    if (Array.isArray(component.extra)) text += component.extra.map(plainText).join("");
+    if (Array.isArray(component)) return component.map(inside).join("");
+    if (typeof component !== "object") return String(component);
+    let text = inside(component.text ?? component.translate);
+    if (Array.isArray(component.extra)) text += component.extra.map(inside).join("");
     return text;
 }
 
@@ -57,11 +65,13 @@ export function ping(host, port, timeoutMs = 3000) {
         const finish = function (result) {
             if (finished) return;
             finished = true;
+            clearTimeout(deadline);
             socket.destroy();
             resolve(result);
         };
 
-        socket.setTimeout(timeoutMs, function () { finish({ online: false, error: "timeout" }); });
+        // for the whole answer: a server that sends one byte at a time doesn't get longer
+        const deadline = setTimeout(function () { finish({ online: false, error: "timeout" }); }, timeoutMs);
         socket.on("error", function (error) { finish({ online: false, error: error.code || error.message }); });
         socket.on("close", function () { finish({ online: false, error: "closed" }); });
 
@@ -75,9 +85,10 @@ export function ping(host, port, timeoutMs = 3000) {
 
         socket.on("data", function (chunk) {
             buffer = Buffer.concat([buffer, chunk]);
-            if (buffer.length > 1024 * 1024) return finish({ online: false, error: "response too large" });
+            if (buffer.length > MAX_ANSWER) return finish({ online: false, error: "response too large" });
             try {
                 const length = readVarInt(buffer, 0);
+                if (length && (length.value < 2 || length.value > MAX_ANSWER)) throw new Error("bad length");
                 if (!length || buffer.length < length.size + length.value) return;
                 let offset = length.size;
                 const id = readVarInt(buffer, offset);
@@ -93,23 +104,28 @@ export function ping(host, port, timeoutMs = 3000) {
     });
 }
 
+function count(value) {
+    return Number.isSafeInteger(value) && value >= 0 ? value : 0;
+}
+
 function summarise(server, result) {
     const summary = { name: server.name, online: result.online };
     if (!result.online) return summary;
 
-    const response = result.response || {};
-    const players = response.players || {};
+    const response = Object(result.response);
+    const players = Object(response.players);
     summary.latencyMs = result.latencyMs;
-    summary.version = plainText(response.version?.name || "");
-    summary.motd = plainText(response.description).trim();
+    summary.version = oneLine(plainText(response.version?.name), 80);
+    summary.motd = plainText(response.description).trim().slice(0, 500);
     summary.players = {
-        online: Number(players.online) || 0,
-        max: Number(players.max) || 0,
+        online: count(players.online),
+        max: count(players.max),
         names: config.showPlayerNames && Array.isArray(players.sample)
-            ? players.sample.map(function (player) { return plainText(player.name); }).filter(function (name) { return /^[.\w]{1,16}$/.test(name); })
+            ? players.sample.slice(0, MAX_NAMES).map(function (player) { return plainText(player?.name); }).filter(function (name) { return /^[.\w]{1,16}$/.test(name); })
             : [],
     };
-    if (typeof response.favicon === "string" && response.favicon.startsWith("data:image/png;base64,")) {
+    if (typeof response.favicon === "string" && response.favicon.length <= MAX_ICON
+        && /^data:image\/png;base64,[A-Za-z0-9+/=\s]+$/.test(response.favicon)) {
         summary.favicon = response.favicon;
     }
     return summary;

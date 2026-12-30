@@ -10,6 +10,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { keyFor } from "../src/safe.js";
 import { codeFor, base32Decode } from "../src/totp.js";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -77,7 +78,7 @@ function code() { return codeFor(base32Decode(secret), Math.floor(Date.now() / 3
 function asAdmin(extra = {}) { return { ...home, cookie, origin, "sec-fetch-site": "same-origin", ...extra }; }
 function signed(id, action) {
     const exp = Math.floor(Date.now() / 1000) + 600;
-    const sig = crypto.createHmac("sha256", token).update(`act:${id}:${action}:${exp}`).digest("base64url");
+    const sig = crypto.createHmac("sha256", keyFor("act", token)).update(`act:${id}:${action}:${exp}`).digest("base64url");
     return `/api/act/${id}/${action}?exp=${exp}&sig=${sig}`;
 }
 
@@ -147,7 +148,7 @@ test("the Block button in a notification blacklists the requester", async functi
     assert.equal((await call(signed(request.id, "block").replace(/sig=.*/, "sig=wrong"), { method: "POST" })).status, 403);
     assert.equal((await call(signed(request.id, "block"), { method: "POST" })).status, 200);
     const again = await call("/api/requests", { method: "POST", body: { edition: "bedrock", name: "Some One", note: "let me in again" } });
-    assert.equal(again.status, 403);
+    assert.equal(again.status, 409, "reads like any declined request");
     const lookup = await call("/api/requests/lookup?edition=bedrock&name=Some%20One");
     assert.equal(lookup.data.status, "denied");
 });

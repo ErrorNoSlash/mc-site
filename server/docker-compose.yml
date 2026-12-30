@@ -397,6 +397,8 @@ services:
       PUBLIC_API_URL: "https://mc-api.errornoslash.be"
       # the site, plus the ntfy web app (so its Approve / Deny buttons work in a browser too)
       ALLOWED_ORIGINS: "https://join.errornoslash.be,https://ntfy.errornoslash.be"
+      # only answer on mc-api (the alias below): the Minecraft servers and their mods can't call the API
+      LISTEN_HOST: "whitelist-api-front"
       # Nginx Proxy Manager passes the visitor's address in X-Real-IP
       CLIENT_IP_HEADER: "x-real-ip"
       # the admin only answers from these networks: the home network and Tailscale (IPv4 + IPv6).
@@ -433,8 +435,11 @@ services:
     mem_limit: 256m
     pids_limit: 64
     networks:
-      - mc-network   # to ping the Minecraft servers
-      - mc-api       # only Nginx Proxy Manager and Ntfy: not the rest of your services
+      mc-network:    # to ping the Minecraft servers
+      # only Nginx Proxy Manager and Ntfy: not the rest of your services
+      mc-api:
+        aliases:
+          - whitelist-api-front
 
 networks:
   mc-network:

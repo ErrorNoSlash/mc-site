@@ -23,13 +23,15 @@ function parseServers(value) {
 
 export const config = {
     port: Number(env.PORT) || 8080,
+    // only answer on the network where this name leads back to the container; empty = on all of them
+    listenHost: (env.LISTEN_HOST || "").trim(),
     adminToken: env.ADMIN_TOKEN || "",
     // the second login step, empty means the token alone
     adminTotpSecret: (env.ADMIN_TOTP_SECRET || "").trim(),
     // holds admin/ and the styles, scripts and fonts in site/
     pageDir: env.PAGE_DIR || "/app",
-    // the admin page's own address; by default https:// + the host it was asked for
-    adminOrigin: trimSlash(env.ADMIN_ORIGIN),
+    // the admin page's own address; by default the api's, or https:// + the host it was asked for
+    adminOrigin: trimSlash(env.ADMIN_ORIGIN) || trimSlash(env.PUBLIC_API_URL),
     allowedOrigins: list(env.ALLOWED_ORIGINS),
     siteUrl: trimSlash(env.SITE_URL),
     publicApiUrl: trimSlash(env.PUBLIC_API_URL),
@@ -90,6 +92,9 @@ export function checkConfig() {
         if (!/^[\d.]+\/\d{1,2}$|^[\da-f:]+\/\d{1,3}$/i.test(network)) {
             problems.push(`ADMIN_NETWORKS: "${network}" is not a network like 10.0.0.0/24`);
         }
+    }
+    if (config.clientIpHeader && !/^[a-z0-9-]+$/.test(config.clientIpHeader)) {
+        problems.push("CLIENT_IP_HEADER must be a header name like x-real-ip");
     }
     if (config.adminTotpSecret && !/^[A-Z2-7=\s-]{16,}$/i.test(config.adminTotpSecret)) {
         problems.push("ADMIN_TOTP_SECRET must be base32 (run server/admin-2fa.fish to make one)");
