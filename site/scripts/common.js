@@ -1,10 +1,9 @@
 /*shared by both pages: talking to the API, building elements safely, the big title*/
 
-/*calls the API and returns the JSON, or throws an Error with the API's own message*/
-/* the last answer to each GET, with its fingerprint: asking again with it gets an empty
-   "nothing changed" (304) when it is still the same, so the same data isn't downloaded twice */
+// the last answers, so the same data is not downloaded twice (304)
 const lastAnswers = new Map();
 
+// the json, or an error with the message of the api itself
 async function api(path, options = {}) {
     const headers = { ...(options.headers || {}) };
     if (options.body !== undefined) headers["Content-Type"] = "application/json";
@@ -45,7 +44,7 @@ async function api(path, options = {}) {
     return data;
 }
 
-/*h("a", { href: "#", class: "x" }, "text", otherNode): text is always set as text, never as HTML*/
+// h("a", { href: "#" }, "text", node): text is never read as html
 function h(tag, attributes, ...children) {
     const element = document.createElement(tag);
     for (const [name, value] of Object.entries(attributes || {})) {
@@ -61,18 +60,7 @@ function h(tag, attributes, ...children) {
     return element;
 }
 
-function timeAgo(iso) {
-    const seconds = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
-    if (seconds < 5) return "just now";
-    if (seconds < 60) return seconds + " sec ago";
-    const minutes = Math.round(seconds / 60);
-    if (minutes < 60) return minutes + " min ago";
-    const hours = Math.round(minutes / 60);
-    if (hours < 48) return hours + " hr ago";
-    return Math.round(hours / 24) + " days ago";
-}
-
-/*big title: every letter its own <span>, so the CSS spreads them across the row*/
+// big title: every letter its own <span>, so the CSS spreads them across the row
 function setTitleWord(word, label) {
     document.querySelectorAll(".logo h1").forEach(function (element) {
         element.replaceChildren(...[...word].map(function (letter) {
@@ -83,7 +71,7 @@ function setTitleWord(word, label) {
     if (heading) heading.setAttribute("aria-label", label || word);
 }
 
-/*footer year + contact links*/
+// footer year + contact links
 document.querySelectorAll("[data-year]").forEach(function (element) {
     element.textContent = new Date().getFullYear();
 });
@@ -91,11 +79,11 @@ document.querySelectorAll("[data-contact-link]").forEach(function (element) {
     element.href = site.contactUrl;
 });
 
-/* minecraft bits */
+// minecraft bits
 
 const svgNamespace = "http://www.w3.org/2000/svg";
 
-/*a tiny pixel drawing: rects is a list of [x, y, width, height, opacity?, color?]*/
+// a tiny pixel drawing: rects is a list of [x, y, width, height, opacity?, color?]
 function pixelSvg(width, height, rects, label) {
     const svg = document.createElementNS(svgNamespace, "svg");
     svg.setAttribute("viewBox", "0 0 " + width + " " + height);
@@ -120,14 +108,13 @@ function pixelSvg(width, height, rects, label) {
     return svg;
 }
 
-/*a server turned off on purpose (mc-off on the server): "turned off: the reason · since 27 Nov".
-  everything else that isn't answering is down*/
+// a server that was turned off on purpose
 function offText(off) {
     const since = new Date(off.since).toLocaleDateString([], { day: "numeric", month: "short" });
     return "turned off" + (off.reason ? ": " + off.reason : "") + " · since " + since;
 }
 
-/*the five connection bars from the multiplayer screen*/
+// the five connection bars from the multiplayer screen
 function pingBars(online, latencyMs) {
     if (!online) return pingOff();
     let level = 0;
@@ -140,9 +127,7 @@ function pingBars(online, latencyMs) {
     return icon;
 }
 
-/*not answering: signal bars with a line through them, in place of the ping bars.
-  icon: "cell-signal-slash" (bold) from Phosphor Icons, https://phosphoricons.com,
-  MIT License, Copyright (c) 2023 Phosphor Icons*/
+// not answering: a crossed out signal, icon from Phosphor Icons (MIT)
 const signalSlashPath = "M92,152v48a12,12,0,0,1-24,0V152a12,12,0,0,1,24,0ZM40,180a12,12,0,0,0-12,12v8a12,12,0,0,0,24,0v-8A12,12,0,0,0,40,180Zm176.88,27.93-160-176A12,12,0,1,0,39.12,48.07L108,123.84V200a12,12,0,0,0,24,0V150.24l16,17.6V200a12,12,0,0,0,24,0v-5.76l27.12,29.83a12,12,0,0,0,17.76-16.14ZM160,115.74a12,12,0,0,0,12-12V72a12,12,0,0,0-24,0v31.74A12,12,0,0,0,160,115.74Zm40,44a12,12,0,0,0,12-12V32a12,12,0,0,0-24,0V147.74A12,12,0,0,0,200,159.74Z";
 
 function pingOff() {
@@ -158,7 +143,7 @@ function pingOff() {
     return icon;
 }
 
-/*a plain 8×8 head for Bedrock players, hidden players and names the skin service doesn't know*/
+// a plain head for bedrock, hidden and unknown players
 function plainHead() {
     const face = pixelSvg(8, 8, [
         [0, 0, 8, 8, 0.18],
@@ -186,13 +171,13 @@ function playerHead(name, uuid) {
     return image;
 }
 
-/*a head that opens that player's popup (open does the opening), on both pages*/
+// a head that opens that player's popup (open does the opening), on both pages
 function headButton(name, uuid, open) {
     return h("button", { class: "head-button", type: "button", title: "About " + name, "aria-label": "About " + name, onclick: open },
         playerHead(name, uuid));
 }
 
-/*a player's whole skin, for the player popup; Bedrock players and unknown names get a big plain head*/
+// the whole skin of a player
 function playerSkin(name, uuid) {
     const isJavaName = /^\w{3,16}$/.test(name || "");
     if (!site.skinsUrl || (!isJavaName && !uuid)) {
@@ -214,8 +199,7 @@ function playerSkin(name, uuid) {
     return image;
 }
 
-/*the inside of a player or server popup: a picture next to label / value lines.
-  facts are [label, value] pairs; an empty one is left out*/
+// the inside of a popup: a picture next to [label, value] lines
 function infoCard(picture, facts) {
     const lines = facts.filter(Boolean).flatMap(function (fact) {
         return [h("dt", null, fact[0]), h("dd", null, fact[1])];
@@ -226,12 +210,12 @@ function infoCard(picture, facts) {
     );
 }
 
-/*a player popup's inside, on both pages: their skin next to what is known about them*/
+// a player popup's inside, on both pages: their skin next to what is known about them
 function playerCard(name, uuid, facts) {
     return infoCard(playerSkin(name, uuid), facts);
 }
 
-/*splash text: a random line, another one on click*/
+// splash text: a random line, another one on click
 document.querySelectorAll(".splash").forEach(function (splash) {
     const lines = site.splashes || [];
     if (!lines.length) return;
@@ -253,7 +237,7 @@ document.querySelectorAll(".splash").forEach(function (splash) {
     });
 });
 
-/*phones have no hover: a tap gives the same small effect for a moment*/
+// phones have no hover: a tap gives the same small effect for a moment
 const pressable = ".pill, .nav-logo, .splash, .address, .slot, .choice, .submit, .mc-button, .mc-close, .mc-entry, .admin-row, .contact-link, .icon-link";
 document.addEventListener("touchstart", function (e) {
     const target = e.target.closest(pressable);

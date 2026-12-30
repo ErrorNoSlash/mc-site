@@ -1,11 +1,7 @@
-/*what goes in the popups, drawn like the game's menu screens: contact links, the server list, a server,
-  a player, the archived worlds and the request form. ds/, status? and join? open theirs (data-popup in
-  the html); a server in either server list opens that server, a head in the hotbar (or in a server popup)
-  that player, and the archived worlds row their list. opening and closing is popup.js*/
+/*what goes in the popups: servers, players, archived worlds and the form*/
 const requestForm = document.querySelector("#request-form");
-const requestFormHome = requestForm.parentElement;
 
-/* the server list in the status popup, like the multiplayer screen */
+// the server list in the status popup, like the multiplayer screen
 function serverIcon(isNetwork) {
     // a grass block, or for the proxy a chest
     const rects = isNetwork
@@ -46,8 +42,7 @@ function fillStatusPanel(status) {
         : count + " online" + (names.length ? ": " + names.join(", ") + (count > names.length ? " and " + (count - names.length) + " more" : "") : "");
 }
 
-/* a player in the hotbar: their skin and what the server list says about them. only what anyone
-   can already see in the game's server list; nothing from the whitelist */
+// a player in the hotbar, only what the server list shows anyone
 function fillPlayerPanel(name) {
     const servers = lastStatus ? lastStatus.servers.filter(function (server) {
         return server.players && server.players.names.includes(name);
@@ -66,8 +61,7 @@ function fillPlayerPanel(name) {
     document.querySelector("#panel-player-buttons").replaceChildren(...buttons);
 }
 
-/* archived worlds, like the game's world list: the name, when it was archived and how big the
-   archive is (from the status), and its line from config.js. newest first */
+// archived worlds, the newest first
 function sizeText(bytes) {
     const units = ["B", "KB", "MB", "GB", "TB"];
     let size = bytes;
@@ -79,8 +73,7 @@ function sizeText(bytes) {
     return (size >= 10 || unit === 0 ? Math.round(size) : size.toFixed(1)) + " " + units[unit];
 }
 
-/*a world's picture, like the thumbnails in the game's world list: a little 16×16 landscape (sky, a
-  sun, hills with grass on top, dirt, the odd stone and tree), always the same for the same name*/
+// a small landscape that is always the same for the same name
 function worldThumb(name) {
     let seed = 0;
     for (const letter of name) seed = (seed * 31 + letter.charCodeAt(0)) >>> 0;
@@ -132,8 +125,7 @@ function fillArchivePanel(worlds) {
         + (total ? " · " + sizeText(total) + " packed away" : "");
 }
 
-/* a server: a line about it from config.js and what the status says, with who's on as heads that
-   open their player. the popup follows the live status while it is open */
+// a server, kept up to date while its popup is open
 let openServerKey = null;
 
 function serverFor(key) {
@@ -179,18 +171,16 @@ function fillServerPanel(key) {
     );
 }
 
-/* what changes with the open popup: the request form lives in the page and visits the join popup while
-   that is open, the server list is filled fresh, and the meadow rests behind any popup */
+// the form goes into the join popup, and the meadow rests behind a popup
 document.addEventListener("popupchange", function (e) {
     const name = e.detail.name;
     if (name !== "server") openServerKey = null;
     if (name === "join") document.querySelector("#panel-form").append(requestForm);
-    else if (requestForm.parentElement !== requestFormHome) requestFormHome.append(requestForm);
     if (name === "status") fillStatusPanel(lastStatus);
     restMeadow(name !== "");
 });
 
-/* the server and player popups have buttons that open one of the others */
+// the server and player popups have buttons that open one of the others
 veil.addEventListener("click", function (e) {
     const server = e.target.closest("[data-server]");
     if (server) openServer(server.dataset.server);
@@ -198,7 +188,7 @@ veil.addEventListener("click", function (e) {
 
 document.querySelector("#panel-refresh").addEventListener("click", refresh);
 
-// "already asked?" sits above the form on the page, so the join popup gets its own button for it
+// the join popup has its own "already asked?" button
 const pageModeToggle = document.querySelector("#mode-toggle");
 const panelCheck = document.querySelector("#panel-check");
 panelCheck.addEventListener("click", function () {
@@ -213,14 +203,14 @@ document.addEventListener("status", function (e) {
     if (openServerKey && !document.querySelector("#panel-server").hidden) fillServerPanel(openServerKey);
 });
 
-/* a server: fill its popup and show it */
+// a server: fill its popup and show it
 function openServer(key, opener) {
     openServerKey = key;
     fillServerPanel(key);
     showPopup("server", opener);
 }
 
-/* a world on the page opens its server, the archived worlds row their list; by click or tap */
+// a world on the page opens its server, the archived worlds row their list; by click or tap
 function openRow(row) {
     if (row.hasAttribute("data-archive")) showPopup("archive", row);
     else openServer(row.dataset.server, row);
@@ -231,7 +221,7 @@ serverList.addEventListener("click", function (e) {
     if (row) openRow(row);
 });
 
-/* a named head in the hotbar opens its player, by click, tap, Enter or Space */
+// a named head in the hotbar opens its player, by click, tap, Enter or Space
 function openPlayer(slot) {
     hotbarTip.hidden = true;
     fillPlayerPanel(slot.dataset.name);
@@ -250,7 +240,7 @@ hotbar.addEventListener("keydown", function (e) {
     openPlayer(slot);
 });
 
-/* the menu opens the form to ask, or to look an earlier question up */
+// the menu opens the form to ask, or to look an earlier question up
 document.querySelectorAll(".menu [data-popup='join']").forEach(function (button) {
     button.addEventListener("click", function () {
         const isChecking = pageModeToggle.textContent !== "already asked?";

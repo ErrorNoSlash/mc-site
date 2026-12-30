@@ -1,6 +1,4 @@
-/*copy buttons: <button data-copy="the text">. the same file on all three sites, for any copy button on
-  the page, also ones added later (popups). is-copied lets the css show that it worked, and data-copied
-  (or data-copy-failed, when this browser won't copy here) swaps the button's text for a moment*/
+/*copies the text of a [data-copy] button*/
 const copyResetTime = 1800;
 
 document.addEventListener("click", function (e) {
@@ -8,7 +6,6 @@ document.addEventListener("click", function (e) {
     if (!button || button.copyTimer) return;
     const label = button.textContent;
 
-    // shows on the button whether it worked, then puts it back (its own text only when it was swapped)
     function showResult(worked) {
         const text = worked ? button.dataset.copied : button.dataset.copyFailed;
         if (text) button.textContent = text;

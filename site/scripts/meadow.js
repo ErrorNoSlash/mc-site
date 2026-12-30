@@ -1,4 +1,4 @@
-/*the meadow behind the whole box, after "Still Sunset Meadow" by Originkit, on a day in autumn*/
+/*the meadow behind the box, after "Still Sunset Meadow" by Originkit*/
 const meadowBox = document.querySelector(".meadow");
 const meadowSheet = meadowBox.parentElement;
 const meadowHour = 14.5;
@@ -173,12 +173,16 @@ function startMeadow(gl) {
     };
     const softLayer = makeLayer(), softHelp = makeLayer(), nearLayer = makeLayer(), nearHelp = makeLayer();
     const springTexture = makeTexture();
-    const barkTexture = makeTexture();
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 16, 64, 0, gl.RGBA, gl.UNSIGNED_BYTE, drawBark());
+    // a drawn picture with sharp pixels
+    function makePicture(height, pixels) {
+        const texture = makeTexture();
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 16, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+        return texture;
+    }
     const shared = {
-        uTime: 0, uClock: 0, uWind: meadowWind, uPush: springTexture, uBark: barkTexture, uBarkMid: hexColor("#5A442C"), uHazeK: meadowHaze, uHy: meadowHorizon,
+        uTime: 0, uClock: 0, uWind: meadowWind, uPush: springTexture, uBark: makePicture(64, drawBark()), uLeaves: makePicture(16, drawLeaves()), uBarkMid: hexColor("#5A442C"), uHazeK: meadowHaze, uHy: meadowHorizon,
         uRim: hexColor("#F08A3C"), uDirt: hexColor("#74491E"), uDirt2: hexColor("#4E3212"), uTurf: hexColor("#4C7A34"), uTurf2: hexColor("#6C9A44"),
         uTile: meadowBlock * 1.6, uGDark: hexColor("#54240C"), uGMid: hexColor("#8A3E14"), uGFar: hexColor("#A65420"), uDapple: hexColor("#6E5A22"),
         uSun: hexColor("#FFF7E8"), uSunSize: 0.05,

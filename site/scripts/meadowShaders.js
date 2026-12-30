@@ -1,4 +1,5 @@
 /*the small programs the graphics card runs for the meadow (meadow.js), after "Still Sunset Meadow" by Originkit*/
+
 // random numbers and soft noise
 const glslNoise = `
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -87,6 +88,7 @@ uniform vec3 uTurf;
 uniform vec3 uTurf2;
 uniform vec3 uBarkMid;
 uniform sampler2D uBark;
+uniform sampler2D uLeaves;
 varying vec3 vColor;
 varying vec3 vN;
 varying vec3 vLocal;
@@ -110,13 +112,12 @@ void main() {
         float light = n.y > 0.5 ? 1.0 : n.y < -0.5 ? 0.55 : abs(n.x) > 0.5 ? 0.7 : 0.86;
         float shade;
         if (vKind < 4.5) {
-            // hanging leaves with gaps between them; the sides inside a crown are dark
+            // drawn leaves with gaps between them; the sides inside a crown are dark
             float bit = n.x > 0.5 ? 0.0 : n.x < -0.5 ? 1.0 : n.y > 0.5 ? 2.0 : n.y < -0.5 ? 3.0 : 4.0;
             bool isCovered = mod(floor(vTip / exp2(bit) + 0.01), 2.0) > 0.5;
-            float pair = floor(tx.x / 2.0), row = floor((tx.y + floor(h21(vec2(pair, 3.0)) * 4.0)) / 3.0);
-            float leaf = h21(vec2(pair, row) + 5.3), pixel = h21(tx + 41.7);
-            if (near > 0.3 && (leaf < 0.3 || pixel < 0.2)) discard;
-            shade = 0.72 + floor(leaf * 5.0) * 0.1 + (pixel > 0.78 ? 0.14 : 0.0);
+            vec4 leaf = texture2D(uLeaves, (tx + 0.5) / 16.0);
+            if (near > 0.3 && leaf.a < 0.5) discard;
+            shade = leaf.r * 1.5;
             if (isCovered) light *= 0.36;
         } else {
             // bark: a drawn picture, four logs high before it repeats

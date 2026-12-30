@@ -1,4 +1,4 @@
-/*the game's crosshair on a real mouse; over things you can click its attack bar fills up (style.css)*/
+/*the crosshair of the game, its attack bar fills up over links*/
 const cursorDot = document.querySelector("[data-cursor-dot]");
 const cursorBar = document.querySelector("[data-cursor-bar]");
 const cursorLinks = "a, button, label, input, textarea, select, summary, [data-copy], [data-server], [data-archive], .splash, .slot[data-name]";

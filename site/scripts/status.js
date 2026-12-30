@@ -13,7 +13,7 @@ function setTitleState(state) {
 }
 let lastStatus = null;
 
-/*the addresses come from config.js*/
+// the addresses come from config.js
 function fillAddresses() {
     const java = document.querySelector("#java-address");
     const bedrock = document.querySelector("#bedrock-address");
@@ -24,8 +24,7 @@ function fillAddresses() {
     document.querySelector("#bedrock-port").textContent = site.bedrockPort;
     bedrock.setAttribute("data-copy", site.bedrockAddress);
     bedrock.setAttribute("aria-label", "Copy Bedrock address " + site.bedrockAddress + ", port " + site.bedrockPort);
-    // one address for both: it shows once. the html starts that way (it is, now), so the page does not jump
-    // when this runs; if the two addresses ever differ in config.js, both show again
+    // the same address for both shows once
     java.closest(".addresses").toggleAttribute("data-same", site.javaAddress === site.bedrockAddress);
 }
 
@@ -36,15 +35,18 @@ function playersText(server) {
     return server.players.online + "/" + server.players.max;
 }
 
+function worldState(server) {
+    return server.name + " · " + (server.online ? "online " + playersText(server) : server.off ? "turned off" : "down");
+}
+
 // one world in the menu, with a gem that shows if it is up; it opens its popup (panels.js)
 function worldButton(server, index) {
-    const state = server.online ? "online " + playersText(server) : server.off ? "turned off" : "down";
-    return h("button", { class: "mc-button world" + (server.online ? "" : " is-down"), type: "button", "data-server": String(index), "data-name": server.name + " · " + state, "aria-label": server.name + ", " + state },
+    const state = worldState(server);
+    return h("button", { class: "mc-button world" + (server.online ? "" : " is-down"), type: "button", "data-server": String(index), "data-name": state, "aria-label": state },
         worldThumb(server.name), h("i", { class: "gem" }));
 }
 
-/*who's online, as a hotbar: one slot per player (named heads first, "?" heads for the
-  ones the servers don't name), padded with empty slots. more players than fit: it scrolls sideways*/
+// who is online as a hotbar, padded with empty slots
 const hotbar = document.querySelector("#hotbar");
 const hotbarScroll = document.querySelector("#hotbar-scroll");
 // nine slots, like the game's hotbar
@@ -86,7 +88,7 @@ function renderHotbar(status) {
     document.querySelector("#xp-fill").style.width = most ? Math.min(100, count / most * 100) + "%" : "0";
 }
 
-/*the name tooltip of the hotbar and the worlds, outside the scroll box so it isn't cut off*/
+// the name tooltip of the hotbar and the worlds, outside the scroll box so it isn't cut off
 const hotbarTip = h("div", { class: "hotbar-tip", "aria-hidden": "true" });
 hotbarTip.hidden = true;
 document.body.append(hotbarTip);
@@ -111,12 +113,21 @@ function showTip(slot) {
 });
 hotbarScroll.addEventListener("scroll", function () { hotbarTip.hidden = true; }, { passive: true });
 
-/*a mouse wheel scrolls the hotbar sideways when it's full*/
+// a mouse wheel scrolls the hotbar sideways when it's full
 hotbarScroll.addEventListener("wheel", function (e) {
     if (hotbarScroll.scrollWidth <= hotbarScroll.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
     hotbarScroll.scrollLeft += e.deltaY;
     e.preventDefault();
 }, { passive: false });
+
+const drawnLists = new Map();
+
+function isNew(name, data) {
+    const text = JSON.stringify(data);
+    if (drawnLists.get(name) === text) return false;
+    drawnLists.set(name, text);
+    return true;
+}
 
 function render(status) {
     const network = status.network;
@@ -126,22 +137,25 @@ function render(status) {
     titleMeta.textContent = network.online ? "online (" + playersText(network) + ")" : "down";
     menuPlayers.replaceChildren(network.online ? playersText(network) : "down", pingBars(network.online, network.latencyMs));
 
-    renderHotbar(status);
-    serverList.replaceChildren(...status.servers.map(worldButton), ...archiveButton(status.archived));
+    // only drawn again when it changed, so what you point at stays
+    if (isNew("hotbar", [status.network.players, onlineNames(status)])) renderHotbar(status);
+    if (isNew("worlds", [status.servers.map(worldState), status.archived])) {
+        serverList.replaceChildren(...status.servers.map(worldButton), ...archiveButton(status.archived));
+    }
 
     document.title = "DS Network · " + (network.online ? "online " + playersText(network) : "offline");
     lastStatus = status;
     document.dispatchEvent(new CustomEvent("status", { detail: status }));
 }
 
-/*the chest behind the worlds: the archived ones, when there are any*/
+// the chest behind the worlds: the archived ones, when there are any
 function archiveButton(worlds) {
     if (!worlds || worlds.length === 0) return [];
     const chest = serverIcon(true);
     return [h("button", { class: "mc-button world", type: "button", "data-archive": "", "data-name": "archived worlds · " + worlds.length, "aria-label": "Archived worlds" }, chest)];
 }
 
-/*empty slots until the first answer*/
+// empty slots until the first answer
 hotbar.style.setProperty("--slots", hotbarSlots);
 hotbar.replaceChildren(...emptySlots(hotbarSlots));
 

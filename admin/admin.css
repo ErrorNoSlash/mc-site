@@ -1,7 +1,4 @@
-/* ADMIN PAGE, after login (admin.js draws it). the shared sheet (style.css) gives the frame, the fonts, the pills
-   and the popups; this file lays out the admin's own parts: the pages, the numbers, what needs you, the player
-   table, the worlds and the history. gold is only for what needs you */
-
+/* ADMIN PAGE: its own parts, the rest comes from style.css */
 /* the game's colours: gold for what needs you, green for online */
 :root {
     --admin-accent: #ffaa00;
@@ -17,18 +14,22 @@
     background: rgb(22 24 31 / 0.86);
 }
 
-.admin-page .sheet:has(#login-screen:not([hidden])) > .row {
-    background: rgb(22 24 31 / 0.6);
-}
+.admin-page {
+    .sheet:has(#login-screen:not([hidden])) > .row {
+        background: rgb(22 24 31 / 0.6);
+    }
 
-.admin-page .logo h1 {
-    font-size: min(11.5rem, 21vw);
-}
+    .logo {
+        & h1 {
+            font-size: min(11.5rem, 21vw);
+        }
 
-.admin-page .logo .splash {
-    right: -2em;
-    bottom: -0.2em;
-    font-size: min(1.7rem, 5vw);
+        .splash {
+            right: -2em;
+            bottom: -0.2em;
+            font-size: min(1.7rem, 5vw);
+        }
+    }
 }
 
 /* the icons' sprite itself takes no room */
@@ -52,13 +53,13 @@
     flex: 1 0 auto;
     display: flex;
     flex-direction: column;
-}
 
-/* only the open page shows (the tabs set data-page) */
-#admin-view:not([data-page="overview"]) [data-page="overview"],
-#admin-view:not([data-page="history"]) [data-page="history"],
-#admin-view:not([data-page="message"]) [data-page="message"] {
-    display: none;
+    /* only the open page shows (the tabs set data-page) */
+    &:not([data-page="overview"]) [data-page="overview"],
+    &:not([data-page="history"]) [data-page="history"],
+    &:not([data-page="message"]) [data-page="message"] {
+        display: none;
+    }
 }
 
 /* PAGES: the tabs on the left, the player search on the right */
@@ -111,7 +112,7 @@
         color: var(--foreground);
     }
 
-    /* no width of its own (a search field's default is wide in this font): it takes what the box has */
+    /* takes the width that the box has */
     & input {
         flex: 1;
         width: 0;
@@ -151,8 +152,7 @@
     gap: 0.5rem;
     padding: 1.1rem var(--pad);
 
-    /* the number in the game's own font (Monocraft): each digit square and easy to tell apart, where the
-       rounder display font made a 0 look like a D */
+    /* every digit is easy to tell apart */
     & b {
         font: 700 clamp(1.9rem, 3vw, 2.75rem) / 1 var(--font-pixel);
         font-variant-numeric: tabular-nums;
@@ -225,7 +225,7 @@
         gap: 1rem;
     }
 
-    /* the switch, like a slider in the game's options: a sunken track with a raised block that slides */
+    /* the switch: a sunken track with a raised block */
     .switch {
         position: relative;
         flex: none;
@@ -259,7 +259,6 @@
             transform: translateX(1.75rem);
         }
     }
-
 }
 
 /* OVERVIEW: the work on the left, the servers on the right */
@@ -304,7 +303,7 @@
     flex: none;
 }
 
-/* NEEDS YOU: one card per decision, the same shape for a request and for someone turned away */
+/* NEEDS YOU: one card per decision */
 .needs-list {
     display: grid;
     gap: 0.75rem;
@@ -559,7 +558,7 @@
     }
 }
 
-/* the row's buttons only show on the row under the pointer (or focused); touch screens always see them */
+/* the buttons show on the row you point at, always on touch screens */
 .row-actions {
     display: flex;
     justify-content: flex-end;
@@ -799,8 +798,7 @@
     }
 }
 
-/* ONE SCREEN: on a big enough window the admin fits it like the main page and never scrolls; each side
-   scrolls inside itself instead, with a thin bar. short laptop windows and phones scroll as usual */
+/* ONE SCREEN: on a big window the sides scroll, not the page */
 @media (min-width: 981px) and (min-height: 760px) {
     body.admin-page:has(#admin-view:not([hidden])) {
         height: 100dvh;
@@ -865,15 +863,15 @@
 
         .stat-title {
             display: none;
-        }
 
-        .stat-title+.stat {
-            border-left: none;
+            &+.stat {
+                border-left: none;
+            }
         }
     }
 }
 
-/* PHONES: the numbers two by two with the switch across, cards and rows stack, quieter columns go */
+/* PHONES: numbers two by two, cards and rows stack */
 @media (max-width: 760px) {
     .admin-pages {
         flex-wrap: wrap;
@@ -881,10 +879,10 @@
 
     .player-search {
         flex: 1 1 100%;
-    }
 
-    .player-search kbd {
-        display: none;
+        & kbd {
+            display: none;
+        }
     }
 
     .stats {
@@ -893,10 +891,10 @@
         .stat {
             padding: 0.8rem var(--pad);
             border-bottom: var(--line-width) solid var(--admin-hair);
-        }
 
-        .stat:nth-child(even) {
-            border-left: none;
+            &:nth-child(even) {
+                border-left: none;
+            }
         }
 
         /* the switch on one line across the bottom, its hint left out */
@@ -1009,11 +1007,25 @@
 .code-cells[data-state="check"] .code-cell {
     animation: breathe 0.9s ease-in-out infinite;
 
-    &:nth-child(2) { animation-delay: 0.08s; }
-    &:nth-child(3) { animation-delay: 0.16s; }
-    &:nth-child(4) { animation-delay: 0.24s; }
-    &:nth-child(5) { animation-delay: 0.32s; }
-    &:nth-child(6) { animation-delay: 0.4s; }
+    &:nth-child(2) {
+        animation-delay: 0.08s;
+    }
+
+    &:nth-child(3) {
+        animation-delay: 0.16s;
+    }
+
+    &:nth-child(4) {
+        animation-delay: 0.24s;
+    }
+
+    &:nth-child(5) {
+        animation-delay: 0.32s;
+    }
+
+    &:nth-child(6) {
+        animation-delay: 0.4s;
+    }
 }
 
 .code-cells[data-state="no"] .code-cell {

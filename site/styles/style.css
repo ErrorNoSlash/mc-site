@@ -1,4 +1,4 @@
-/* fonts: Minecraft (SIL OFL, fonts/Minecraft-OFL.txt) for everything, Pixelify Sans (SIL OFL, fonts/PixelifySans-OFL.txt) for the title, Monocraft (SIL OFL, fonts/Monocraft-OFL.txt) for the few signs it has not */
+/* FONTS: Minecraft, Pixelify Sans for the title, Monocraft for the few signs they miss (all SIL OFL) */
 @font-face {
     font-family: "Monocraft";
     src: url("../fonts/monocraft-regular.woff2") format("woff2");
@@ -22,7 +22,7 @@
     font-display: swap;
 }
 
-/* the game's own letters, drawn again as a free font by Idrees Hassan; monocraft fills in the few it has not */
+/* the letters of the game, redrawn by Idrees Hassan */
 @font-face {
     font-family: "Minecraft";
     src: url("../fonts/minecraft-regular.woff2") format("woff2");
@@ -39,16 +39,11 @@
 
 /* COLORS (same as the contact site): dark by default, light when picked with the toggle */
 :root {
-    /* the layers, the same on every site: bootstrap's z-index scale (the usual one), with the full-screen
-       covers above it and the custom cursor above everything. small numbers (-1 to 10) inside one part
-       only order that part's own pieces */
-    --z-sticky: 1020;
+    /* the layers, the same on every site */
     --z-modal: 1055;
     --z-toast: 1090;
     --z-rotate: 1120;
     --z-cursor: 2147483647;
-    --black: #040507;
-
     /* the game's colours: slate buttons that turn green, white words */
     --background: #16181f;
     --foreground: #ffffff;
@@ -61,14 +56,12 @@
     --bevel: inset 0 0.1875rem 0 #6b757d, inset 0 -0.1875rem 0 #2c2f39, inset 0.1875rem 0 0 #565c67, inset -0.1875rem 0 0 #363944;
     --bevel-go: inset 0 0.1875rem 0 #83c960, inset 0 -0.1875rem 0 #2c5d1e, inset 0.1875rem 0 0 #61a945, inset -0.1875rem 0 0 #3a7528;
     --word-shadow: 0.125em 0.125em 0 rgb(0 0 0 / 0.55);
-
     /* form fields, scrollbars and the like follow the theme too */
     color-scheme: dark;
 
     --line-width: 0.0625rem;
     /* the thin line between rows and around cells */
     --line: var(--line-width) solid var(--line-color);
-
     /* motion: smooth, with a little spring where something hops, like an item bobbing up */
     --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
     --ease-pop: cubic-bezier(0.3, 1.5, 0.5, 1);
@@ -79,8 +72,6 @@
     --font-display: "Minecraft", "Monocraft", ui-monospace, monospace;
     --font-mono: "Minecraft", "Monocraft", ui-monospace, Menlo, Consolas, monospace;
     --font-pixel: "Minecraft", "Monocraft", ui-monospace, monospace;
-    --font-text: var(--font-logo);
-
     /* a faint block texture behind the sheet */
     --texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cg fill='%23fff' fill-opacity='.035'%3E%3Crect x='1' y='1' width='2' height='1'/%3E%3Crect x='5' y='2' width='1' height='2'/%3E%3Crect x='2' y='5' width='1' height='1'/%3E%3Crect x='6' y='6' width='2' height='1'/%3E%3Crect x='0' y='3' width='1' height='1'/%3E%3C/g%3E%3C/svg%3E");
 }
@@ -106,9 +97,7 @@ html::-webkit-scrollbar {
     display: none;
 }
 
-/* Windows display scaling (75 %, 125 %, 150 %...) changes how many css pixels a window has.
-   on desktop-sized windows everything is sized from the window width instead, so the page
-   looks the same at any scaling: 1920 px wide = the designed 16 px text. phones keep 16 px. */
+/* computers: everything follows the window width, so display scaling changes nothing */
 @media (min-width: 1200px) {
     html {
         font-size: clamp(13px, calc(100vw / 120), 26px);
@@ -170,12 +159,11 @@ textarea {
     &:last-child {
         border-bottom: none;
     }
-}
 
-/* the sheet always fills the window: the main row soaks up the spare height,
-   so the footer sits on the bottom edge instead of floating above an empty box */
-.row.grow {
-    flex: 1 0 auto;
+    /* the main row takes the spare height */
+    &.grow {
+        flex: 1 0 auto;
+    }
 }
 
 /* rows made of columns get a line between them */
@@ -310,10 +298,7 @@ textarea {
     opacity: 0.45;
 }
 
-/* the arrow in a button or link card (GO ↗, NameMC ↗): a pixel arrow, one pixel as wide as the pixels of
-   the font, in a box as tall as the capitals (1cap) and one letter wide like the ↗ it replaces, that sits
-   on the text's line, so it lines up with the letters. the ↗ in the html is only a fallback (the pixel
-   font has none) and is pushed out of the box */
+/* the arrow in a button: a pixel arrow as tall as the capitals */
 .go-arrow {
     display: inline-block;
     width: 1ch;
@@ -326,8 +311,7 @@ textarea {
     transition: transform 0.3s var(--ease-out);
 }
 
-/* pointing at the link or button it sits in (or reaching it with the keyboard): pixel art cannot turn 45
-   degrees and stay crisp, so it becomes a pixel → and moves a little to the right */
+/* pointed at: it turns into a straight arrow */
 :is(a, button):is(:hover, :focus-visible) .go-arrow {
     transform: translateX(0.15em);
     mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath d='M0 3h7v1H0zM3 0h1v1H3zM4 1h1v1H4zM5 2h1v1H5zM5 4h1v1H5zM4 5h1v1H4zM3 6h1v1H3z'/%3E%3C/svg%3E");
@@ -353,20 +337,6 @@ textarea {
     & > .caption {
         flex: none;
         white-space: nowrap;
-    }
-
-    /* the block's plain title (SERVERS, ASK TO JOIN) */
-    .block-title {
-        font: 700 clamp(1.05rem, 1.5vw, 1.4rem) / 1 var(--font-display);
-        letter-spacing: 0.02em;
-    }
-
-    /* the terminal line after it: small and quiet, a detail for the curious */
-    .block-prompt {
-        margin-left: 0.5rem;
-        font-size: max(11px, 0.75rem);
-        font-weight: 400;
-        opacity: 0.5;
     }
 }
 
@@ -417,10 +387,6 @@ textarea {
 /* in the join popup the window is already the frame: no padding and no label there */
 .panel .request-form {
     padding: 0;
-
-    .form-tag {
-        display: none;
-    }
 }
 
 /* java / bedrock choice */
@@ -631,7 +597,7 @@ html.is-framed body {
     pointer-events: none;
     transition: visibility 0s 0.32s;
 
-    /* only the dark behind the window fades, with a faint pixel checker like the game's menus; no live blur, that lags on Windows */
+    /* the dark behind the window, with a faint checker */
     &::before {
         content: "";
         position: absolute;
@@ -655,8 +621,7 @@ html.is-framed body {
     }
 }
 
-/* while a popup is open nothing behind it moves (splash, cursors): no work is spent
-   on a page nobody can see */
+/* nothing behind an open popup moves */
 body.popup-open .sheet :is(*, *::before, *::after) {
     animation-play-state: paused !important;
 }
@@ -717,8 +682,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
         padding: 0.25rem 0 0;
     }
 
-    /* a focused field marks itself inside its own edge, so nothing sticks out past the buttons
-       (the request form's sunken fields have their own focus look) */
+    /* a focused field marks itself inside its own edge */
     .field :is(input, textarea):focus:not(.request-form *) {
         box-shadow: inset 0 0 0 0.125rem var(--foreground);
     }
@@ -745,9 +709,27 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     top: 0;
     left: 0;
     border: 0.1875rem solid #000;
-    background: rgb(74 143 52 / var(--tint, 0));
+    background: color-mix(in srgb, color-mix(in srgb, var(--ink, #282b35) var(--tint, 0%), #282b35) var(--cover, 0%), transparent);
     box-shadow: var(--bevel);
     pointer-events: none;
+}
+
+/* what stood on the button, in the middle of it */
+.morph-button {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    transform: translate(-50%, -50%);
+    opacity: var(--button, 0);
+    text-shadow: var(--word-shadow);
+    white-space: nowrap;
+}
+
+/* the dark goes, the window is still on its way back */
+.veil:has(.morph) {
+    visibility: visible;
 }
 
 .morph-label {
@@ -762,11 +744,6 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 .panel.is-morphing {
     pointer-events: none;
 
-    & > :not(.panel-head),
-    .mc-close {
-        opacity: var(--inside, 1);
-    }
-
     & h2 {
         visibility: hidden;
     }
@@ -777,13 +754,15 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 }
 
 /* the small contact popup behind ds/ */
-.panel.is-small {
-    width: min(24rem, 100%);
-}
+.panel {
+    &.is-small {
+        width: min(24rem, 100%);
+    }
 
-/* a player or server popup: a little narrower than the server list */
-.panel.is-player {
-    width: min(34rem, 100%);
+    /* a player or server popup: a little narrower than the server list */
+    &.is-player {
+        width: min(34rem, 100%);
+    }
 }
 
 /* a picture (a skin, a server icon) on the left, what is known on the right */
@@ -852,7 +831,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     }
 }
 
-/* a head that opens its player (admin lists, server popups); it lifts a little when pointed at */
+/* a head that opens its player */
 .head-button {
     flex: none;
     padding: 0;
@@ -1171,7 +1150,6 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 }
 
 /* admin page */
-
 /* the login screen: the logo and the login window over the meadow */
 .login-screen {
     flex: 1 0 auto;
@@ -1247,15 +1225,15 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     display: inline-block;
     overflow: hidden;
     line-height: 1.4;
-}
 
-.roll > span {
-    display: block;
-    text-shadow:
+    & > span {
+        display: block;
+        text-shadow:
         0 1.4em,
-        0 -1.4em;
-    white-space: nowrap;
-    transition: transform 340ms var(--fill-ease);
+            0 -1.4em;
+        white-space: nowrap;
+        transition: transform 340ms var(--fill-ease);
+    }
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1301,7 +1279,6 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 }
 
 /* minecraft touches */
-
 .ping-bars {
     color: #5fe05a;
 }
@@ -1407,7 +1384,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 .hotbar {
     --slot: clamp(1.8rem, 2.8vw, 2.7rem);
     display: grid;
-    /* one row a slot high, there from the start, so filling it in (status.js) does not push the page down */
+    /* one row high from the start, so the page never jumps */
     grid-template-columns: repeat(var(--slots, 12), var(--slot));
     grid-template-rows: var(--slot);
     width: max-content;
@@ -1465,7 +1442,6 @@ body.popup-open .sheet :is(*, *::before, *::after) {
         z-index: 1;
         pointer-events: none;
     }
-
 }
 
 /* the "advancement made!" toast */
@@ -1501,8 +1477,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     }
 }
 
-/* small hover effects (mouse) and the same on a tap (phones, common.js adds is-pressed for a moment) */
-
+/* the same small effects for the mouse and a tap (is-pressed, common.js) */
 /* things that fill in when pointed at also fill in when tapped */
 :is(.pill:not(:disabled), .nav-logo, .mc-button, .mc-close, .contact-link, .icon-link).is-pressed {
     border-color: var(--foreground);
@@ -1520,9 +1495,22 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     transition: transform 0.3s var(--ease-pop), filter 0.3s;
 }
 
-/* java / bedrock and the jump button nudge */
-.choice span {
+/* java / bedrock and the other buttons lift */
+.choice span,
+:is(.mc-button, .pill, .submit, .address, .icon-button, .mc-close, .contact-link, .icon-link) {
     transition: transform 0.3s var(--ease-pop), background 0.3s, color 0.3s;
+}
+
+/* a strip under a lifted button, so the mouse stays on it */
+:is(.mc-button, .pill, .submit, .address, .icon-button, .mc-close, .contact-link, .icon-link).has-fill {
+    overflow: visible;
+
+    &::before {
+        content: "";
+        position: absolute;
+        inset: 0 0 -0.25rem;
+        z-index: -2;
+    }
 }
 
 /* with a mouse: the effects on hover */
@@ -1532,7 +1520,8 @@ body.popup-open .sheet :is(*, *::before, *::after) {
         transform: translateY(-0.125rem);
     }
 
-    .choice:hover span {
+    .choice:hover span,
+    :is(.mc-button, .pill, .submit, .address, .icon-button, .mc-close, .contact-link, .icon-link):not(:disabled, :active):hover {
         transform: translateY(-0.125rem);
     }
 }
@@ -1561,10 +1550,10 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     width: 100%;
     height: 100%;
     visibility: hidden;
-}
 
-.page-transition.is-covering {
-    visibility: visible;
+    &.is-covering {
+        visibility: visible;
+    }
 }
 
 .is-arriving .page-transition,
@@ -1602,30 +1591,28 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     pointer-events: none;
     font: 400 1.25rem/1 var(--font-mono);
     text-shadow: var(--word-shadow);
+
+    &.is-counting {
+        opacity: 1;
+        visibility: visible;
+    }
+
+    /* the count, under the bar */
+    :is(span, i) {
+        margin-top: calc(var(--map, 0px) + 7rem);
+        font-style: normal;
+    }
+
+    /* the game's loading step, above the map */
+    & small {
+        position: absolute;
+        inset: auto 0 calc(50% + var(--map, 0px) / 2 + 1.5rem);
+        text-align: center;
+        font-size: clamp(1.25rem, 5vw, 1.75rem);
+    }
 }
 
-.cover-number.is-counting {
-    opacity: 1;
-    visibility: visible;
-}
-
-/* the count, under the bar */
-.cover-number :is(span, i) {
-    margin-top: calc(var(--map, 0px) + 7rem);
-    font-style: normal;
-}
-
-/* the game's loading step, above the map */
-.cover-number small {
-    position: absolute;
-    inset: auto 0 calc(50% + var(--map, 0px) / 2 + 1.5rem);
-    text-align: center;
-    font-size: clamp(1.25rem, 5vw, 1.75rem);
-}
-
-/* rotate notice (the contact site's and the portfolio's): only on touch devices that are short and wide (a
-   phone turned sideways), never for a desktop window or the keyboard opening in portrait. drawn blocky here,
-   on the preloader's texture. over everything but the cursor, the preloader included (the layers in :root) */
+/* PHONE ON ITS SIDE: asks to turn it upright, never on a computer or with the keyboard open */
 .rotate-notice {
     display: none;
     position: fixed;
@@ -1647,7 +1634,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
         border: var(--line);
     }
 
-    /* the phone: a square block outline (no round corners, like the game) that turns upright and back */
+    /* the phone: a square block that turns upright and back */
     .rotate-notice-icon {
         position: relative;
         flex: none;
@@ -1698,7 +1685,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     }
 }
 
-/* the cursor: the game's crosshair, and under it the attack bar over things you can click (cursor.js) */
+/* CURSOR: the crosshair and its attack bar (cursor.js) */
 .cursor-dot,
 .cursor-bar {
     display: none;
@@ -1757,7 +1744,6 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 }
 
 /* animations */
-
 /* blink: fades the caret in and out */
 @keyframes blink {
     50% {
@@ -1772,16 +1758,8 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     }
 }
 
-/* pulse: a dot that slowly fades in and out */
-@keyframes pulse {
-    50% {
-        opacity: 0.3;
-    }
-}
-
 /* rotate-phone: turns the phone on the rotate notice upright and back */
 @keyframes rotate-phone {
-
     0%,
     15% {
         transform: rotate(-90deg);
@@ -1816,14 +1794,6 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 @keyframes splash-new {
     from {
         transform: rotate(-20deg) scale(0.7);
-    }
-}
-
-/* copied-pop: the copied chip grows in with a soft overshoot */
-@keyframes copied-pop {
-    from {
-        transform: scale(0.75);
-        opacity: 0.4;
     }
 }
 
@@ -1887,7 +1857,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 /* the cards from card.js ("nothing opened?" for mail): drawn blocky, like the game */
 .prompt-card {
     position: fixed;
-    /* over the page and its popups, under the preloader, the curtain and the custom cursor (the layers in :root) */
+    /* over the page and its popups */
     z-index: var(--z-toast);
     width: min(21rem, calc(100vw - 1.5rem));
     padding: 0.875rem 0.875rem 0.9375rem;
@@ -1901,21 +1871,21 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     transform: translateY(-0.375rem);
     transition: opacity 0.2s ease, transform 0.3s var(--ease-out);
     pointer-events: none;
-}
 
-/* shown */
-.prompt-card.is-shown {
-    opacity: 1;
-    transform: none;
-    pointer-events: auto;
-}
+    /* shown */
+    &.is-shown {
+        opacity: 1;
+        transform: none;
+        pointer-events: auto;
+    }
 
-/* its question, a little stronger */
-.prompt-card strong {
-    display: block;
-    margin-bottom: 0.375rem;
-    font-size: max(11px, 0.875rem);
-    font-weight: 700;
+    /* its question, a little stronger */
+    & strong {
+        display: block;
+        margin-bottom: 0.375rem;
+        font-size: max(11px, 0.875rem);
+        font-weight: 700;
+    }
 }
 
 /* the two answers, side by side under the text, the safe one on the right */
@@ -1925,26 +1895,25 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     justify-content: flex-end;
     gap: 0.375rem;
     margin-top: 0.75rem;
+
+    /* the suggested answer (staying dark) is the filled one */
+    .is-filled {
+        background: var(--go);
+        color: var(--foreground);
+    }
 }
 
-/* the suggested answer (staying dark) is the filled one */
-.prompt-card-answers .is-filled {
-    background: var(--go);
-    color: var(--foreground);
-}
-
-/* narrow phones: three buttons and the toggle only fit with less room between and inside them */
+/* narrow phones: less room between and inside the buttons */
 @media (max-width: 30rem) {
     /* less room between the buttons */
     .nav .nav-tabs {
         gap: 0.25rem;
-    }
 
-    /* and inside each, the toggle keeps its square */
-    .nav .nav-tabs .pill {
-        padding-inline: 0.4rem;
+        /* and inside each, the toggle keeps its square */
+        .pill {
+            padding-inline: 0.4rem;
+        }
     }
-
 }
 
 /* PHONES: the box ends earlier, the arrows or the pill of the phone go under it */

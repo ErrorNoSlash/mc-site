@@ -12,8 +12,7 @@ function list(value) {
     return (value || "").split(",").map(function (item) { return item.trim(); }).filter(Boolean);
 }
 
-/* "DS Network=velocity:25565, survival=mc-survival:25565" → [{ name, host, port }]
-   The first entry is the proxy everyone joins through. */
+// "DS Network=velocity:25565, ..." as [{ name, host, port }], the first one is the proxy
 function parseServers(value) {
     return list(value).map(function (entry) {
         const [name, address] = entry.includes("=") ? entry.split("=") : [entry, entry];
@@ -25,10 +24,9 @@ function parseServers(value) {
 export const config = {
     port: Number(env.PORT) || 8080,
     adminToken: env.ADMIN_TOKEN || "",
-    // the second login step: the secret of the authenticator app (base32, from admin-2fa.fish);
-    // without it the admin logs in with the token alone
+    // the second login step, empty means the token alone
     adminTotpSecret: (env.ADMIN_TOTP_SECRET || "").trim(),
-    // where the admin page's files are: <PAGE_DIR>/admin and the site's styles and scripts in <PAGE_DIR>/site
+    // holds admin/ and the styles, scripts and fonts in site/
     pageDir: env.PAGE_DIR || "/app",
     // the admin page's own address; by default https:// + the host it was asked for
     adminOrigin: trimSlash(env.ADMIN_ORIGIN),
@@ -39,7 +37,7 @@ export const config = {
 
     // the networks the admin works from (home, VPN), e.g. "10.0.0.0/24, 100.64.0.0/10"; empty = anywhere
     adminNetworks: list(env.ADMIN_NETWORKS),
-    // how long a login lasts: until the browser closes (at most this many hours), or with "remember" this many days
+    // how long a login lasts, without and with "remember"
     sessionHours: Number(env.SESSION_HOURS) || 12,
     rememberDays: Number(env.REMEMBER_DAYS) || 30,
     // a login also ends after this long without using the admin (with "remember": this many days)
@@ -50,8 +48,7 @@ export const config = {
     dataDir: env.DATA_DIR || "/data",
     // where whitelist.txt is written for the Velocity plugin, which reads it read-only
     exportDir: env.EXPORT_DIR || env.PLUGIN_DIR || "/plugin",
-    // the map (/map/): BlueMap's web server inside the Docker network, the login links the plugin writes
-    // (next to seen.tsv), and how many days a player stays logged in
+    // the map: the BlueMap server, the logins of the plugin and how many days a login lasts
     mapUpstream: env.MAP_UPSTREAM || "http://mc-survival:8100",
     mapLoginsFile: env.MAP_LOGINS_FILE || path.join(path.dirname(env.SEEN_FILE || path.join(env.PLUGIN_DIR || "/plugin", "seen.tsv")), "map-logins.tsv"),
     mapDays: Number(env.MAP_DAYS) || 30,

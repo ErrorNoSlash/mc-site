@@ -1,7 +1,4 @@
-// Requests, the whitelist and the history of changes live in small JSON files in DATA_DIR.
-// After every change the whitelist is also written to EXPORT_DIR/whitelist.txt for the Velocity plugin.
-// Files other programs write (the plugin's seen.tsv, mc-backup's archived.txt) are only read, and
-// treated as untrusted: size-capped, and any line that doesn't look right is skipped.
+// requests, the whitelist and the history in small json files in DATA_DIR
 
 import fs from "node:fs";
 import path from "node:path";
@@ -32,8 +29,7 @@ let requests = [];
 let whitelist = { enforced: false, message: "", players: [], blocked: [] };
 let activity = [];
 let logins = [];
-// who on the seen list was already notified about (uuid: the attempt it was about), and who was deleted from
-// it (uuid: when): both as times in ms, so a later attempt can be told apart
+// who was already announced and who was deleted, by uuid and time
 let seenAlerts = { alerted: {}, deleted: {} };
 let lastExportTime = 0;
 
@@ -97,16 +93,16 @@ function saveWhitelist() {
     exportWhitelist();
 }
 
-/* ---------- history ---------- */
+// HISTORY
 
-/* one change: who, what and when (newest last) */
+// one change: who, what and when (newest last)
 function record(action, details) {
     activity.push({ at: new Date().toISOString(), action, ...details });
     if (activity.length > ACTIVITY_LIMIT) activity = activity.slice(-ACTIVITY_LIMIT);
     writeAtomic(activityFile(), JSON.stringify({ version: 1, activity }, null, 2));
 }
 
-/* before the history existed: rebuild what the requests and the whitelist still tell */
+// before the history existed: rebuild what the requests and the whitelist still tell
 function seedActivity() {
     const events = [];
     for (const player of whitelist.players) {
@@ -127,7 +123,7 @@ export function getActivity() {
     return activity;
 }
 
-/* the file the plugin reads; tabs separate columns, so none may appear inside a value */
+// the file the plugin reads; tabs separate columns, so none may appear inside a value
 function exportWhitelist() {
     const clean = function (text) { return String(text).replace(/[\t\r]/g, " ").replace(/\n/g, "<newline>"); };
     const site = config.siteUrl.replace(/^https?:\/\//, "") || "our website";
@@ -151,12 +147,12 @@ function exportWhitelist() {
     writeAtomic(exportFile(), lines.join("\n") + "\n", lastExportTime);
 }
 
-/* ---------- names ---------- */
+// NAMES
 
 export const JAVA_NAME = /^[A-Za-z0-9_]{3,16}$/;
 export const GAMERTAG = /^[A-Za-z0-9 _]{1,16}$/;
 
-/* the name Floodgate gives a Bedrock player: prefix + gamertag, cut to 16 characters */
+// the name Floodgate gives a Bedrock player: prefix + gamertag, cut to 16 characters
 export function floodgateName(gamertag) {
     const prefix = config.floodgatePrefix;
     let name = prefix + gamertag.slice(0, Math.max(0, 16 - prefix.length));
@@ -168,7 +164,7 @@ export function playerKey(edition, name, uuid) {
     return edition === "java" ? `java:${uuid}` : `bedrock:${name.toLowerCase()}`;
 }
 
-/* ---------- requests ---------- */
+// REQUESTS
 
 export function allRequests() {
     return requests;
@@ -178,7 +174,7 @@ export function findRequest(id) {
     return requests.find(function (request) { return request.id === id; });
 }
 
-/* the newest request for this player, matched by the name as stored */
+// the newest request for this player, matched by the name as stored
 export function latestRequestFor(edition, name) {
     const lower = name.toLowerCase();
     return requests
@@ -237,7 +233,7 @@ export function deleteRequest(id) {
     return true;
 }
 
-/* ---------- whitelist ---------- */
+// WHITELIST
 
 export function getWhitelist() {
     return whitelist;
@@ -248,7 +244,7 @@ export function findPlayer(edition, name, uuid) {
     return whitelist.players.find(function (player) { return player.key === key; });
 }
 
-/* also matches a Java player by name, for the public "check my request" lookup */
+// also matches a Java player by name, for the public "check my request" lookup
 export function isListedByName(edition, name) {
     const lower = name.toLowerCase();
     return whitelist.players.some(function (player) { return player.edition === edition && player.name.toLowerCase() === lower; });
@@ -269,7 +265,7 @@ export function addPlayer({ edition, name, uuid, source }) {
     return player;
 }
 
-/* isPartOfDecision: a request decision already wrote the history line */
+// isPartOfDecision: a request decision already wrote the history line
 export function removePlayer(key, isPartOfDecision = false) {
     const player = whitelist.players.find(function (item) { return item.key === key; });
     if (!player) return false;
@@ -291,9 +287,9 @@ export function removePlayer(key, isPartOfDecision = false) {
     return true;
 }
 
-/* ---------- blacklist ---------- */
+// BLACKLIST
 
-/* blacklisted: by uuid when it is known (a Java player who renames stays blocked), else by name */
+// blacklisted: by uuid when it is known (a Java player who renames stays blocked), else by name
 export function findBlocked(edition, name, uuid) {
     const lower = String(name || "").toLowerCase();
     // when both uuids are known only they count: someone who later takes the old name isn't blocked
@@ -303,7 +299,7 @@ export function findBlocked(edition, name, uuid) {
     });
 }
 
-/* off the whitelist, any waiting request declined, and turned away from now on */
+// off the whitelist, any waiting request declined, and turned away from now on
 export function blockPlayer({ edition, name, uuid, reason, source }) {
     const existing = findBlocked(edition, name, uuid);
     if (existing) return existing;
@@ -361,7 +357,7 @@ export function updateSettings({ enforced, message }) {
     return whitelist;
 }
 
-/* ---------- admin logins (for "last login" on the admin page) ---------- */
+// ADMIN LOGINS
 
 export function recordLogin(login) {
     logins.push({ at: new Date().toISOString(), ...login });
@@ -373,7 +369,7 @@ export function getLogins() {
     return logins;
 }
 
-/* ---------- files other programs write: read-only, size-capped, checked line by line ---------- */
+// FILES OF OTHER PROGRAMS: read-only, with a size limit
 
 function readSmallFile(file, maxBytes) {
     try {
@@ -387,7 +383,7 @@ function readSmallFile(file, maxBytes) {
 const UUID_TEXT = /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i;
 function validTime(value) { return Number.isFinite(value) && value > 0 && value < 8.64e15; }
 
-/* everyone who joined, as the plugin wrote it to seen.tsv */
+// everyone who joined, as the plugin wrote it to seen.tsv
 export function readSeen() {
     const text = readSmallFile(config.seenFile, SEEN_MAX_BYTES);
     if (!text) return [];
@@ -414,12 +410,12 @@ export function readSeen() {
         });
 }
 
-/* deleted from the seen list, and not back since: hidden until they join (or try to) again */
+// deleted from the seen list, and not back since: hidden until they join (or try to) again
 export function isSeenDeleted(entry) {
     return (seenAlerts.deleted[entry.uuid] || 0) >= Date.parse(entry.lastSeen);
 }
 
-/* takes someone off the seen list until they come back, and arms the alert for that next attempt */
+// takes someone off the seen list until they come back, and arms the alert for that next attempt
 export function deleteSeen(entry) {
     seenAlerts.deleted[entry.uuid] = Date.now();
     delete seenAlerts.alerted[entry.uuid];
@@ -427,9 +423,7 @@ export function deleteSeen(entry) {
     record("seen deleted", { edition: entry.edition, name: entry.name });
 }
 
-/* the turned-away entries nobody was told about yet (each once, until it's deleted), marked as told.
-   entries are the unlisted, unblocked ones on the seen list; marks for anyone gone from it are dropped
-   (not when the list couldn't be read at all, or everyone would be announced again) */
+// the players that were turned away and not announced yet, marked as told
 export function takeUnannounced(entries, everyone) {
     const fresh = entries.filter(function (entry) {
         return entry.turnedAway && !(entry.uuid in seenAlerts.alerted) && !isSeenDeleted(entry);
@@ -449,8 +443,7 @@ export function takeUnannounced(entries, everyone) {
     return fresh;
 }
 
-/* a small list the host scripts write (archived.txt, off.txt): one server per line,
-   name <tab> a date <tab> one more field. read again only when the file changes; bad lines are skipped */
+// a list of the host scripts (archived.txt, off.txt), read again when it changes
 const listCache = new Map();
 
 function readServerList(file, toEntry) {
@@ -473,7 +466,7 @@ function readServerList(file, toEntry) {
     return entries;
 }
 
-/* the archived worlds, as mc-backup --archive wrote them: name, when, the archive's size in bytes */
+// the archived worlds, as mc-backup --archive wrote them: name, when, the archive's size in bytes
 export function readArchived() {
     return readServerList(config.archivedFile, function (name, archivedAt, size) {
         return {
@@ -484,8 +477,7 @@ export function readArchived() {
     });
 }
 
-/* servers turned off on purpose, as mc-off wrote them: name, since when, and the reason (shown on
-   the website as text; control characters dropped, 80 characters at most) */
+// servers that were turned off on purpose, written by mc-off
 export function readOff() {
     return readServerList(config.offFile, function (name, since, reason) {
         return {

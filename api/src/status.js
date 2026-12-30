@@ -1,6 +1,4 @@
-// Minecraft "server list ping": the same request the multiplayer screen sends.
-// Pings every server in STATUS_SERVERS straight over the Docker network, except archived worlds;
-// one that is down because it was turned off on purpose (mc-off) is marked as off.
+// pings the servers like the multiplayer screen does, except the archived ones
 
 import net from "node:net";
 import { config } from "./config.js";
@@ -39,7 +37,7 @@ function mcString(text) {
     return Buffer.concat([writeVarInt(bytes.length), bytes]);
 }
 
-/* a chat component (string or JSON) → plain text without colour codes */
+// a chat component (string or JSON) → plain text without colour codes
 export function plainText(component) {
     if (component == null) return "";
     if (typeof component === "string") return component.replace(/§./g, "").replace(/&[0-9a-fk-or]/gi, "");
@@ -121,7 +119,7 @@ let cached = null;
 let cachedAt = 0;
 let inFlight = null;
 
-/* pings everything at most once per STATUS_CACHE_SECONDS, however many visitors ask */
+// pings everything at most once per STATUS_CACHE_SECONDS, however many visitors ask
 export async function getStatus() {
     if (cached && Date.now() - cachedAt < config.statusCacheSeconds * 1000) return cached;
     if (inFlight) return inFlight;

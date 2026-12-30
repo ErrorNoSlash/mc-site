@@ -16,7 +16,7 @@ function edition() {
     return form.elements.edition.value;
 }
 
-/*the name Floodgate will give a Bedrock player, so they know what to expect*/
+// the name Floodgate will give a Bedrock player, so they know what to expect
 function floodgateName(gamertag) {
     let name = gamertag.trim();
     if (floodgate.prefix && name.startsWith(floodgate.prefix)) name = name.slice(floodgate.prefix.length);
@@ -40,13 +40,13 @@ function updateLabels() {
     modeToggle.textContent = checking ? "new request?" : "already asked?";
 }
 
-/*pixel icons for the toast: a pickaxe for "asked", a tick for "whitelisted"*/
+// pixel icons for the toast: a pickaxe for "asked", a tick for "whitelisted"
 const toastIcons = {
     asked: [[2, 1, 7, 1], [1, 2, 2, 1], [8, 2, 2, 1], [0, 3, 1, 2], [10, 3, 1, 2], [5, 2, 2, 10, 0.75]],
     listed: [[1, 6, 2, 2], [3, 8, 2, 2], [5, 6, 2, 2], [7, 4, 2, 2], [9, 2, 2, 2]]
 };
 
-/*the "advancement made!" toast from the top-right corner of the game*/
+// the "advancement made!" toast from the top-right corner of the game
 function toast(title, text, icon) {
     return h("span", { class: "toast" },
         h("span", { class: "toast-icon" }, pixelSvg(12, 12, toastIcons[icon])),
@@ -82,8 +82,7 @@ function remember(result) {
     } catch (storageOff) { }
 }
 
-// counts the event in umami: only the edition and the outcome, never a name or the note;
-// does nothing when the tracker is blocked or hasn't loaded
+// counts the edition and the outcome in umami, never a name
 function track(event, data) {
     if (window.umami && typeof window.umami.track === "function") window.umami.track(event, data);
 }
@@ -143,7 +142,7 @@ modeToggle.addEventListener("click", function () {
     nameInput.focus();
 });
 
-/*coming back: show how the last request is doing*/
+// coming back: show how the last request is doing
 async function showRememberedRequest() {
     let saved = null;
     try {
@@ -165,7 +164,7 @@ async function showRememberedRequest() {
 
 showRememberedRequest();
 
-/*the API knows the server's real Floodgate prefix (status.js fires this after every refresh)*/
+// the API knows the server's real Floodgate prefix (status.js fires this after every refresh)
 document.addEventListener("status", function (e) {
     if (e.detail.floodgate) floodgate = e.detail.floodgate;
     updateLabels();

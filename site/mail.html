@@ -3,8 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <!-- security: only load scripts, styles, fonts and pictures from this site and the few places named here,
-         always over https -->
+    <!-- only loads things from this site and the places named here -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://stats.errornoslash.be; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://mc-heads.net; connect-src 'self' https://mc-api.errornoslash.be https://stats.errornoslash.be; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -17,7 +16,7 @@
     <!-- runs first: https, and whether this browser has seen the preloader -->
     <script src="scripts/firstPaint.js"></script>
 
-    <!-- favicon.ico at the root too: browsers that skip svg icons and icon services (umami) look there -->
+    <!-- for browsers that skip svg icons -->
     <link rel="icon" href="favicon.ico" sizes="48x48">
     <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
 
@@ -60,7 +59,7 @@
     <div class="cursor-dot" data-cursor-dot></div>
     <div class="cursor-bar" data-cursor-bar></div>
 
-    <!-- a phone held sideways: asks to turn it upright (the same notice as the contact site and the portfolio, css only) -->
+    <!-- a phone held sideways: asks to turn it upright (css only) -->
     <div class="rotate-notice">
         <div class="rotate-notice-frame">
             <div class="rotate-notice-icon" aria-hidden="true"><span></span></div>

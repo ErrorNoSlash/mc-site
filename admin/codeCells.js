@@ -1,4 +1,4 @@
-/*the login code as six inventory slots with one real field over them, after "One Time Code" by Originkit*/
+/*the login code as six slots over one real field, after "One Time Code" by Originkit*/
 const codeBox = document.querySelector(".code-cells");
 const codeField = codeBox.querySelector("input");
 const codeSlots = [...codeBox.querySelectorAll(".code-cell")];

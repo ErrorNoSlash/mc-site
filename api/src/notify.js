@@ -87,8 +87,7 @@ export async function notifyNewRequest(request, waiting = 1) {
     });
 }
 
-/* someone not on the whitelist tried to join and was turned away: once per player, until they're deleted
-   from the seen list. a knock rather than a request, so a normal priority, not the requests' louder one */
+// someone who is not listed was turned away, once per player
 export async function notifyTurnedAway(entry) {
     const adminUrl = config.publicApiUrl ? `${config.publicApiUrl}/admin/` : undefined;
     const id = `seen-${entry.uuid}`;
@@ -107,7 +106,7 @@ export async function notifyTurnedAway(entry) {
     });
 }
 
-/* the admin page's "test" button: proves the whole path to your phone works */
+// the admin page's "test" button: proves the whole path to your phone works
 export async function notifyTest() {
     if (!ntfyEnabled()) throw new Error("ntfy is off: set NTFY_TOPIC (and NTFY_URL / NTFY_TOKEN) for the API");
     const adminUrl = config.publicApiUrl ? `${config.publicApiUrl}/admin/` : undefined;
@@ -121,8 +120,7 @@ export async function notifyTest() {
     });
 }
 
-/* security: a login on the admin page, or someone guessing tokens. you hear about it straight away,
-   so a login that wasn't you stands out */
+// a login or someone guessing tokens
 export async function notifySecurity(title, message) {
     const adminUrl = config.publicApiUrl ? `${config.publicApiUrl}/admin/` : undefined;
     await publish({

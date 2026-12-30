@@ -14,14 +14,12 @@ const site = {
     // how often the status refreshes (seconds)
     refreshSeconds: 30,
 
-    // player heads in the hotbar and admin lists ({name} is filled in); set to "" to turn them off
-    // (Bedrock players and unknown names get a plain pixel head instead)
+    // player heads, {name} is filled in, "" turns them off
     headsUrl: "https://mc-heads.net/avatar/{name}/32",
     // the whole skin in the player popup, the same way
     skinsUrl: "https://mc-heads.net/body/{name}/120",
 
-    // a short line about each server in its popup (and about each archived world in the archived
-    // list), by the name the status gives it, any case; a server that isn't here gets no line
+    // a line about each server and archived world, by name
     serverInfo: {
         "ds network": "The address everyone joins: one network that holds the worlds below, for Java and Bedrock alike.",
         "survival": "The main world: plain survival with friends. Build, explore, and leave other people's things alone.",
@@ -44,8 +42,7 @@ const site = {
     ]
 };
 
-// while testing on your own computer: open index.html?api=http://localhost:8080
-// (only works on localhost, so nobody can point the admin page at another server)
+// testing on your own computer: index.html?api=http://localhost:8080
 const apiOverride = new URLSearchParams(location.search).get("api");
 const isLocalhost = ["localhost", "127.0.0.1", ""].includes(location.hostname);
 if (apiOverride && isLocalhost) site.apiBase = apiOverride.replace(/\/+$/, "");

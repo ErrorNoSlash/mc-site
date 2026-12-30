@@ -1,5 +1,4 @@
-/*the big title: letters move away from the mouse and spring back
-  after Text Repel from Componentry by Harsh Jadhav, MIT*/
+/*the letters of the title move away from the mouse, after Text Repel by Harsh Jadhav (MIT)*/
 const repelReach = 1.667; // in letter heights
 const repelPush = 0.4; // in letter heights
 const repelTilt = 0.3;

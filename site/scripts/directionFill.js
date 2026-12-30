@@ -1,4 +1,5 @@
 /*squares fill from the side the mouse comes in and empty to the side it leaves*/
+const fillSquares = ".pill:not(:disabled), .icon-button, .enforce, .mc-close, .slot[data-name], .address, .submit, .contact-link, .icon-link, .mc-button, .mc-entry:not(.is-archived), .choice span";
 const fillTime = 340;
 const fillEase = "cubic-bezier(0.65, 0, 0.35, 1)";
 const fullFill = "inset(0px 0px 0px 0px)";
@@ -14,8 +15,6 @@ function nearestSide(box, x, y) {
     return sides.sort(function (a, b) { return a[0] - b[0]; })[0][1];
 }
 
-const fillSquares = ".pill:not(:disabled), .icon-button, .enforce, .mc-close, .slot[data-name], .address, .submit, .contact-link, .icon-link, .mc-button, .mc-entry:not(.is-archived), .choice span";
-
 function addFill(square) {
     const fill = document.createElement("span");
     let motion = null;
@@ -28,15 +27,17 @@ function addFill(square) {
         const isBusy = motion && motion.playState === "running";
         const from = isBusy ? getComputedStyle(fill).clipPath : isFilling ? side : fullFill;
         if (motion) motion.cancel();
-        motion = fill.animate([{ clipPath: from }, { clipPath: isFilling ? fullFill : side }], { duration: fillTime, easing: fillEase, fill: isFilling ? "forwards" : "none" });
+        motion = fill.animate([
+            { clipPath: from, visibility: "visible" },
+            { clipPath: isFilling ? fullFill : side, visibility: "visible" }
+        ], { duration: fillTime, easing: fillEase, fill: isFilling ? "forwards" : "none" });
     }
 
     onMouse(square, "pointerenter", function (e) { moveFill(e, true); });
     onMouse(square, "pointerleave", function (e) { moveFill(e, false); });
-    return moveFill;
 }
 
-// the lists are made new with every status, so a square gets its fill when the mouse first comes in
+// added on the first visit of the mouse, so squares that come in later work too
 onMouse(document, "pointerover", function (e) {
     const square = e.target.closest(fillSquares);
     if (square && !square.querySelector(":scope > .fill")) addFill(square);

@@ -12,7 +12,7 @@ function dashed(id) {
     return id.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5").toLowerCase();
 }
 
-/* → { uuid, name } with the account's real capitalisation, null if no such account; throws if Mojang is unreachable */
+// { uuid, name } of the account, null when it does not exist
 export async function lookupJavaProfile(name) {
     const key = name.toLowerCase();
     const hit = cache.get(key);

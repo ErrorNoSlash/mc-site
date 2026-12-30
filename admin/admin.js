@@ -1,8 +1,6 @@
-/*admin page: what needs you (requests, players turned away), the players, the worlds and the history on one
-  overview, the full history and the kick message on pages of their own (the tabs under the menu).
-  logging in swaps the token for a session cookie the page itself can't read; the token is never kept*/
+/*the admin page: login, what needs you, players, worlds, history and the kick message*/
 
-// the page is served by the API itself (/admin/ on mc-api), so every call goes to where it came from
+// the api serves this page itself
 site.apiBase = location.origin;
 
 // where older versions of this page kept the token: cleared on every visit
@@ -94,8 +92,7 @@ function flash(message, isError) {
     noticeTimer = setTimeout(function () { notice.hidden = true; }, isError ? 7000 : 3000);
 }
 
-/* popups (popup.js, the same as on the site): the player and the confirm question, drawn like the game's
-   menu screens. a confirm question that is closed some other way (✕, Esc, a click outside) counts as "no" */
+/*a confirm popup closed another way counts as "no"*/
 document.addEventListener("popupchange", function (e) {
     if (e.detail.name === "confirm" || !answerConfirm) return;
     const resolve = answerConfirm;
@@ -103,8 +100,7 @@ document.addEventListener("popupchange", function (e) {
     resolve(false);
 });
 
-/*asks first, in the confirm popup instead of the browser's confirm box: true for the yes button,
-  false for cancel, the ✕, Esc or a click outside*/
+/*asks first, true for the yes button*/
 function askConfirm(title, text, yesLabel) {
     confirmTitle.textContent = title;
     confirmText.textContent = text;
@@ -145,6 +141,17 @@ async function act(promise, success) {
 
 /* rows */
 
+function timeAgo(iso) {
+    const seconds = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+    if (seconds < 5) return "just now";
+    if (seconds < 60) return seconds + " sec ago";
+    const minutes = Math.round(seconds / 60);
+    if (minutes < 60) return minutes + " min ago";
+    const hours = Math.round(minutes / 60);
+    if (hours < 48) return hours + " hr ago";
+    return Math.round(hours / 24) + " days ago";
+}
+
 /*a head that opens its player (headButton is in common.js)*/
 function entryHead(entry) {
     return headButton(entry.name, entry.edition === "java" ? entry.uuid : null, function () {
@@ -156,7 +163,7 @@ function editionTag(edition) {
     return h("span", { class: "tag" }, edition);
 }
 
-/*one line icon from the sprite in index.html (h() makes html elements, an svg needs its own namespace)*/
+/*a line icon from the sprite in index.html*/
 function icon(name) {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("class", "icon");
@@ -177,7 +184,7 @@ function listedNames() {
     return overview.whitelist.players.map(function (player) { return player.name; });
 }
 
-/*a card in "needs you": who, what it is, a line about it, and the buttons (the safe one first, filled)*/
+/*a card in "needs you", the safe button first*/
 function needCard(entry, kind, sub, extra, buttons) {
     return h("article", { class: "need-card is-" + kind.replace(/\W+/g, "-") },
         entryHead(entry),
@@ -190,8 +197,7 @@ function needCard(entry, kind, sub, extra, buttons) {
     );
 }
 
-/*a waiting request, with what helps to decide: whether the account is real, who in their note is listed,
-  and whether they joined or asked before*/
+/*a waiting request with what helps to decide*/
 function requestCard(request) {
     const sub = ["asked " + timeAgo(request.createdAt)];
     const earlier = overview.requests.filter(function (item) {
@@ -200,7 +206,7 @@ function requestCard(request) {
     sub.push(earlier.length ? "asked " + (earlier.length + 1) + " times" : "first request");
 
     const note = (request.note || "").toLowerCase();
-    // a Java and a Bedrock name of one person count once, by the Java one ("Soelaas", not "Soelaas, .Soelaas")
+    // the java and bedrock name of one person count once
     const bare = function (name) { return name.replace(/^\./, "").toLowerCase(); };
     const named = listedNames()
         .sort(function (a, b) { return Number(a.startsWith(".")) - Number(b.startsWith(".")); })
@@ -228,8 +234,7 @@ function requestCard(request) {
     ]);
 }
 
-/* blacklisting: asks first, then the API declines their request, takes them off the whitelist and
-   turns them away from now on, whitelist on or off */
+/*asks first, then blacklists and kicks them*/
 async function block(name, body) {
     const sure = await askConfirm("Blacklist " + name + "?",
         "They come off the whitelist, any request is declined, and they can't join or ask again (whitelist on or off). If they're online they get kicked.",
@@ -242,7 +247,7 @@ function unblock(player) {
     return act(adminApi("/api/admin/blocked/" + encodeURIComponent(player.key), { method: "DELETE" }), player.name + " is off the blacklist");
 }
 
-/*takes a player off the whitelist, after asking (an online player gets kicked when the whitelist is on)*/
+/*takes a player off the whitelist, after asking*/
 async function removePlayer(player) {
     const kickNote = overview.whitelist.enforced ? " If they're online they get kicked." : "";
     if (!await askConfirm("Remove " + player.name + "?", "They come off the whitelist." + kickNote, "Remove")) return;
@@ -262,8 +267,7 @@ function seenFor(player) {
     });
 }
 
-/*where everyone online is right now, by lower-case name: each world's ping lists its players, and whoever
-  the network lists but no world does is in the lobby. vanished staff are in no list (the plugin hides them)*/
+/*the world everyone is in, by lower-case name; in no world means the lobby*/
 function whereIsEveryone() {
     const where = new Map();
     const status = overview.status;
@@ -287,7 +291,7 @@ function tableRow(entry, cells, actions) {
     );
 }
 
-/*a listed player: where they are (or when they were last there), since when they are listed, how often they came*/
+/*a listed player: where, since when and how often*/
 function listedRow(player, where) {
     const seen = seenFor(player);
     const world = where.get(player.name.toLowerCase());
@@ -358,18 +362,17 @@ function addSeen(entry) {
     });
 }
 
-/*on the "seen, not listed" list: not listed, not blacklisted, and not deleted from it (until they come back)*/
+/*on the "seen, not listed" list*/
 function stillUnlisted(entry) {
     return !entry.listed && !entry.blocked && !entry.deleted;
 }
 
-/*takes someone off the seen list; if they try to join again they're back on it, with a notification*/
+/*takes someone off the seen list until they try again*/
 function deleteSeen(entry) {
     return act(adminApi("/api/admin/seen/" + encodeURIComponent(entry.uuid), { method: "DELETE" }), entry.name + " deleted until they try again");
 }
 
-/*someone not on the list who joined (or, with the whitelist on, tried to): add, delete or block. a Bedrock
-  name that matches a listed Java one (or the other way round) is likely the same person, so that is said*/
+/*someone who joined without being listed: add, delete or block*/
 function seenCard(entry) {
     const tries = entry.turnedAway ? entry.logins + (entry.logins === 1 ? " try" : " tries") : loginCount(entry.logins);
     const sub = [tries, "last " + timeAgo(entry.lastSeen)];
@@ -409,7 +412,7 @@ const historyText = {
     "message reset": function () { return ["kick message back to the default"]; }
 };
 
-/*a denied request that is still there can be approved after all, or forgotten so they can ask again*/
+/*a denied request can still be approved or forgotten*/
 function deniedActions(entry) {
     const request = overview.requests.find(function (item) { return item.id === entry.requestId; });
     if (!request || request.status !== "denied") return null;
@@ -557,7 +560,7 @@ function historyRows(activity) {
     });
 }
 
-/* kick message preview: the MiniMessage tags the plugin understands, drawn like the game draws them */
+/*KICK MESSAGE PREVIEW: the MiniMessage tags the plugin knows*/
 
 const minecraftColors = {
     black: "#000000", dark_blue: "#0000aa", dark_green: "#00aa00", dark_aqua: "#00aaaa",
@@ -618,7 +621,7 @@ function fill(id, rows, emptyText) {
 
 /* render */
 
-/*a world, from the status pings: up with its players, turned off on purpose, or not answering*/
+/*a world: up, turned off or not answering*/
 function worldCard(server) {
     const names = (server.players && server.players.names) || [];
     const state = server.online ? "up" : server.off ? "off" : "down";
@@ -664,8 +667,7 @@ function setStat(id, value, hint) {
     document.querySelector("#hint-" + id).textContent = hint;
 }
 
-/*draws everything from the overview. the 20 s refresh only redraws when something changed, or once a
-  minute for the "x min ago" texts, so a focused button isn't swapped out under you for nothing*/
+/*only redraws when something changed, or once a minute for the "min ago" texts*/
 function render(data) {
     document.querySelector("#refreshed").textContent = "refreshed " + new Date().toLocaleTimeString();
     const key = JSON.stringify(data) + Math.floor(Date.now() / 60000);
@@ -673,7 +675,7 @@ function render(data) {
     renderedKey = key;
     overview = data;
     const pending = data.requests.filter(function (request) { return request.status === "pending"; });
-    // the blacklisted and the deleted don't count as "seen, not listed": that list is for people you might still add
+    // only people you might still add
     const unlisted = data.seen.filter(stillUnlisted).sort(function (a, b) { return b.lastSeen.localeCompare(a.lastSeen); });
     const players = data.whitelist.players;
     const where = whereIsEveryone();
@@ -742,8 +744,7 @@ function renderSecurity(security) {
         + (security.twoFactor ? " · 2FA on" : " · 2FA off");
 }
 
-/*loads everything; without a valid session cookie that is the login screen. the page's own
-  refreshes say so (auto), so they don't keep an unused login alive*/
+/*loads everything, auto refreshes don't keep an unused login alive*/
 async function load(auto) {
     try {
         render(await adminApi("/api/admin/overview" + (auto ? "?auto=1" : "")));
@@ -774,7 +775,7 @@ loginForm.addEventListener("submit", async function (e) {
     const remember = loginForm.elements.remember.checked;
     const code = loginForm.elements.code.value.trim();
     checkCode();
-    // the token and code leave the fields straight away; only the cookie the API answers with stays
+    // only the cookie that the api answers with stays
     loginForm.elements.token.value = "";
     loginForm.elements.code.value = "";
     loginOutput.dataset.tone = "wait";
@@ -841,7 +842,7 @@ enforceButton.addEventListener("click", async function () {
     act(adminApi("/api/admin/settings", { method: "PUT", body: { enforced: turnOn } }), "whitelist " + (turnOn ? "on" : "off"));
 });
 
-/* the form adds to the list that is showing: the whitelist, or the blacklist (with an optional why) */
+/*adds to the list that is showing, the whitelist or the blacklist*/
 addForm.addEventListener("submit", async function (e) {
     e.preventDefault();
     const name = addForm.elements.name.value.trim();
@@ -863,7 +864,7 @@ document.querySelectorAll(".edition-switch [data-edition]").forEach(function (pi
     });
 });
 
-/* the filters above the table; the last one is the blacklist, and then the form blacklists instead */
+/*the filters above the table, the last one is the blacklist*/
 filterButtons.forEach(function (button) {
     button.addEventListener("click", function () {
         playerFilter = button.dataset.filter;
@@ -920,7 +921,7 @@ document.querySelector("#message-reset").addEventListener("click", function () {
     act(adminApi("/api/admin/settings", { method: "PUT", body: { message: "" } }), "back to the default message");
 });
 
-/* the pages: the tabs under the menu, and any other button that leads to one (the history's "all") */
+/*the pages under the menu*/
 function showPage(page) {
     adminView.dataset.page = page;
     pageTabs.forEach(function (tab) {
@@ -947,7 +948,7 @@ setInterval(function () {
     if (isLoggedIn && !document.hidden && !adminView.hidden) load(true);
 }, 20000);
 
-// back on the tab: check straight away, so a login that ran out meanwhile doesn't keep showing the lists
+// back on the tab: a login may have run out meanwhile
 document.addEventListener("visibilitychange", function () {
     if (isLoggedIn && !document.hidden) load(true);
 });

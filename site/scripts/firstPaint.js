@@ -1,14 +1,10 @@
-/*runs in <head> before the page is drawn, so it is a plain script and not deferred:
-  a visit over plain http is sent to https, a page inside someone else's frame stays hidden,
-  and the preloader or page transition is ready before anything shows*/
+/*runs before the page is drawn: https, no frames, preloader or transition*/
 
-// the sites only work over https; github pages does this too, this catches it if that is ever off
 if (location.protocol === "http:" && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
     location.replace("https://" + location.host + location.pathname + location.search + location.hash);
 }
 
-// github pages can't send the header that forbids framing (and a meta tag can't do it), so a page
-// put in an invisible frame to trick clicks (clickjacking) hides itself and tries to break out
+// a page inside someone else's frame hides itself
 if (window.top !== window.self) {
     document.documentElement.classList.add("is-framed");
     try {

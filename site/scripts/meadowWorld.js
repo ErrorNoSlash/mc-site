@@ -102,6 +102,24 @@ function drawBark() {
     return pixels;
 }
 
+// oak leaves, 16 by 16 pixels: small leaves on top of each other, the lowest are the darkest
+const leafShapes = [
+    [[0, 0], [1, 0], [1, 1], [2, 1]], [[1, 0], [0, 1], [1, 1], [0, 2]], [[0, 0], [0, 1], [1, 1], [1, 2]],
+    [[0, 1], [1, 0], [1, 1], [2, 0]], [[0, 0], [1, 0], [0, 1]], [[1, 0], [0, 1], [1, 1]]
+];
+function drawLeaves() {
+    const random = seededRandom(23), pixels = new Uint8Array(16 * 16 * 4), count = 52;
+    for (let index = 0; index < count; index++) {
+        const left = Math.floor(random() * 16), top = Math.floor(random() * 16);
+        const light = 70 + index / count * 120 + random() * 30;
+        leafShapes[Math.floor(random() * leafShapes.length)].forEach(function (pixel, step) {
+            const shade = Math.round(light * (step === 0 ? 1.14 : 1 - step * 0.07));
+            pixels.set([shade, shade, shade, 255], ((top + pixel[1]) % 16 * 16 + (left + pixel[0]) % 16) * 4);
+        });
+    }
+    return pixels;
+}
+
 // one part of the round, as wide as it needs to be to touch the next
 function buildMeadow(focal, height, horizon, part) {
     const aspect = 2 * focal * Math.tan(Math.PI / meadowParts);
@@ -291,10 +309,28 @@ function buildMeadow(focal, height, horizon, part) {
         return null;
     }
 
+    // a hooded stranger with a lantern peeks from behind a tree
+    function addStranger(x, away) {
+        const side = x > 0 ? -1 : 1, back = away + treeBlock * 0.8, size = treeBlock / 6.6;
+        const middle = x * back / away + side * treeBlock * 0.86;
+        [
+            [0, 4, 4, 8, "#3b3428"], [0, 9.5, 3.4, 4, "#4a4232"], [0, 13, 4, 4, "#564c39"], [0, 12.7, 2.6, 2.6, "#0c0b0a", 0.9],
+            [side * 3, 9.4, 1.2, 1.2, "#4a4232", 1], [side * 3, 7.6, 1.4, 2, "#ffb43c", 1.2], [side * 3, 8.9, 1.8, 0.5, "#2a2620", 1.2]
+        ].forEach(function (box) {
+            put(layers.trees, middle + box[0] * size, box[1] * size + size, -back + (box[5] || 0) * size, box[2] * size, box[3] * size, box[2] * size, hexColor(box[4]), 0, 0, 0, 0, meadowKinds.flower);
+        });
+    }
+
     if (part % 3 !== 1) {
         const away = 9 + random() * 2, x = (part % 2 ? 1 : -1) * halfWidth(away) * (0.72 + random() * 0.16);
         spots.push([x, away, 5.4]);
         addBigTree(x, away, treeLeaves[part % 2 ? 1 : 0], 6);
+    }
+    if (part === 1) {
+        const away = 15, x = halfWidth(away) * 0.42;
+        spots.push([x, away, 3.8]);
+        addTree(x, away, treeLeaves[4], 6);
+        addStranger(x, away);
     }
     [[14, 19, 2], [20, 32, 5], [33, 60, 14], [62, 120, 36]].forEach(function (ring) {
         for (let index = 0; index < ring[2]; index++) {

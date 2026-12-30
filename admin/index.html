@@ -3,8 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <!-- security: only load scripts, styles, fonts and pictures from this site and the few places named here,
-         always over https -->
+    <!-- only loads things from this site and the places named here -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://mc-heads.net; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>DS Network · admin</title>
@@ -64,7 +63,7 @@
         <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></symbol>
     </svg>
 
-    <!-- a phone held sideways: asks to turn it upright (the same notice as the contact site and the portfolio, css only) -->
+    <!-- a phone held sideways: asks to turn it upright (css only) -->
     <div class="rotate-notice">
         <div class="rotate-notice-frame">
             <div class="rotate-notice-icon" aria-hidden="true"><span></span></div>
@@ -91,7 +90,7 @@
 
         <div class="notice" id="notice" role="status" hidden></div>
 
-        <!-- the login screen, like the game's title screen. it only shows when there is no working token (admin.js) -->
+        <!-- the login screen -->
         <div class="login-screen" id="login-screen" hidden>
             <div class="logo">
                 <h1>ADMIN</h1>
@@ -166,7 +165,7 @@
                 </button>
             </div>
 
-            <!-- the overview: the work on the left (what needs you, then the players), the servers on the right -->
+            <!-- the overview: the work on the left, the servers on the right -->
             <div class="row overview" data-page="overview">
                 <div class="overview-main">
                     <section class="admin-section needs" aria-labelledby="needs-head">
@@ -181,7 +180,7 @@
                         <div class="needs-list" id="needs-list"></div>
                     </section>
 
-                    <!-- the whitelist, or the blacklist (the last filter): the form adds to whichever one shows -->
+                    <!-- the whitelist, or the blacklist with the last filter -->
                     <section class="admin-section players" aria-labelledby="listed-head">
                         <div class="block-head">
                             <span id="listed-head">dias@mc:~$ /whitelist list</span>
@@ -194,7 +193,7 @@
                             </span>
                         </div>
                         <form class="add-form" id="add-form">
-                            <!-- java or bedrock: two pills instead of a dropdown, whose list the browser draws its own way -->
+                            <!-- java or bedrock -->
                             <span class="edition-switch" role="group" aria-label="Edition">
                                 <button class="pill" type="button" data-edition="java" aria-pressed="true">java</button>
                                 <button class="pill" type="button" data-edition="bedrock" aria-pressed="false">bedrock</button>
@@ -249,8 +248,7 @@
 
         <footer class="row site-footer">
             <div>&copy;<span data-year></span> - Dias Stas</div>
-            <!-- the login before this one and how many devices are logged in (admin.js): a login you
-                 don't remember is the sign to end them all -->
+            <!-- the login before this one and how many are open -->
             <div class="security-line" id="security-line" hidden>
                 <span id="security-text"></span>
                 <button class="text-button" type="button" id="logout-everywhere">log out everywhere</button>
@@ -260,8 +258,7 @@
 
     </main>
 
-    <!-- the popups, drawn like the game's menu screens, the same as the popups on the main page (admin.js):
-         a player, and the confirm question -->
+    <!-- the popups: a player and the confirm question -->
     <div class="veil" id="veil" inert>
         <!-- a player: their whole skin and what is known about them (admin.js) -->
         <section class="panel is-player" id="panel-player" role="dialog" aria-modal="true" aria-labelledby="panel-player-title" hidden>

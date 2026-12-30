@@ -1,4 +1,5 @@
 /*the small tools every other script shares*/
+
 // true when the page is shown inside another one
 const isInsidePreview = window.self !== window.top;
 

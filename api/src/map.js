@@ -1,9 +1,4 @@
-// the server map (BlueMap) for players only, at /map/. BlueMap's own web server is never published: this
-// asks who you are, then passes the request through to it.
-//
-// logging in: /map in game (the proxy plugin) gives a link and a short code, good once, for 10 minutes. the
-// plugin writes only their fingerprints to map-logins.tsv, which is read here. every request is checked
-// against the whitelist again, so taking someone off it closes the map for them too
+// the map for players only: checks who you are, then passes the request on to BlueMap
 
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -11,6 +6,7 @@ import http from "node:http";
 import path from "node:path";
 import { pipeline } from "node:stream";
 import { config } from "./config.js";
+import { mapPage } from "./mapPage.js";
 import * as store from "./store.js";
 
 const cookieName = "__Host-mc_map";
@@ -19,7 +15,7 @@ function hash(text) {
     return crypto.createHash("sha256").update(text).digest("hex");
 }
 
-/* sessions and used logins are kept in a file, so a restart of the API doesn't log every player out */
+// sessions and used logins are kept in a file, so a restart of the API doesn't log every player out
 function stateFile() { return path.join(config.dataDir, "map-sessions.json"); }
 
 let state = null;
@@ -45,7 +41,7 @@ function saveState() {
     fs.renameSync(`${stateFile()}.tmp`, stateFile());
 }
 
-/* still on the whitelist and not on the blacklist. Java by uuid, Bedrock by name, like the proxy */
+// still on the whitelist and not on the blacklist. Java by uuid, Bedrock by name, like the proxy
 function isPlayer(uuid, name) {
     const bedrock = uuid.startsWith("00000000-0000-0000");
     const edition = bedrock ? "bedrock" : "java";
@@ -57,7 +53,7 @@ function isPlayer(uuid, name) {
     });
 }
 
-/* the login the link or code belongs to, if it is still good. it only works once */
+// the login the link or code belongs to, if it is still good. it only works once
 function redeem(column, secret) {
     let lines;
     try {
@@ -97,55 +93,12 @@ function hasSession(req) {
     return Boolean(session) && isPlayer(session.uuid, session.name);
 }
 
-/* ---------- the login page ---------- */
-
-const css = `
-/* the site's game font, served from here */
-@font-face { font-family: Monocraft; src: url("/map/_font") format("woff2"); font-display: swap; }
-/* sizes include padding and borders */
-* { box-sizing: border-box; margin: 0; }
-/* dark page, the card in the middle */
-body { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 1rem;
-    background: #040507; color: #ececec; font-family: Monocraft, ui-monospace, monospace; line-height: 1.6; }
-/* the card */
-main { width: min(100%, 24rem); border: 1px solid #8a8a8a; background: #1c1c1c; padding: 1.5rem; text-align: center; }
-/* the title */
-h1 { font-size: 1.25rem; margin-bottom: 0.75rem; color: #9beaff; }
-/* the explanation */
-p { font-size: 0.875rem; }
-/* the command to type */
-code { font: inherit; color: #ffd166; }
-/* a wrong or old code */
-.error { color: #ff5f57; margin-top: 0.75rem; }
-/* code field above its button */
-form { display: grid; gap: 0.625rem; margin-top: 1.25rem; }
-/* field and button, big enough to tap; 16px stops phones zooming in */
-input, button { font: inherit; font-size: 1rem; min-height: 2.75rem; width: 100%; border: 1px solid #8a8a8a; border-radius: 0; }
-/* the code is shown large and spaced out */
-input { background: #040507; color: inherit; text-align: center; text-transform: uppercase; letter-spacing: 0.2em; }
-/* the button, like the game's */
-button { background: #3a3a3a; color: inherit; cursor: pointer; }
-/* the button under the pointer or focus */
-button:hover, button:focus-visible { border-color: #9beaff; color: #9beaff; }
-/* the keyboard's position in the field */
-input:focus-visible { outline: 2px solid #9beaff; outline-offset: 2px; }
-/* the way back */
-a { display: inline-block; margin-top: 1rem; font-size: 0.875rem; color: #8a8a8a; }
-`;
-
 function page(res, status, error = "") {
     res.writeHead(status, {
         "Content-Type": "text/html; charset=utf-8",
         "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; form-action 'self'; frame-ancestors 'none'",
     });
-    res.end(`<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">`
-        + `<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">`
-        + `<title>DS Network · Map</title><style>${css}</style></head><body><main>`
-        + `<h1>Players only</h1><p>Join the server and type <code>/map</code>. Click the link it gives you, or enter the code here.</p>`
-        + (error ? `<p class="error" role="alert">${error}</p>` : "")
-        + `<form method="post" action="/map/login"><input name="code" aria-label="Code" placeholder="CODE" maxlength="9" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" required><button>Open the map</button></form>`
-        + (config.siteUrl ? `<a href="${config.siteUrl}">back to the site</a>` : "")
-        + `</main></body></html>`);
+    res.end(mapPage(error));
 }
 
 async function readForm(req) {
@@ -157,7 +110,7 @@ async function readForm(req) {
     return new URLSearchParams(text);
 }
 
-/* ---------- passing through to BlueMap ---------- */
+// PASSING THROUGH TO BLUEMAP
 
 const requestHeaders = ["accept", "accept-encoding", "if-none-match", "if-modified-since", "range", "last-event-id"];
 const responseHeaders = ["content-type", "content-length", "content-encoding", "content-range", "accept-ranges", "etag", "last-modified"];
@@ -195,7 +148,7 @@ function proxy(req, res, target) {
     out.end();
 }
 
-/* everything under /map. limit(name, key, tries, seconds) throws when someone guesses too often */
+// everything under /map. limit(name, key, tries, seconds) throws when someone guesses too often
 export async function handleMap(req, res, url, ip, limit) {
     const rest = url.pathname.slice("/map".length);
     const reading = req.method === "GET" || req.method === "HEAD";
@@ -203,9 +156,10 @@ export async function handleMap(req, res, url, ip, limit) {
         res.writeHead(301, { Location: "/map/" });
         return res.end();
     }
-    if (rest === "/_font" && reading) {
+    const font = { "/_font": "minecraft-regular.woff2", "/_font-bold": "minecraft-bold.woff2" }[rest];
+    if (font && reading) {
         res.writeHead(200, { "Content-Type": "font/woff2", "Cache-Control": "public, max-age=86400" });
-        return pipeline(fs.createReadStream(path.join(config.pageDir, "site", "fonts", "monocraft-regular.woff2")), res, function () { });
+        return pipeline(fs.createReadStream(path.join(config.pageDir, "site", "fonts", font)), res, function () { });
     }
     if (rest === "/login") {
         const link = url.searchParams.get("t");

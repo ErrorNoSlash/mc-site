@@ -1,5 +1,4 @@
-// Whitelist API: server status, whitelist requests, and the admin endpoints.
-// No dependencies: Node's own http, fetch and crypto.
+// the whitelist api: status, requests and the admin, without dependencies
 
 import http from "node:http";
 import net from "node:net";
@@ -16,7 +15,7 @@ import { notifyNewRequest, notifyDecision, notifyTest, notifySecurity, notifyTur
 
 function log(...parts) { console.log(new Date().toISOString(), ...parts); }
 
-/* ---------- small helpers ---------- */
+// SMALL HELPERS
 
 class HttpError extends Error {
     constructor(status, message, extra = {}) {
@@ -26,8 +25,7 @@ class HttpError extends Error {
     }
 }
 
-// a GET answer carries a fingerprint of its content (ETag); when the page already has that exact
-// answer it gets an empty 304 back instead of the same data again
+// the same answer as last time is sent as an empty 304
 function send(res, status, body, headers = {}, req = null) {
     const text = JSON.stringify(body);
     if (req?.method === "GET" && status === 200) {
@@ -72,10 +70,10 @@ async function readJsonBody(req) {
     }
 }
 
-/* fixed-window rate limits kept in memory */
+// fixed-window rate limits kept in memory
 const buckets = new Map();
 
-// throws while a limit is used up, without counting this try (for the admin lockout: checked before the token)
+// throws while a limit is used up, without counting this try
 function checkLimit(name, key, limit) {
     const bucket = buckets.get(`${name}:${key}`);
     if (bucket && bucket.resetAt > Date.now() && bucket.count >= limit) {
@@ -104,9 +102,9 @@ setInterval(function () {
     for (const [id, session] of sessions) if (session.expires <= now || session.idleUntil <= now) sessions.delete(id);
 }, 60_000).unref();
 
-/* ---------- admin access ---------- */
+// ADMIN ACCESS
 
-// the networks the admin works from (ADMIN_NETWORKS); everything else gets a 403 before the token is even looked at
+// the networks the admin works from (ADMIN_NETWORKS)
 const adminNetworks = new net.BlockList();
 for (const network of config.adminNetworks) {
     const [address, prefix] = network.split("/");
@@ -137,8 +135,7 @@ function placeOf(ip) {
     return "outside the home network";
 }
 
-// 10 wrong tokens from one address lock it out for 15 minutes; 30 from anywhere lock the login for
-// everyone for 15 minutes. both are checked before the token is compared, and both send an alert
+// wrong tokens lock the login for 15 minutes: 10 from one address or 30 in total
 const lockout = { name: "admin-fail", limit: 10, seconds: 15 * 60 };
 const lockoutAll = { name: "admin-fail-all", key: "all", limit: 30, seconds: 15 * 60 };
 
@@ -147,7 +144,7 @@ function checkLockouts(ip) {
     checkLimit(lockout.name, ip, lockout.limit);
 }
 
-/* counts a wrong token, and sends an alert when an address (or everyone) just got locked out */
+// counts a wrong token, and sends an alert when an address (or everyone) just got locked out
 function wrongToken(ip) {
     for (const [limit, key] of [[lockout, ip], [lockoutAll, lockoutAll.key]]) {
         try {
@@ -170,10 +167,7 @@ function tokenMatches(value) {
     return given.length === expected.length && crypto.timingSafeEqual(given, expected);
 }
 
-/* logins: the token is swapped once for a random session id in a cookie that scripts can't read
-   (HttpOnly), that only travels over https (Secure) and only from the site itself (SameSite=Strict).
-   the __Host- prefix means no other subdomain can set or replace it. sessions live in memory:
-   restarting the API logs everyone out */
+// the token is swapped for a random session id in a strict HttpOnly cookie
 const sessionCookie = "__Host-mc_admin";
 const sessions = new Map();
 
@@ -183,13 +177,13 @@ function readSessionId(req) {
     return found ? found.slice(sessionCookie.length + 1) : "";
 }
 
-/* a login ends at its end time, or earlier after a while without using the admin (idle) */
+// a login ends at its end time, or earlier after a while without using the admin (idle)
 function startSession(res, remember) {
     const id = crypto.randomBytes(32).toString("base64url");
     const lifetime = remember ? config.rememberDays * 86400 : config.sessionHours * 3600;
     const idleMs = remember ? config.rememberIdleDays * 86400_000 : config.idleMinutes * 60_000;
     sessions.set(id, { expires: Date.now() + lifetime * 1000, idleMs, idleUntil: Date.now() + idleMs });
-    // without "remember" the cookie goes when the browser closes; the server forgets it after sessionHours anyway
+    // without "remember" the cookie goes when the browser closes
     const maxAge = remember ? `; Max-Age=${lifetime}` : "";
     res.setHeader("Set-Cookie", `${sessionCookie}=${id}; Path=/; Secure; HttpOnly; SameSite=Strict${maxAge}`);
 }
@@ -199,8 +193,7 @@ function endSession(req, res) {
     res.setHeader("Set-Cookie", `${sessionCookie}=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0`);
 }
 
-/* a call the page makes by itself (the 20 s refresh, ?auto=1) doesn't count as using the admin,
-   so an open tab nobody looks at still logs out after the idle time */
+// the refreshes of the page itself (?auto=1) don't keep a login alive
 function hasSession(req, isAuto = false) {
     const session = sessions.get(readSessionId(req));
     const now = Date.now();
@@ -214,9 +207,7 @@ function activeSessions() {
     return [...sessions.values()].filter(function (session) { return session.expires > now && session.idleUntil > now; }).length;
 }
 
-/* the admin page lives on the API itself (/admin/), so its calls are same-origin: a browser call to an
-   admin route from anywhere else (the public site included) is refused. a browser always says where a
-   call comes from (Origin, Sec-Fetch-Site); curl and scripts send neither and use the token instead */
+// calls to the admin only count when they come from the admin page
 function adminOrigin(req) {
     return config.adminOrigin || `https://${req.headers.host}`;
 }
@@ -228,8 +219,7 @@ function fromAdminPage(req) {
     return !origin || origin === adminOrigin(req);
 }
 
-/* every admin route: a session cookie, or the token as "Authorization: Bearer" (for scripts and curl).
-   a change made with the cookie must come from the admin page itself (Origin), on top of SameSite */
+// a session cookie, or the token as "Authorization: Bearer" for scripts
 function requireAdmin(req, isAuto = false) {
     const ip = clientIp(req);
     if (hasSession(req, isAuto)) {
@@ -251,7 +241,7 @@ function cleanNote(value) {
     return String(value || "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 300);
 }
 
-/* checks a name and returns how it will look in game: { edition, name, enteredName, uuid } */
+// checks a name and returns how it will look in game: { edition, name, enteredName, uuid }
 async function resolvePlayer(edition, rawName) {
     if (edition !== "java" && edition !== "bedrock") throw new HttpError(400, "Pick Java or Bedrock.");
     let entered = String(rawName || "").trim();
@@ -300,7 +290,7 @@ async function decide(id, approve, via) {
     return { request };
 }
 
-/* ---------- routes ---------- */
+// ROUTES
 
 const routes = [];
 function route(method, pattern, handler) { routes.push({ method, pattern, handler }); }
@@ -379,8 +369,7 @@ route("GET", /^\/api\/requests\/lookup$/, async function (req, res, url) {
     return request ? publicRequest(request) : { status: "none", name };
 });
 
-/* notification buttons: signed links, so they work without the admin token. a request's id, or "seen-" and
-   the uuid of someone who was turned away */
+// the signed buttons in a notification, they work without a login
 route("POST", /^\/api\/act\/([\w-]+)\/(approve|deny|block|add|delete)$/, async function (req, res, url, [id, action]) {
     rateLimit("act", clientIp(req), 30, 60);
     if (!verifyAction(id, action, url.searchParams.get("exp"), url.searchParams.get("sig"))) {
@@ -415,9 +404,9 @@ route("POST", /^\/api\/act\/([\w-]+)\/(approve|deny|block|add|delete)$/, async f
     return { ok: true, status: request.status, alreadyDecided: Boolean(alreadyDecided) };
 });
 
-/* ---------- admin ---------- */
+// ADMIN
 
-/* what the login form asks for: the token, and the authenticator code when 2FA is set up */
+// what the login form asks for: the token, and the authenticator code when 2FA is set up
 route("GET", /^\/api\/admin\/login$/, function () { return { code: Boolean(totpSecret) }; });
 
 route("POST", /^\/api\/admin\/login$/, async function (req, res) {
@@ -449,7 +438,7 @@ route("POST", /^\/api\/admin\/logout$/, function (req, res) {
     return { ok: true };
 });
 
-/* ends every login on every device, this one too */
+// ends every login on every device, this one too
 route("POST", /^\/api\/admin\/logout-everywhere$/, function (req, res) {
     requireAdmin(req);
     const count = activeSessions();
@@ -459,7 +448,7 @@ route("POST", /^\/api\/admin\/logout-everywhere$/, function (req, res) {
     return { ok: true };
 });
 
-/* the seen list, each with whether they're listed, blacklisted, or deleted from the list (until they come back) */
+// the seen list, with who is listed, blacklisted or deleted
 function seenWithState() {
     const whitelist = store.getWhitelist();
     const listedUuids = new Set(whitelist.players.map(function (player) { return player.uuid; }).filter(Boolean));
@@ -475,15 +464,14 @@ function seenWithState() {
     });
 }
 
-/* someone on the seen list, by uuid, for the buttons that act on them */
+// someone on the seen list, by uuid, for the buttons that act on them
 function seenEntry(uuid) {
     const entry = store.readSeen().find(function (item) { return item.uuid.toLowerCase() === uuid.toLowerCase(); });
     if (!entry) throw new HttpError(404, "Not on the seen list.");
     return entry;
 }
 
-/* turned away and not announced yet: a notification each (at most 10 an hour, so a wave of strangers can't
-   bury the phone; the rest still show on the admin page). the plugin writes seen.tsv within seconds */
+// tells about new players that were turned away, at most 10 an hour
 setInterval(function () {
     const everyone = seenWithState();
     const waiting = everyone.filter(function (entry) { return !entry.listed && !entry.blocked; });
@@ -503,8 +491,7 @@ route("GET", /^\/api\/admin\/overview$/, async function (req, res, url) {
     requireAdmin(req, url.searchParams.get("auto") === "1");
     const whitelist = store.getWhitelist();
     const seen = seenWithState();
-    // the worlds and who is in them, the same pings the public page uses (cached, so this costs nothing
-    // extra), without the server icons the page doesn't show
+    // the same cached pings as the public page
     const status = await getStatus().then(function (live) {
         return JSON.parse(JSON.stringify(live, function (key, value) { return key === "favicon" ? undefined : value; }));
     }, function () { return null; });
@@ -539,7 +526,7 @@ route("DELETE", /^\/api\/admin\/requests\/([\w-]+)$/, function (req, res, url, [
     return { ok: true };
 });
 
-/* add a player by hand, or straight from the "seen" list (then uuid and exact name are known) */
+// add a player by hand, or straight from the "seen" list (then uuid and exact name are known)
 route("POST", /^\/api\/admin\/players$/, async function (req) {
     requireAdmin(req);
     const body = await readJsonBody(req);
@@ -564,7 +551,7 @@ route("DELETE", /^\/api\/admin\/players\/(.+)$/, function (req, res, url, [key])
     return { ok: true };
 });
 
-/* blacklist someone: from a request, the seen list, the whitelist, or by name */
+// blacklist someone: from a request, the seen list, the whitelist, or by name
 route("POST", /^\/api\/admin\/blocked$/, async function (req) {
     requireAdmin(req);
     const body = await readJsonBody(req);
@@ -596,7 +583,7 @@ route("DELETE", /^\/api\/admin\/blocked\/(.+)$/, function (req, res, url, [key])
     return { ok: true };
 });
 
-/* off the seen list until they join or try again, which then notifies again */
+// off the seen list until they join or try again, which then notifies again
 route("DELETE", /^\/api\/admin\/seen\/([0-9a-f-]{36})$/i, function (req, res, url, [uuid]) {
     requireAdmin(req);
     const entry = seenEntry(uuid);
@@ -631,9 +618,9 @@ route("PUT", /^\/api\/admin\/settings$/, async function (req) {
     return { enforced: whitelist.enforced, message: whitelist.message };
 });
 
-/* ---------- server ---------- */
+// SERVER
 
-/* the public site may read the public routes; the admin routes only answer their own page */
+// the public site may read the public routes; the admin routes only answer their own page
 function applyCors(req, res, pathname) {
     const origin = req.headers.origin;
     if (origin && config.allowedOrigins.includes(origin) && !pathname.startsWith("/api/admin/")) {
@@ -647,7 +634,7 @@ function applyCors(req, res, pathname) {
     res.setHeader("Vary", "Origin");
 }
 
-/* ---------- the admin page ---------- */
+// THE ADMIN PAGE
 
 const totpSecret = config.adminTotpSecret ? base32Decode(config.adminTotpSecret) : null;
 
@@ -656,8 +643,7 @@ const fileTypes = {
     ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg",
     ".ico": "image/x-icon", ".woff2": "font/woff2", ".json": "application/json",
 };
-// the page's own rules, as a header (a meta tag can't forbid framing): its own files (fonts
-// included), player heads from mc-heads.net, and calls only to this API
+// the page only loads its own files, player heads and this api
 const adminPagePolicy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
     + "font-src 'self'; img-src 'self' data: https://mc-heads.net; connect-src 'self'; "
     + "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
@@ -667,8 +653,7 @@ function sendPlain(res, status, text) {
     res.end(text);
 }
 
-/* admin/index.html and admin/admin.js, and the site's styles, scripts, fonts and pictures they use.
-   only those folders, only known file types, nothing outside them (no "..") */
+// only known file types in these folders, never outside them
 function adminFile(relative) {
     if (relative === "" || relative === "index.html") return path.join(config.pageDir, "admin", "index.html");
     // the page's own scripts and styles
@@ -696,7 +681,7 @@ async function serveAdminPage(res, relative) {
 }
 
 const server = http.createServer(async function (req, res) {
-    // the API only answers with data: nothing may run it as a page, frame it or read the address it came from
+    // the api only answers with data, nothing may run or frame it
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
     res.setHeader("X-Frame-Options", "DENY");

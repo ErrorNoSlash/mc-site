@@ -11,17 +11,19 @@ html:has(.home) {
     font-size: clamp(11px, min(100vw / 100, 100dvh / 55), 28px);
 }
 
-.home .sheet {
-    display: grid;
-    grid-template: "logo" auto "menu" minmax(0, 1fr) "hud" auto / minmax(0, 1fr);
-    gap: 2.5rem;
-    min-height: 0;
-    padding: 3rem 1rem 1rem;
-    overflow: hidden;
-}
+.home {
+    .sheet {
+        display: grid;
+        grid-template: "logo" auto "menu" minmax(0, 1fr) "hud" auto / minmax(0, 1fr);
+        gap: 2.5rem;
+        min-height: 0;
+        padding: 3rem 1rem 1rem;
+        overflow: hidden;
+    }
 
-.home .logo {
-    grid-area: logo;
+    .logo {
+        grid-area: logo;
+    }
 }
 
 /* MENU */
@@ -266,24 +268,26 @@ html:has(.home) {
         font-size: clamp(11.5px, min(100vw / 24, 100dvh / 52), 18px);
     }
 
-    .home .sheet {
-        gap: 2rem;
-        padding: 1.75rem 0.8rem 0.8rem;
-    }
-
-    .home .logo {
-        & h1 {
-            font-size: min(9rem, 15vw);
+    .home {
+        .sheet {
+            gap: 2rem;
+            padding: 1.75rem 0.8rem 0.8rem;
         }
 
-        .subtitle {
-            font-size: min(1.8rem, 4.6vw);
-        }
+        .logo {
+            & h1 {
+                font-size: min(9rem, 15vw);
+            }
 
-        .splash {
-            right: 0;
-            bottom: 0.2em;
-            font-size: calc(min(1.4rem, 4vw) * var(--fit, 1));
+            .subtitle {
+                font-size: min(1.8rem, 4.6vw);
+            }
+
+            .splash {
+                right: 0;
+                bottom: 0.2em;
+                font-size: calc(min(1.4rem, 4vw) * var(--fit, 1));
+            }
         }
     }
 
