@@ -1,7 +1,12 @@
 /*the worlds as books on a shelf, the picked one turns its cover, after "Bookshelf Cover Flip" by Originkit*/
-const shelf = document.querySelector("#shelf");
 const bookColors = ["#7a2b24", "#2c5a34", "#2b4578", "#6b4a1f", "#5b2f66", "#1f5f63"];
-let openBookName = "";
+const openBooks = new Map(); // the open book of every shelf
+
+// the same book has the same colour everywhere
+function bookColor(name) {
+    const worlds = lastStatus ? [...lastStatus.servers, ...(lastStatus.archived || [])] : [];
+    return bookColors[Math.max(0, worlds.findIndex(function (world) { return world.name === name; })) % bookColors.length];
+}
 
 // what is on a cover under the name
 function bookLines(world) {
@@ -11,13 +16,10 @@ function bookLines(world) {
     return [playersText(world) + " playing", names.length ? names.join(", ") : world.version || ""];
 }
 
-function makeBook(world, index) {
+function makeBook(world) {
     const [state, detail] = bookLines(world);
     const kind = world.archivedAt ? " is-archived" : world.online ? " is-up" : "";
-    return h("button", Object.assign({
-        class: "book" + kind, type: "button", "data-name": world.name, style: "--spine: " + bookColors[index % bookColors.length],
-        "aria-label": world.name + ", " + state
-    }, world.archivedAt ? { "data-archive": "" } : { "data-server": String(index) }),
+    return h("button", { class: "book" + kind, type: "button", "data-name": world.name, "data-server": world.name, style: "--spine: " + bookColor(world.name), "aria-label": world.name + ", " + state },
         h("span", { class: "book-turn" },
             h("span", { class: "book-spine" }, h("b", null, world.name), h("i", { class: "gem" })),
             h("span", { class: "book-cover" }, worldThumb(world.name), h("b", null, world.name), h("span", null, state), h("small", null, detail))
@@ -26,14 +28,13 @@ function makeBook(world, index) {
 }
 
 function openBook(book) {
-    openBookName = book.dataset.name;
-    [...shelf.children].forEach(function (other) { other.classList.toggle("is-open", other === book); });
+    openBooks.set(book.parentElement, book.dataset.name);
+    [...book.parentElement.children].forEach(function (other) { other.classList.toggle("is-open", other === book); });
 }
 
 // drawn again only when something on it changed, the open book stays open
-function fillShelf(status) {
-    const worlds = [...status.servers, ...(status.archived || [])];
-    if (!isNew("shelf", worlds.map(function (world) { return [world.name, bookLines(world)]; }))) return;
+function fillShelf(shelf, worlds) {
+    if (!isNew(shelf.id, worlds.map(function (world) { return [world.name, bookLines(world)]; }))) return;
     shelf.replaceChildren(...worlds.map(makeBook));
     const books = [...shelf.children];
     // at first the busiest world
@@ -41,22 +42,22 @@ function fillShelf(status) {
         const count = function (item) { return item.online && item.players ? item.players.online : -1; };
         return count(world) > count(worlds[best]) ? index : best;
     }, 0);
-    const book = books.find(function (item) { return item.dataset.name === openBookName; }) || books[busiest];
+    const book = books.find(function (item) { return item.dataset.name === openBooks.get(shelf); }) || books[busiest];
     if (book) openBook(book);
 }
 
-shelf.addEventListener("pointerover", function (e) {
+veil.addEventListener("pointerover", function (e) {
     const book = e.target.closest(".book");
     if (book && e.pointerType === "mouse") openBook(book);
 });
-shelf.addEventListener("focusin", function (e) {
+veil.addEventListener("focusin", function (e) {
     if (e.target.matches(".book:focus-visible")) openBook(e.target);
 });
 
 // a finger opens the cover first, the open book leads to its world
-shelf.addEventListener("click", function (e) {
+veil.addEventListener("click", function (e) {
     const book = e.target.closest(".book");
     if (!book) return;
-    if (book.classList.contains("is-open")) return openRow(book);
+    if (book.classList.contains("is-open")) return openServer(book.dataset.server, book);
     openBook(book);
 });

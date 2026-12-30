@@ -823,6 +823,200 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     }
 }
 
+/* ONE WORLD: an open book, the cover turns to the left (openBook.js) */
+.panel.is-book {
+    width: min(42rem, 100%);
+}
+
+.open-book {
+    --paper: #eadcb6;
+    --ink: #3a2a18;
+    --edge: 0.5rem;
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: 19rem;
+    padding: var(--edge);
+    perspective: 90rem;
+    color: var(--ink);
+    text-shadow: none;
+
+    /* the boards under the pages */
+    &::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border: 0.125rem solid #000;
+        background: var(--spine);
+        box-shadow: inset 0 0.1875rem 0 rgb(255 255 255 / 0.18), inset 0 -0.1875rem 0 rgb(0 0 0 / 0.3);
+    }
+}
+
+.page {
+    position: relative;
+    padding: 1.1rem 1.2rem;
+    border: 0.125rem solid #000;
+    background: linear-gradient(90deg, #d8c79a, var(--paper) 1.5rem);
+    box-shadow: inset -0.1875rem 0 0 #cdbb8c, inset 0 -0.1875rem 0 #cdbb8c;
+
+    &.is-left {
+        height: 100%;
+        background: linear-gradient(-90deg, #d8c79a, var(--paper) 1.5rem);
+        box-shadow: inset 0.1875rem 0 0 #cdbb8c, inset 0 -0.1875rem 0 #cdbb8c;
+    }
+
+    &.is-right {
+        grid-area: 1 / 2;
+        border-left-width: 0.0625rem;
+    }
+
+    & h3 {
+        margin: 0.8rem 0 0.4rem;
+        font: 700 1.4rem / 1.1 var(--font-pixel);
+        overflow-wrap: anywhere;
+    }
+
+    & p {
+        margin: 0;
+        font-size: max(11px, 0.875rem);
+        line-height: 1.55;
+    }
+}
+
+.page-picture {
+    display: block;
+    align-self: flex-start;
+
+    &.is-wide {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 9;
+        border: 0.125rem solid #000;
+    }
+
+    &.is-icon {
+        width: 6rem;
+        height: 6rem;
+    }
+}
+
+/* what is known, a dotted line between the words */
+.page-facts {
+    display: grid;
+    margin: 0;
+    font-size: max(11px, 0.9375rem);
+    line-height: 1.35;
+
+    & dt {
+        color: #8a7448;
+        font-size: max(11px, 0.75rem);
+    }
+
+    & dd {
+        margin: 0 0 0.55rem;
+        padding-bottom: 0.55rem;
+        border-bottom: 0.125rem dotted #c2ae7c;
+        overflow-wrap: anywhere;
+
+        &:last-child {
+            border-bottom: 0;
+        }
+    }
+
+    &.is-up dd:first-of-type {
+        color: #2f7a1f;
+    }
+}
+
+/* the leaf: the left page on its back, the cover on its front */
+.leaf {
+    grid-area: 1 / 1;
+    position: relative;
+    transform-origin: 100% 50%;
+    transform-style: preserve-3d;
+
+    .is-opening & {
+        animation: turn-cover 0.95s cubic-bezier(0.45, 0.05, 0.2, 1) 0.22s backwards;
+    }
+}
+
+.leaf > .page {
+    backface-visibility: hidden;
+}
+
+.leaf-cover {
+    position: absolute;
+    inset: calc(var(--edge) * -1);
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.4rem;
+    border: 0.125rem solid #000;
+    background:
+        linear-gradient(#e0b04c, #e0b04c) 0 0.6rem / 100% 0.1875rem no-repeat,
+        linear-gradient(#e0b04c, #e0b04c) 0 calc(100% - 0.6rem) / 100% 0.1875rem no-repeat,
+        var(--spine);
+    color: #fff;
+    text-shadow: var(--word-shadow);
+    backface-visibility: hidden;
+    transform: var(--turned, rotateY(180deg));
+
+    & b {
+        font: 700 1.6rem / 1.1 var(--font-pixel);
+        overflow-wrap: anywhere;
+    }
+}
+
+@keyframes turn-cover {
+    from {
+        transform: var(--turned, rotateY(180deg));
+    }
+}
+
+/* phones: the book lies the other way, the cover turns up */
+@media (max-width: 560px) {
+    .open-book {
+        --turned: rotateX(-180deg);
+        grid-template: 1fr 1fr / 1fr;
+        min-height: 0;
+    }
+
+    .page.is-right {
+        grid-area: 2 / 1;
+        border-top-width: 0.0625rem;
+        border-left-width: 0.125rem;
+        background: linear-gradient(#d8c79a, var(--paper) 1.25rem);
+    }
+
+    .page.is-left {
+        background: linear-gradient(0deg, #d8c79a, var(--paper) 1.25rem);
+    }
+
+    .leaf {
+        transform-origin: 50% 100%;
+    }
+
+    .leaf .page-picture.is-wide {
+        width: 11rem;
+    }
+
+    .page h3 {
+        margin-top: 0.6rem;
+        font-size: 1.2rem;
+    }
+
+    .page-facts {
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 0 1rem;
+        align-items: baseline;
+
+        & dd {
+            margin-bottom: 0.4rem;
+            padding-bottom: 0.4rem;
+        }
+    }
+}
+
 /* a picture (a skin, a server icon) on the left, what is known on the right */
 .info-card {
     display: grid;
@@ -1040,6 +1234,83 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 
     &:active {
         transform: translateY(0.0625rem);
+    }
+}
+
+/* the small square one with a picture, like the game has next to its menu */
+.mc-button.is-icon {
+    flex: 0 0 auto;
+    width: 3rem;
+    padding: 0.55rem;
+
+    & svg {
+        display: block;
+        width: 1.4rem;
+        height: 1.4rem;
+        margin: auto;
+        fill: currentColor;
+        fill-rule: evenodd;
+    }
+}
+
+/* THE QR CODE: a light circle grows out of the button, the code is always dark on light so every phone can read it (qrCode.js) */
+.qr-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    background: #eadcb6;
+    color: #2a1c0e;
+    clip-path: circle(0 at var(--qr-at));
+    transition: clip-path 420ms 260ms cubic-bezier(0.23, 1, 0.32, 1);
+
+    &[hidden] {
+        display: none;
+    }
+
+    &.is-open {
+        clip-path: circle(var(--qr-reach) at var(--qr-at));
+        transition: clip-path 620ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    & canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    .qr-words {
+        display: grid;
+        justify-items: center;
+        gap: 1.25rem;
+        position: absolute;
+        top: calc(var(--qr-end) + 1.75rem);
+        left: 50%;
+        width: 90%;
+        opacity: 0;
+        translate: -50% 0.75rem;
+        transition:
+            opacity 200ms ease,
+            translate 300ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    & p {
+        margin: 0;
+        font: 700 1.125rem/1.4 var(--font-pixel);
+        text-align: center;
+    }
+
+    .qr-close {
+        padding: 0.7rem 1.4rem;
+        border: 2px solid;
+        background: none;
+        color: inherit;
+        font: 400 0.9375rem/1.2 var(--font-pixel);
+    }
+
+    &.is-ready .qr-words {
+        opacity: 1;
+        translate: -50% 0;
     }
 }
 
@@ -1298,68 +1569,11 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     opacity: 0.75;
 }
 
-/* the archived worlds: a bit more room between them, with a dashed line between them */
-.archive-list {
-    gap: 0;
-    padding: 0.25rem 0.5rem;
-
-    .mc-entry+.mc-entry {
-        border-top: 0.125rem dashed color-mix(in srgb, var(--foreground) 22%, transparent);
-    }
-}
-
-/* one archived world: its picture, its name and lines, its size on the right */
-.mc-entry.is-archived {
-    grid-template-columns: 4rem minmax(0, 1fr) auto;
-    gap: 1rem;
-    padding: 0.75rem 0.25rem;
-    border-left: none;
-    border-right: none;
-    border-bottom: none;
-
-    /* the first world has no line above it */
-    &:first-child {
-        border-top: none;
-    }
-
-    /* the name: a size up, like a world name in the game */
-    & b {
-        font-size: 1.15rem;
-    }
-
-    /* its lines wrap instead of being cut off */
-    & small {
-        white-space: normal;
-    }
-
-    /* the date line: right under the name */
-    .world-date {
-        margin-top: 0.15rem;
-        opacity: 0.7;
-    }
-
-    /* the line about the world: quieter */
-    .world-about {
-        margin-top: 0.3rem;
-        line-height: 1.45;
-        opacity: 0.5;
-    }
-}
-
 /* a world's picture: a little landscape in a frame, like the world list thumbnails */
 .world-thumb {
     width: 4rem;
     height: 4rem;
     border: 0.125rem solid #000;
-}
-
-/* how big the world's backup is, in a box like the server list's */
-.world-size {
-    align-self: start;
-    padding: 0.3rem 0.55rem;
-    border: 0.125rem solid var(--foreground);
-    font: 700 max(11px, 0.8125rem) var(--font-pixel);
-    white-space: nowrap;
 }
 
 /* players and ping bars on the right of an entry */
@@ -2061,18 +2275,6 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     .site-footer {
         flex-direction: column;
         gap: 0.2rem;
-    }
-
-    /* archived worlds: smaller pictures, the size moves under the name */
-    .mc-entry.is-archived {
-        grid-template-columns: 3rem minmax(0, 1fr);
-        gap: 0.75rem;
-
-        .world-size {
-            grid-column: 2;
-            justify-self: start;
-            margin-top: 0.4rem;
-        }
     }
 
     .world-thumb {

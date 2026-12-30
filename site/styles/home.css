@@ -32,7 +32,7 @@ html:has(.home) {
     align-self: start;
     justify-self: center;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
     gap: 0.6rem;
     width: min(100%, 32rem);
 
@@ -48,6 +48,12 @@ html:has(.home) {
 }
 
 /* on the right in a button: who is on, or a gem */
+/* the small one of the qr code, at the end of the last row */
+.menu .is-icon {
+    align-self: stretch;
+    padding: 0;
+}
+
 .menu-side {
     position: absolute;
     top: 0;
@@ -291,7 +297,15 @@ html:has(.home) {
         }
     }
 
-    .menu .mc-button:not(.is-wide, .world) {
+    .menu {
+        grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto;
+    }
+
+    .menu .is-icon {
+        width: 2.6rem;
+    }
+
+    .menu .mc-button:not(.is-wide, .world, .is-icon) {
         padding-inline: 0;
         font-size: max(12px, 0.95rem);
         letter-spacing: -0.02em;

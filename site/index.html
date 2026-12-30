@@ -73,8 +73,10 @@
     <script src="scripts/popup.js" defer></script>
     <script src="scripts/panels.js" defer></script>
     <script src="scripts/bookshelf.js" defer></script>
+    <script src="scripts/openBook.js" defer></script>
     <script src="scripts/popupMorph.js" defer></script>
     <script src="scripts/card.js" defer></script>
+    <script src="scripts/qrCode.js" defer></script>
     <script src="scripts/blockBreak.js" defer></script>
     <script src="scripts/textRoll.js" defer></script>
     <script src="scripts/textRepel.js" defer></script>
@@ -132,6 +134,8 @@
             <div class="worlds" id="server-list" aria-live="polite"><p class="menu-note">asking every world how it's doing</p></div>
             <a class="mc-button" href="#join" data-popup="join" data-check>Already Asked?</a>
             <a class="mc-button" href="https://contact.errornoslash.be" data-contact-link data-popup="contact">Contact...</a>
+            <!-- this page as a code to scan (qrCode.js) -->
+            <button class="mc-button is-icon" type="button" aria-label="Show a QR code of this page" title="QR code" data-qr="https://join.errornoslash.be/" data-qr-text="Scan me to join on another phone" data-qr-close="Done"><svg viewBox="0 0 11 11" aria-hidden="true"><path d="M0 0h5v5H0zM1 1v3h3V1zM2 2h1v1H2zM6 0h5v5H6zM7 1v3h3V1zM8 2h1v1H8zM0 6h5v5H0zM1 7v3h3V7zM2 8h1v1H2zM6 6h2v2H6zM9 6h2v1H9zM8 8h1v1H8zM10 8h1v2h-1zM6 9h1v2H6zM8 10h2v1H8z"/></svg></button>
         </nav>
 
         <!-- who's online: the experience bar and the hotbar -->
@@ -245,7 +249,7 @@
             <div class="panel-body">
                 <p class="info-about">Worlds nobody plays any more, packed away so nothing built there gets lost.</p>
                 <p class="archive-count" id="panel-archive-count"></p>
-                <div class="mc-list archive-list" id="panel-archive-list"></div>
+                <div class="shelf" id="archive-shelf" role="group" aria-label="Archived worlds"></div>
             </div>
             <div class="panel-buttons">
                 <button class="mc-button" type="button" data-popup="status">Server List</button>
@@ -253,8 +257,8 @@
             </div>
         </section>
 
-        <!-- a server: a line about it and how it is doing (panels.js) -->
-        <section class="panel is-player" id="panel-server" role="dialog" aria-modal="true" aria-labelledby="panel-server-title" hidden>
+        <!-- a world as an open book (openBook.js) -->
+        <section class="panel is-book" id="panel-server" role="dialog" aria-modal="true" aria-labelledby="panel-server-title" hidden>
             <div class="panel-head">
                 <h2 id="panel-server-title">Server</h2>
                 <button class="mc-close" type="button" data-close aria-label="Close">&#10005;</button>

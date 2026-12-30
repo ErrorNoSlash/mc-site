@@ -1,6 +1,6 @@
 /*colour fills what the mouse points at: a circle from the mouse with a border, from the side without one*/
 const fillRound = ".pill:not(:disabled), .icon-button, .mc-close, .slot[data-name], .address, .submit, .contact-link, .icon-link, .mc-button, .choice span";
-const fillSide = ".enforce, .mc-entry:not(.is-archived)";
+const fillSide = ".enforce, .mc-entry";
 const fillTime = 340;
 const fillEase = "cubic-bezier(0.65, 0, 0.35, 1)";
 

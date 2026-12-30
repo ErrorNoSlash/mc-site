@@ -27,7 +27,7 @@ function networkEntry(server) {
 function fillStatusPanel(status) {
     if (!status) return;
     document.querySelector("#panel-servers").replaceChildren(networkEntry(status.network));
-    fillShelf(status);
+    fillShelf(document.querySelector("#shelf"), [...status.servers, ...(status.archived || [])]);
 
     const names = onlineNames(status);
     const count = status.network.online && status.network.players ? status.network.players.online : 0;
@@ -95,72 +95,38 @@ function worldThumb(name) {
     return thumb;
 }
 
-function archiveEntry(world) {
-    const archivedOn = new Date(world.archivedAt).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
-    const about = site.serverInfo[world.name.toLowerCase()];
-    return h("div", { class: "mc-entry is-archived" },
-        worldThumb(world.name),
-        h("span", { class: "mc-entry-text" },
-            h("b", null, world.name),
-            h("small", { class: "world-date" }, "archived " + archivedOn),
-            about ? h("small", { class: "world-about" }, about) : null
-        ),
-        typeof world.size === "number" ? h("span", { class: "world-size" }, sizeText(world.size)) : null
-    );
-}
-
 function fillArchivePanel(worlds) {
     const newestFirst = [...(worlds || [])].sort(function (a, b) { return b.archivedAt.localeCompare(a.archivedAt); });
-    document.querySelector("#panel-archive-list").replaceChildren(...newestFirst.map(archiveEntry));
+    fillShelf(document.querySelector("#archive-shelf"), newestFirst);
     // the line above the list: how many worlds, and how much space they take together
     const total = newestFirst.reduce(function (sum, world) { return sum + (typeof world.size === "number" ? world.size : 0); }, 0);
     document.querySelector("#panel-archive-count").textContent = newestFirst.length + (newestFirst.length === 1 ? " world" : " worlds")
         + (total ? " · " + sizeText(total) + " packed away" : "");
 }
 
-// a server, kept up to date while its popup is open
+// a world, kept up to date while its popup is open
 let openServerKey = null;
 
 function serverFor(key) {
     if (!lastStatus) return null;
-    return key === "network" ? lastStatus.network : lastStatus.servers[Number(key)];
+    if (key === "network") return lastStatus.network;
+    return [...lastStatus.servers, ...(lastStatus.archived || [])].find(function (world) { return world.name === key; });
 }
 
-function fillServerPanel(key) {
-    const server = serverFor(key);
-    if (!server) return;
+function fillServerPanel(key, isOpening) {
+    const world = serverFor(key);
+    if (!world) return;
     const isNetwork = key === "network";
-    const about = site.serverInfo[server.name.toLowerCase()];
-    const names = (server.players && server.players.names) || [];
-
-    const heads = names.map(function (name) {
-        return headButton(name, null, function () {
-            fillPlayerPanel(name);
-            showPopup("player");
-        });
-    });
-
-    const picture = serverIcon(isNetwork);
-    picture.classList.add("info-picture");
-    document.querySelector("#panel-server-title").textContent = server.name;
-    const body = [];
-    if (about) body.push(h("p", { class: "info-about" }, about));
-    body.push(infoCard(picture, [
-        ["status", server.online ? "online" : server.off ? "turned off" : "down"],
-        !server.online && server.off && server.off.reason ? ["why", server.off.reason] : null,
-        !server.online && server.off ? ["since", new Date(server.off.since).toLocaleDateString([], { day: "numeric", month: "long", year: "numeric" })] : null,
-        isNetwork ? ["address", h("button", { class: "copy-text", type: "button", "data-copy": site.javaAddress, title: "Copy" }, site.javaAddress)] : null,
-        server.online && server.version && !isNetwork ? ["version", server.version] : null,
-        server.online && server.players ? ["players", playersText(server)] : null,
-        server.online && typeof server.latencyMs === "number" ? ["ping", server.latencyMs + " ms"] : null,
-        heads.length ? ["on now", h("span", { class: "info-heads" }, ...heads)] : null
-    ]));
-    document.querySelector("#panel-server-body").replaceChildren(...body);
+    const book = openBookFor(world, isNetwork, isOpening);
+    if (!book) return;
+    document.querySelector("#panel-server-title").textContent = world.archivedAt ? "Archived World" : isNetwork ? "Network" : "World";
+    document.querySelector("#panel-server-body").replaceChildren(book);
     document.querySelector("#panel-server-buttons").replaceChildren(
-        isNetwork
-            ? h("button", { class: "mc-button", type: "button", "data-copy": site.javaAddress }, "Copy Address")
-            : h("button", { class: "mc-button", type: "button", "data-popup": "status" }, "Server List"),
-        h("button", { class: "mc-button", type: "button", "data-popup": "join" }, "Join Server")
+        isNetwork ? h("button", { class: "mc-button", type: "button", "data-copy": site.javaAddress }, "Copy Address")
+            : world.archivedAt ? h("button", { class: "mc-button", type: "button", "data-popup": "archive" }, "Archived Worlds")
+                : h("button", { class: "mc-button", type: "button", "data-popup": "status" }, "Server List"),
+        world.archivedAt ? h("button", { class: "mc-button", type: "button", "data-close": "" }, "Done")
+            : h("button", { class: "mc-button", type: "button", "data-popup": "join" }, "Join Server")
     );
 }
 
@@ -199,7 +165,7 @@ document.addEventListener("status", function (e) {
 // a server: fill its popup and show it
 function openServer(key, opener) {
     openServerKey = key;
-    fillServerPanel(key);
+    fillServerPanel(key, true);
     showPopup("server", opener);
 }
 
