@@ -70,21 +70,34 @@ function meadowView(aspect) {
     return (50 - 14 * amount * amount * (3 - 2 * amount)) * Math.PI / 180;
 }
 
-// oak bark, 16 by 64 pixels: every column keeps its own brown for a while, the grooves stay dark
-const barkColors = ["#33251A", "#453322", "#5A442C", "#6C5335", "#7E623F"];
-const barkColumns = [2, 3, 0, 3, 4, 2, 1, 3, 2, 0, 2, 4, 3, 1, 3, 1];
+// oak bark, 16 by 64 pixels: brown wood with long dark grooves and light ridges in it
+const barkColors = { groove: ["#392B1B", "#40311F", "#4B3B26"], wood: ["#634D2D", "#6A5433", "#705B39", "#7B6140"], ridge: ["#977748", "#9F7D4D"] };
+const barkGrooves = [0.3, 0.12, 0.55, 0.15, 0.1, 0.2, 0.6, 0.15, 0.1, 0.65, 0.12, 0.35, 0.6, 0.1, 0.65, 0.2];
 function drawBark() {
     const random = seededRandom(41), pixels = new Uint8Array(16 * 64 * 4);
-    barkColumns.forEach(function (own, column) {
-        let level = own, left = 0;
+    let beside = [];
+    barkGrooves.forEach(function (grooves, column) {
+        const kinds = [];
+        let kind = "wood", left = 0, color;
         for (let row = 0; row < 64; row++) {
             if (left-- <= 0) {
-                const isOwn = random() < (own === 0 ? 0.8 : 0.6);
-                level = isOwn ? own : clamp(own + (random() < 0.55 ? 1 : -1), 0, 4);
-                left = isOwn ? 3 + Math.floor(random() * 7) : 1 + Math.floor(random() * 4);
+                const chance = random();
+                if (kind !== "wood" && chance < 0.75) kind = "wood";
+                else kind = chance < grooves ? "groove" : chance > 0.7 + grooves * 0.25 ? "ridge" : "wood";
+                left = kind === "wood" ? Math.floor(random() * 3) : 1 + Math.floor(random() * (kind === "groove" ? 6 : 4));
+                color = "";
             }
-            pixels.set([...hexColor(barkColors[level]).map(function (value) { return value * 255; }), 255], (row * 16 + column) * 4);
+            // two grooves or ridges never touch, that would make a big patch
+            if (kind !== "wood" && beside[row] === kind) {
+                kind = "wood";
+                color = "";
+            }
+            kinds.push(kind);
+            const tones = barkColors[kind];
+            if (!color || random() < 0.35) color = tones[Math.floor(random() * tones.length)];
+            pixels.set([...hexColor(color).map(function (value) { return value * 255; }), 255], (row * 16 + column) * 4);
         }
+        beside = kinds;
     });
     return pixels;
 }

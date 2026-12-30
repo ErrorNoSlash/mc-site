@@ -530,8 +530,8 @@ textarea {
     gap: 1rem;
     padding: 0.85rem 1.1rem 0.95rem;
     border: 0.125rem solid #000;
-    background: var(--go);
-    box-shadow: var(--bevel-go);
+    background: var(--surface);
+    box-shadow: var(--bevel);
     color: var(--foreground);
     font: 700 clamp(1.2rem, 2.2vw, 1.6rem) / 1 var(--font-display);
     text-align: left;
@@ -1288,9 +1288,10 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     pointer-events: none;
 }
 
-/* already green: it gets lighter */
+/* these get lighter instead of green */
 :is(.submit, .pill:is(.is-main, .is-active, [aria-pressed="true"]), .enforce[aria-pressed="true"]) > .fill {
     background: var(--lighter);
+    box-shadow: none;
 }
 
 /* offered when no mail app opens (mailHint.js) */
@@ -1503,10 +1504,14 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 /* small hover effects (mouse) and the same on a tap (phones, common.js adds is-pressed for a moment) */
 
 /* things that fill in when pointed at also fill in when tapped */
-:is(.pill:not(:disabled), .nav-logo, .mc-button, .mc-close, .submit, .contact-link, .icon-link).is-pressed {
+:is(.pill:not(:disabled), .nav-logo, .mc-button, .mc-close, .contact-link, .icon-link).is-pressed {
     border-color: var(--foreground);
     background: var(--go);
     box-shadow: var(--bevel-go);
+}
+
+.submit.is-pressed {
+    border-color: var(--foreground);
 }
 
 /* a hotbar head lifts, like picking it up */
@@ -1583,7 +1588,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     }
 }
 
-/* the count of the preloader */
+/* the words of the preloader, around the map that preloader.js draws (--map is its size) */
 .cover-number {
     position: fixed;
     inset: 0;
@@ -1592,40 +1597,30 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     align-items: center;
     justify-content: center;
     color: #fff;
-    mix-blend-mode: difference;
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    font: 700 min(38svh, 23vw)/0.8 var(--font-text);
-    font-stretch: 125%;
-    letter-spacing: -0.05em;
-    font-feature-settings: "tnum";
-    transition:
-        opacity 160ms ease,
-        visibility 0s 160ms;
+    font: 400 1.25rem/1 var(--font-mono);
+    text-shadow: var(--word-shadow);
 }
 
 .cover-number.is-counting {
     opacity: 1;
     visibility: visible;
-    transition: none;
 }
 
-.cover-number i {
-    margin-left: 0.3em;
-    transform: translateY(-1.35em);
-    font: 700 0.2em/1 var(--font-mono);
-    letter-spacing: 0;
+/* the count, under the bar */
+.cover-number :is(span, i) {
+    margin-top: calc(var(--map, 0px) + 7rem);
+    font-style: normal;
 }
 
-/* the game's loading step under the count */
+/* the game's loading step, above the map */
 .cover-number small {
     position: absolute;
-    inset: auto 0 14svh;
+    inset: auto 0 calc(50% + var(--map, 0px) / 2 + 1.5rem);
     text-align: center;
-    font: 400 1.25rem / 1 var(--font-mono);
-    font-stretch: 100%;
-    letter-spacing: 0;
+    font-size: clamp(1.25rem, 5vw, 1.75rem);
 }
 
 /* rotate notice (the contact site's and the portfolio's): only on touch devices that are short and wide (a
@@ -1950,4 +1945,11 @@ body.popup-open .sheet :is(*, *::before, *::after) {
         padding-inline: 0.4rem;
     }
 
+}
+
+/* PHONES: the box ends earlier, the arrows or the pill of the phone go under it */
+@media (max-width: 760px) {
+    body {
+        padding-bottom: max(28px, env(safe-area-inset-bottom) + 8px);
+    }
 }

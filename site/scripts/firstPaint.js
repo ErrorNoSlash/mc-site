@@ -27,9 +27,9 @@ try {
         history.replaceState(history.state, "", pageUrl.pathname + pageUrl.search + pageUrl.hash);
     }
     if (navigation && navigation.type === "back_forward") html.classList.add("has-loaded");
-    if (sessionStorage.getItem("tilesSeen")) html.classList.add("has-loaded");
+    if (sessionStorage.getItem("worldSeen")) html.classList.add("has-loaded");
     if (sessionStorage.getItem("pageTransition")) html.classList.add("is-arriving");
-    if (localStorage.getItem("tilesSeen")) html.classList.add("has-loaded");
+    if (localStorage.getItem("worldSeen")) html.classList.add("has-loaded");
 } catch (error) { }
 
 // only the pages with a cover can show the preloader

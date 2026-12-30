@@ -9,10 +9,8 @@ function repelTitle(heading) {
     let letters = [];
     let area = null;
     let size = 0;
-    let isGhost = true;
     let isSeen = false;
     let pointer = null;
-    let ghostStart = 0;
 
     // where the letters rest; offsets ignore the push
     function measure() {
@@ -27,16 +25,6 @@ function repelTitle(heading) {
             return letter;
         });
         if (isSeen) loop.wake();
-    }
-
-    // a slow figure eight until a real mouse or finger comes
-    function ghostPointer(now) {
-        if (!ghostStart) ghostStart = now;
-        const time = (now - ghostStart) / 1000;
-        return {
-            x: area.width * (0.5 + Math.sin(time * 0.7) * 0.42),
-            y: area.height * (0.5 + Math.sin(time * 1.4) * 0.22)
-        };
     }
 
     function moveLetter(letter, frames) {
@@ -77,9 +65,8 @@ function repelTitle(heading) {
     }
 
     const loop = makeLoop(function (now, frames) {
-        if (isGhost) pointer = ghostPointer(now);
         const still = letters.filter(function (letter) { return moveLetter(letter, frames); });
-        return isGhost || still.length < letters.length;
+        return still.length < letters.length;
     });
 
     function follow(e) {
@@ -89,16 +76,15 @@ function repelTitle(heading) {
         const reach = size * repelReach;
         const isNear = x > -reach && y > -reach && x < area.width + reach && y < area.height + reach;
         if (!isNear) {
-            if (!isGhost) leave();
+            leave();
             return;
         }
-        isGhost = false;
         pointer = { x: x, y: y };
         loop.wake();
     }
 
     function leave() {
-        if (isGhost || !pointer) return;
+        if (!pointer) return;
         pointer = null;
         loop.wake();
     }
