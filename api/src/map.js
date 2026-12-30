@@ -96,7 +96,7 @@ function hasSession(req) {
 function page(res, status, error = "") {
     res.writeHead(status, {
         "Content-Type": "text/html; charset=utf-8",
-        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; form-action 'self'; frame-ancestors 'none'",
+        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'",
     });
     res.end(mapPage(error));
 }
@@ -160,6 +160,10 @@ export async function handleMap(req, res, url, ip, limit) {
     if (font && reading) {
         res.writeHead(200, { "Content-Type": "font/woff2", "Cache-Control": "public, max-age=86400" });
         return pipeline(fs.createReadStream(path.join(config.pageDir, "site", "fonts", font)), res, function () { });
+    }
+    if (rest === "/_icon" && reading) {
+        res.writeHead(200, { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400" });
+        return pipeline(fs.createReadStream(path.join(config.pageDir, "site", "images", "favicon.svg")), res, function () { });
     }
     if (rest === "/login") {
         const link = url.searchParams.get("t");

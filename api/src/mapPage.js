@@ -227,7 +227,7 @@ a {
 
 export function mapPage(error) {
     return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#1a2b52">
-<title>DS Network · Map</title><style>${css}</style></head><body>${world}<main>
+<title>DS Network · Map</title><link rel="icon" href="/map/_icon" type="image/svg+xml"><style>${css}</style></head><body>${world}<main>
 <h1>World Map</h1><div class="inside">
 <p><b>Players only.</b> Join the server and type <code>/map</code>, then click the link or enter the code here.</p>
 ${error ? `<p class="error" role="alert">${error}</p>` : ""}
