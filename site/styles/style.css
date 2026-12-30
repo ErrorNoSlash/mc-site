@@ -1469,7 +1469,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     }
 }
 
-/* squares fill from the side the mouse comes in (directionFill.js) */
+/* the fill under the mouse: a circle in squares with a border, from the side in rows without (hoverFill.js) */
 @media (hover: hover) and (pointer: fine) {
     .has-fill:hover {
         border-color: var(--foreground);
