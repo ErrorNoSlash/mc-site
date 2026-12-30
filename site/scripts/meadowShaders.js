@@ -103,7 +103,7 @@ void main() {
     vec3 n = vN;
     vec3 col = vColor;
     float sunP = sunNear(vClip.xy / vClip.z);
-    // leaves with holes and bark: 16 by 16 pixels, the same on every block like in the game
+    // leaves and bark: 16 by 16 pixels, the same on every block like in the game
     if (vKind > 3.5) {
         vec3 lp = vLocal + 0.5;
         vec2 uv = abs(n.y) > 0.5 ? lp.xz : (abs(n.x) > 0.5 ? lp.zy : lp.xy);
@@ -112,12 +112,10 @@ void main() {
         float light = n.y > 0.5 ? 1.0 : n.y < -0.5 ? 0.55 : abs(n.x) > 0.5 ? 0.7 : 0.86;
         float shade;
         if (vKind < 4.5) {
-            // drawn leaves with gaps between them; the sides inside a crown are dark
+            // drawn leaves; the sides inside a crown are dark
             float bit = n.x > 0.5 ? 0.0 : n.x < -0.5 ? 1.0 : n.y > 0.5 ? 2.0 : n.y < -0.5 ? 3.0 : 4.0;
             bool isCovered = mod(floor(vTip / exp2(bit) + 0.01), 2.0) > 0.5;
-            vec4 leaf = texture2D(uLeaves, (tx + 0.5) / 16.0);
-            if (near > 0.3 && leaf.a < 0.5) discard;
-            shade = leaf.r * 1.5;
+            shade = texture2D(uLeaves, (tx + 0.5) / 16.0).r * 1.5;
             if (isCovered) light *= 0.36;
         } else {
             // bark: a drawn picture, four logs high before it repeats

@@ -102,16 +102,17 @@ function drawBark() {
     return pixels;
 }
 
-// oak leaves, 16 by 16 pixels: small leaves on top of each other, the lowest are the darkest
+// oak leaves, 16 by 16 pixels: small leaves on top of each other, dark between them
 const leafShapes = [
     [[0, 0], [1, 0], [1, 1], [2, 1]], [[1, 0], [0, 1], [1, 1], [0, 2]], [[0, 0], [0, 1], [1, 1], [1, 2]],
     [[0, 1], [1, 0], [1, 1], [2, 0]], [[0, 0], [1, 0], [0, 1]], [[1, 0], [0, 1], [1, 1]]
 ];
 function drawLeaves() {
-    const random = seededRandom(23), pixels = new Uint8Array(16 * 16 * 4), count = 52;
+    const random = seededRandom(23), pixels = new Uint8Array(16 * 16 * 4).fill(255), count = 90;
+    for (let index = 0; index < 256; index++) pixels.fill(92, index * 4, index * 4 + 3);
     for (let index = 0; index < count; index++) {
         const left = Math.floor(random() * 16), top = Math.floor(random() * 16);
-        const light = 70 + index / count * 120 + random() * 30;
+        const light = 96 + index / count * 92 + random() * 30;
         leafShapes[Math.floor(random() * leafShapes.length)].forEach(function (pixel, step) {
             const shade = Math.round(light * (step === 0 ? 1.14 : 1 - step * 0.07));
             pixels.set([shade, shade, shade, 255], ((top + pixel[1]) % 16 * 16 + (left + pixel[0]) % 16) * 4);
@@ -275,7 +276,8 @@ function buildMeadow(focal, height, horizon, part) {
             const side = Math.ceil(reach);
             for (let a = -side; a <= side; a++) for (let b = -side; b <= side; b++) {
                 const far = reaches.length > 4 ? Math.hypot(a, b) : Math.max(Math.abs(a), Math.abs(b)) + (Math.abs(a) === side && Math.abs(b) === side ? 0.4 : 0);
-                if (far > reach + 0.45 || far > reach - 0.7 && random() < ragged) continue;
+                const isCorner = reaches.length > 4 || Math.abs(a) === side && Math.abs(b) === side;
+                if (far > reach + 0.45 || isCorner && far > reach - 0.7 && random() < ragged) continue;
                 leaves.set(a + "," + layer + "," + b, [a, layer, b]);
             }
         });
@@ -289,7 +291,7 @@ function buildMeadow(focal, height, horizon, part) {
     }
     function addTree(x, away, colors, tall) {
         for (let up = 0; up < tall; up++) putBlock(x, (up + 0.5) * treeBlock, -away, white, meadowKinds.log, up);
-        addCrown(x, away, mixColors(hexColor(colors[0]), hexColor(colors[1]), random()), tall - 3, [2, 2, 1, 1], 0.12);
+        addCrown(x, away, mixColors(hexColor(colors[0]), hexColor(colors[1]), random()), tall - 3, [2, 2, 1, 1], 0.5);
     }
     // the big one: a thick trunk and a wide crown over your head
     function addBigTree(x, away, colors, tall) {
@@ -309,28 +311,43 @@ function buildMeadow(focal, height, horizon, part) {
         return null;
     }
 
-    // a hooded stranger with a lantern peeks from behind a tree
-    function addStranger(x, away) {
-        const side = x > 0 ? -1 : 1, back = away + treeBlock * 0.8, size = treeBlock / 6.6;
-        const middle = x * back / away + side * treeBlock * 0.86;
-        [
-            [0, 4, 4, 8, "#3b3428"], [0, 9.5, 3.4, 4, "#4a4232"], [0, 13, 4, 4, "#564c39"], [0, 12.7, 2.6, 2.6, "#0c0b0a", 0.9],
-            [side * 3, 9.4, 1.2, 1.2, "#4a4232", 1], [side * 3, 7.6, 1.4, 2, "#ffb43c", 1.2], [side * 3, 8.9, 1.8, 0.5, "#2a2620", 1.2]
-        ].forEach(function (box) {
-            put(layers.trees, middle + box[0] * size, box[1] * size + size, -back + (box[5] || 0) * size, box[2] * size, box[3] * size, box[2] * size, hexColor(box[4]), 0, 0, 0, 0, meadowKinds.flower);
-        });
+    // no trees between the camera and this place
+    function keepFree(x, away) {
+        for (let far = 9; far < away * 1.06; far *= 1.16) spots.push([x * far / away, far, 2.6 + far / away * 1.4]);
     }
+    // someone without a face stands still where the fog begins
+    function addWatcher(place, away) {
+        const size = treeBlock / 16, x = halfWidth(away) * place;
+        [
+            [-2, 6, 4, 12, 4, "#38363c"], [2, 6, 4, 12, 4, "#323036"], [0, 17, 8, 12, 4.4, "#4c3d55"], [-6, 18, 4, 11, 4, "#443650"], [6, 18, 4, 11, 4, "#443650"],
+            [-6, 11.8, 3.6, 1.8, 3.6, "#d8cfc4"], [6, 11.8, 3.6, 1.8, 3.6, "#d8cfc4"], [0, 23, 8.6, 2.4, 5.6, "#a33c2e"], [0, 28, 8, 8, 8, "#e2dad0"]
+        ].forEach(function (box) {
+            put(layers.trees, x + box[0] * size, (box[1] + 6) * size, -away, box[2] * size, box[3] * size, box[4] * size, hexColor(box[5]), 0, 0, 0, 0, meadowKinds.flower);
+        });
+        // no trees in the way
+        keepFree(x, away);
+        addTree(x + treeBlock * 3.2, away + 2, treeLeaves[0], 6);
+    }
+    // a tunnel of two by two that nobody dug, with a redstone torch next to it
+    function addTunnel(place) {
+        const away = depthAt(screenY(0.508)), block = heightAt(screenY(0.471), away) / 3, x = worldX(place * aspect, away);
+        [
+            [0, 1.3, 0.05, 2, 2, "#070505"], [1.6, 1.5, 0.2, 0.2, 0.8, "#8a673c"], [1.6, 2, 0.24, 0.4, 0.4, "#ff2a14"], [1.6, 2, 0.36, 0.2, 0.2, "#ffc4b0"]
+        ].forEach(function (box) {
+            put(layers.trees, x + box[0] * block, box[1] * block, -away + box[2] * block, box[3] * block, box[4] * block, 0.1 * block, hexColor(box[5]), 0, 0, 0, 0, meadowKinds.flower);
+        });
+        keepFree(x, away);
+    }
+    if (part === 0) {
+        addTunnel(0.725);
+        addWatcher(-0.3, 82);
+    }
+    if (part === 3) addWatcher(-0.2, 82);
 
     if (part % 3 !== 1) {
         const away = 9 + random() * 2, x = (part % 2 ? 1 : -1) * halfWidth(away) * (0.72 + random() * 0.16);
         spots.push([x, away, 5.4]);
         addBigTree(x, away, treeLeaves[part % 2 ? 1 : 0], 6);
-    }
-    if (part === 1) {
-        const away = 15, x = halfWidth(away) * 0.42;
-        spots.push([x, away, 3.8]);
-        addTree(x, away, treeLeaves[4], 6);
-        addStranger(x, away);
     }
     [[14, 19, 2], [20, 32, 5], [33, 60, 14], [62, 120, 36]].forEach(function (ring) {
         for (let index = 0; index < ring[2]; index++) {
