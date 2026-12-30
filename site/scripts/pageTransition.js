@@ -3,9 +3,9 @@ const pageTransition = document.querySelector("#page-transition");
 const coverContext = pageTransition.getContext("2d");
 const htmlElement = document.documentElement;
 const storageKey = "pageTransition";
-const coverTime = 620;
-const uncoverTime = 900;
-const maximumWaitTime = 600;
+const coverTime = 260;
+const uncoverTime = 380;
+const maximumWaitTime = 200;
 const pixelSize = 16;
 const pixelNoise = 0.2;
 
@@ -43,7 +43,8 @@ function drawPixels(amount, isLeavingPage, ink, light) {
             return height * (1 - pixelNoise) + Math.random() * pixelNoise;
         });
     }
-    const moment = easeInOut(amount);
+    // fast at once, so a click never feels late
+    const moment = 1 - (1 - amount) * (1 - amount);
     const picture = pixelContext.createImageData(columns, rows);
     function isCovered(index) {
         return (moment >= 1 || pixelMoments[index] < moment) === isLeavingPage;
@@ -101,37 +102,66 @@ function showPage() {
     tellPageShown();
 }
 
+// the address of the next page, it knows that it opens from under the squares
+function curtainUrl(url) {
+    const nextUrl = new URL(url);
+    nextUrl.searchParams.set("via", "curtain");
+    return nextUrl.href;
+}
+
+// gets a page in advance, so it is there when the squares are
+const fetchedPages = new Set();
+function fetchPage(url) {
+    const address = curtainUrl(url);
+    if (fetchedPages.has(address)) return;
+    fetchedPages.add(address);
+    const hint = document.createElement("link");
+    hint.rel = "prefetch";
+    hint.href = address;
+    document.head.append(hint);
+}
+
 // covers the page, then opens the next one
 function goToPage(url) {
     if (isLeaving) return;
     isLeaving = true;
+    fetchPage(url);
     try {
         sessionStorage.setItem(storageKey, "true");
     } catch (error) { }
 
-    const nextUrl = new URL(url);
-    nextUrl.searchParams.set("via", "curtain");
     const ink = pixelColor("--cover"), light = coverColor("--foreground");
     drawPixels(0, true, ink, light);
     pageTransition.classList.add("is-covering");
     playCover(coverTime, function (amount) { drawPixels(amount, true, ink, light); }, function () {
-        window.location.href = nextUrl.href;
+        window.location.href = curtainUrl(url);
     });
 }
 
-// only links to another page of this site
-document.addEventListener("click", function (e) {
-    const link = e.target.closest("a[href]");
-    if (!link || e.defaultPrevented || e.button !== 0) return;
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    if (link.target === "_blank" || link.hasAttribute("download")) return;
-
+// the address of a link, only when it goes to another page of this site
+function pageBehind(target) {
+    const link = target.closest && target.closest("a[href]");
+    if (!link || link.target === "_blank" || link.hasAttribute("download")) return "";
     const url = new URL(link.href);
-    if (url.protocol !== location.protocol || url.origin !== location.origin) return;
-    if (url.pathname === location.pathname) return;
+    if (url.protocol !== location.protocol || url.origin !== location.origin) return "";
+    return url.pathname === location.pathname ? "" : url.href;
+}
 
+document.addEventListener("click", function (e) {
+    if (e.defaultPrevented || e.button !== 0) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const url = pageBehind(e.target);
+    if (!url) return;
     e.preventDefault();
-    goToPage(url.href);
+    goToPage(url);
+});
+
+// pointing at a link or touching it is enough to start loading
+["pointerover", "touchstart", "focusin"].forEach(function (name) {
+    document.addEventListener(name, function (e) {
+        const url = pageBehind(e.target);
+        if (url) fetchPage(url);
+    }, { passive: true });
 });
 
 // back button: the page must not still be covered
