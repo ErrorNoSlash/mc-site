@@ -53,7 +53,9 @@ function drawMorph(amount) {
     panel.style.clipPath = `inset(${top - to.top}px ${to.right - right}px ${to.bottom - bottom}px ${left - to.left}px round ${round * (1 - amount)}px)`;
     // the content waits until the title is out of its way
     morphFrame.style.setProperty("--cover", clamp(5 - amount * 5) * 100 + "%");
-    const x = between((from.left + from.right) / 2 - title.width / 2, title.left, amount);
+    // the title never sticks out on the left
+    const edge = left + Math.min(title.left - to.left, (right - left - title.width) / 2);
+    const x = Math.max(between((from.left + from.right) / 2 - title.width / 2, title.left, amount), edge);
     const y = between((from.top + from.bottom) / 2 - title.height / 2, title.top, amount);
     morphLabel.style.transform = `translate(${x}px, ${y}px) scale(${between(scale, 1, amount)})`;
     // the title waits until it fits
