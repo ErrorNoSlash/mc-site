@@ -6,7 +6,8 @@ function isPageLocked() {
     return document.body.classList.contains("popup-open") || [document.documentElement, document.body].some(function (element) { return getComputedStyle(element).overflowY === "hidden"; });
 }
 
-if (!isInsidePreview) {
+// a phone scrolls smoothly on its own, Lenis would make every touch wait for the scripts
+if (!isInsidePreview && !isTouchScreen()) {
     // the browser would glide a second time
     document.documentElement.style.scrollBehavior = "auto";
     pageScroll = new Lenis({

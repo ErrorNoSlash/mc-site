@@ -3,6 +3,9 @@
 // true when the page is shown inside another one
 const isInsidePreview = window.self !== window.top;
 
+// a finger instead of a mouse
+function isTouchScreen() { return window.matchMedia("(pointer: coarse)").matches; }
+
 // keeps a value between two others
 function clamp(value, from = 0, to = 1) {
     return Math.min(Math.max(value, from), to);

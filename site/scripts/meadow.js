@@ -27,6 +27,10 @@ const meadowStillFrames = 9;
 const meadowSharpness = [1, 0.75, 0.55, 0.4];
 const meadowSettleTime = 2500; // a page that just started is always slow
 let meadowTries = 3;
+const meadowStep = 30; // milliseconds between two pictures on a phone
+const meadowOnPhone = isTouchScreen();
+const meadowWorker = new Worker(new URL("meadowWorker.js", document.currentScript.src));
+let meadowJob = 0;
 
 // without webgl the sky colours of the stylesheet stay
 function plantMeadow() {
@@ -121,7 +125,7 @@ function startMeadow(meadowCanvas, gl) {
         gl.bindBuffer(gl.ARRAY_BUFFER, cornerBuffer);
         setAttribute(0, 3, 6, 0);
         setAttribute(1, 3, 6, 3);
-        const buffer = makeBuffer(gl.ARRAY_BUFFER, new Float32Array(data));
+        const buffer = makeBuffer(gl.ARRAY_BUFFER, data);
         setAttribute(2, 3, meadowFloats, 0, true);
         setAttribute(3, 3, meadowFloats, 3, true);
         setAttribute(4, 4, meadowFloats, 6, true);
@@ -204,8 +208,9 @@ function startMeadow(meadowCanvas, gl) {
         uSun: hexColor("#FFF7E8"), uSunSize: 0.065,
         viewMatrix: new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, -meadowEye, 0, 1])
     };
-    let parts = [], turn = 0, cloudTurn = 0, focal = 1, builtSize = "", buildTimer = null;
+    let parts = [], turn = 0, cloudTurn = 0, focal = 1, builtSize = "";
     let sharpness = 0, lastFrame = 0, awakeSince = 0, slowChecks = 0, frameTimes = [], frameSum = 0, isTooSlow = false;
+    let growing = { job: 0, parts: [] };
     let isResting = false, isOnScreen = true, isShown = false, isGone = false;
 
     // everything that depends on the hour
@@ -290,29 +295,15 @@ function startMeadow(meadowCanvas, gl) {
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, springColumns, meadowSpringRows, 0, gl.RED, gl.FLOAT, springLean);
     }
 
-    function makePart(part, height) {
-        const world = buildMeadow(focal, height, meadowHorizon, part);
-        parts[part] = {
-            far: makeBlocks(world.far, groundedSides), soft: makeBlocks(world.soft, groundedSides), near: makeBlocks(world.near, groundedSides),
-            clouds: makeBlocks(world.clouds, cloudSides), trees: makeBlocks(world.trees, treeSides)
+    function makePart(groups) {
+        return {
+            far: makeBlocks(groups.far, groundedSides), soft: makeBlocks(groups.soft, groundedSides), near: makeBlocks(groups.near, groundedSides),
+            clouds: makeBlocks(groups.clouds, cloudSides), trees: makeBlocks(groups.trees, treeSides)
         };
     }
     function dropPart(part) {
         Object.values(part).forEach(function (group) { gl.deleteBuffer(group.buffer); gl.deleteVertexArray(group.shape); });
     }
-    // one part at a time: what the camera sees first, the rest once the page is shown
-    function makeParts(height) {
-        const next = [0, 1, meadowParts - 1, ...Array(meadowParts).keys()].find(function (part) { return !parts[part]; });
-        if (next === undefined) return;
-        const isInView = parts.filter(Boolean).length < 3;
-        if (!isInView && !isShown) return;
-        buildTimer = setTimeout(function () {
-            makePart(next, height);
-            if (parts.filter(Boolean).length === 3) pickHour();
-            makeParts(height);
-        }, isInView ? 60 : 250);
-    }
-
     // draws one kind of block of every part in view
     function drawParts(name, from) {
         // a crown at the side sticks out of its part, so a part stays a bit longer
@@ -346,14 +337,13 @@ function startMeadow(meadowCanvas, gl) {
         const ratio = Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(meadowMaxPixels / (width * height))) * meadowSharpness[sharpness];
         meadowCanvas.width = Math.round(width * ratio);
         meadowCanvas.height = Math.round(height * ratio);
-        [softLayer, softHelp].forEach(function (layer) { layer.resize(meadowCanvas.width, meadowCanvas.height); });
-        [nearLayer, nearHelp].forEach(function (layer) { layer.resize(Math.ceil(meadowCanvas.width / 2), Math.ceil(meadowCanvas.height / 2)); });
+        [[softLayer, meadowOnPhone ? 2 : 1], [softHelp, meadowOnPhone ? 2 : 1], [nearLayer, 2], [nearHelp, 2]].forEach(function ([layer, part]) {
+            layer.resize(Math.ceil(meadowCanvas.width / part), Math.ceil(meadowCanvas.height / part));
+        });
     }
 
     // looks at the middle one of the last frames, so one hiccup changes nothing
-    function checkSpeed(now) {
-        const time = now - lastFrame;
-        lastFrame = now;
+    function checkSpeed(now, time) {
         // it just woke up or something else is loading, that says nothing about the phone
         if (time > 500 || parts.filter(Boolean).length < meadowParts) awakeSince = now;
         if (now - awakeSince < meadowSettleTime) return;
@@ -375,28 +365,43 @@ function startMeadow(meadowCanvas, gl) {
         sizeMeadow();
     }
 
+    // asks for a meadow of this size, the old one stays until the new one is there
     function resizeMeadow() {
+        // a keyboard under a popup changes the size for a moment only
+        if (isGone || (isResting && parts.length)) return;
         const width = meadowBox.clientWidth, height = meadowBox.clientHeight;
-        if (isGone || width < 2 || height < 2 || builtSize === width + "x" + height) return;
+        if (width < 2 || height < 2 || builtSize === width + "x" + height) return;
         builtSize = width + "x" + height;
-        sizeMeadow();
-
-        // a camera that looks straight ahead, shifted so the horizon sits where it should
-        const aspect = shared.uAspect = width / height;
-        const near = 0.05, far = 8000, tall = 2 * near * Math.tan(meadowView(aspect) / 2), top = tall * meadowHorizon;
-        shared.projectionMatrix = new Float32Array([2 * near / (tall * aspect), 0, 0, 0, 0, 2 * near / tall, 0, 0, 0, (2 * top - tall) / tall, -(far + near) / (far - near), -1, 0, 0, -2 * far * near / (far - near), 0]);
-
-        focal = 0.5 / Math.tan(meadowView(aspect) / 2);
-        clearTimeout(buildTimer);
-        parts.forEach(dropPart);
-        parts = [];
-        makeSprings();
-        makeParts(height);
+        // one that never got to be seen
+        if (growing.parts !== parts) growing.parts.forEach(dropPart);
+        const aspect = width / height;
+        growing = { job: meadowJob += 1, parts: [], aspect: aspect, focal: 0.5 / Math.tan(meadowView(aspect) / 2) };
+        // what the camera sees first
+        for (let index = 0; index < meadowParts; index++) {
+            meadowWorker.postMessage({ job: growing.job, part: (index + meadowParts - 1) % meadowParts, focal: growing.focal, height: height, horizon: meadowHorizon });
+        }
     }
 
-    // draws a group on its own, blurs it and lays it over the picture
-    function drawBlurred(group, layer, help, blur) {
-        gl.disable(gl.BLEND);
+    function growPart(part, groups) {
+        growing.parts[part] = makePart(groups);
+        if (growing.parts.filter(Boolean).length === 3) showMeadow(growing);
+    }
+
+    // a camera that looks straight ahead, shifted so the horizon sits where it should
+    function showMeadow(grown) {
+        const aspect = grown.aspect, near = 0.05, far = 8000, tall = near / grown.focal, top = tall * meadowHorizon;
+        shared.uAspect = aspect;
+        shared.projectionMatrix = new Float32Array([2 * near / (tall * aspect), 0, 0, 0, 0, 2 * near / tall, 0, 0, 0, (2 * top - tall) / tall, -(far + near) / (far - near), -1, 0, 0, -2 * far * near / (far - near), 0]);
+        focal = grown.focal;
+        parts.forEach(dropPart);
+        parts = grown.parts;
+        sizeMeadow();
+        makeSprings();
+        pickHour();
+    }
+
+    // draws a group on its own and blurs it
+    function blurGroup(group, layer, help, blur) {
         gl.enable(gl.DEPTH_TEST);
         drawInto(layer);
         gl.clearColor(0, 0, 0, 0);
@@ -410,17 +415,21 @@ function startMeadow(meadowCanvas, gl) {
         drawInto(layer);
         useProgram(programs.blur, { tMap: help.texture, uStep: [0, blur / 6 / layer.height] });
         drawFlat(screenShape);
-        drawInto(null);
-        gl.enable(gl.BLEND);
+    }
+
+    function layOver(layer) {
         useProgram(programs.copy, { tMap: layer.texture });
         drawFlat(screenShape);
     }
 
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    const meadowLoop = makeLoop(function (now, frames) {
-        if (parts.filter(Boolean).length < 3 || gl.isContextLost()) return false;
-        checkSpeed(now);
-        const seconds = Math.min(frames * 0.0167, 0.05);
+    const meadowLoop = makeLoop(function (now) {
+        if (!parts.length || gl.isContextLost()) return false;
+        const time = now - lastFrame;
+        if (meadowOnPhone && time < meadowStep) return true;
+        lastFrame = now;
+        checkSpeed(now, time);
+        const seconds = Math.min(time / 1000, 0.05);
         moveSprings(seconds);
         shared.uTime += seconds * meadowSpeed;
         shared.uClock += seconds;
@@ -429,22 +438,26 @@ function startMeadow(meadowCanvas, gl) {
         placeSun();
         shared.uGlowK = (0.9 + 0.1 * Math.cos(shared.uTime * 0.8)) * shared.glowSize;
 
-        drawInto(null);
+        // the blurred groups first: going back and forth between pictures is slow on a phone
+        const blur = meadowBlur * meadowCanvas.height;
         gl.disable(gl.BLEND);
-        gl.disable(gl.DEPTH_TEST);
+        blurGroup("soft", softLayer, softHelp, blur * 0.005);
+        blurGroup("near", nearLayer, nearHelp, blur * 0.011);
+        drawInto(null);
+        gl.clear(gl.DEPTH_BUFFER_BIT);
         useProgram(programs.sky, {});
         drawFlat(screenShape);
         gl.enable(gl.DEPTH_TEST);
-        gl.clear(gl.DEPTH_BUFFER_BIT);
         useProgram(programs.ground, {});
         drawFlat(groundShape);
         useProgram(programs.block, {});
         drawParts("far", turn);
         drawParts("trees", turn);
         drawParts("clouds", turn - cloudTurn);
-        const blur = meadowBlur * meadowCanvas.height;
-        drawBlurred("soft", softLayer, softHelp, blur * 0.005);
-        drawBlurred("near", nearLayer, nearHelp, blur * 0.011);
+        gl.disable(gl.DEPTH_TEST);
+        gl.enable(gl.BLEND);
+        layOver(softLayer);
+        layOver(nearLayer);
         useProgram(programs.post, {});
         drawFlat(screenShape);
         return isShown && isOnScreen && !isResting && !isTooSlow;
@@ -454,7 +467,8 @@ function startMeadow(meadowCanvas, gl) {
         const box = meadowBox.getBoundingClientRect();
         mouse.x = (e.clientX - box.left) / box.width * 2 - 1;
         mouse.y = 1 - (e.clientY - box.top) / box.height * 2;
-        if (!mouse.isInside) {
+        // grass that still leans moves along instead of jumping
+        if (mouse.inside < 0.01) {
             mouse.slowX = mouse.x;
             mouse.slowY = mouse.y;
         }
@@ -474,6 +488,7 @@ function startMeadow(meadowCanvas, gl) {
     // it stands still behind a popup
     restMeadow = function (isBehind) {
         isResting = isBehind;
+        if (!isBehind) resizeMeadow();
         meadowLoop.wake();
     };
     watchView(meadowBox, function (isVisible) {
@@ -484,11 +499,12 @@ function startMeadow(meadowCanvas, gl) {
     // one still picture until the preloader is done
     (typeof pageShown === "undefined" ? Promise.resolve() : pageShown).then(function () {
         isShown = true;
-        clearTimeout(buildTimer);
-        makeParts(meadowBox.clientHeight);
         meadowLoop.wake();
     });
 
+    meadowWorker.addEventListener("message", function (e) {
+        if (!isGone && e.data.job === growing.job) growPart(e.data.part, e.data.groups);
+    });
     meadowBox.append(meadowCanvas);
     let resizeTimer = 0;
     new ResizeObserver(function () {

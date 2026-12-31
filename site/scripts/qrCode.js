@@ -181,7 +181,7 @@ const qrContext = qrCanvas.getContext("2d");
 const qrText = document.createElement("p");
 const qrClose = document.createElement("button");
 const qrWords = document.createElement("div");
-let qrButton = null, qrPieces = [], qrSize = 0, qrAmount = 0, qrGoal = 0, qrTimer = null;
+let qrButton = null, qrPieces = [], qrSize = 0, qrAmount = 0, qrGoal = 0, qrTimer = null, qrLook = null;
 
 qrScreen.className = "qr-screen";
 qrScreen.hidden = true;
@@ -198,7 +198,8 @@ document.body.append(qrScreen);
 // soft at both ends, longest in the middle
 function qrEase(value) { return value * value * (3 - 2 * value); }
 
-function drawQr() {
+// where everything comes, once for the whole animation
+function measureQr() {
     const width = qrScreen.clientWidth, height = qrScreen.clientHeight, ratio = Math.min(window.devicePixelRatio || 1, 2);
     const wide = Math.round(width * ratio), tall = Math.round(height * ratio);
     if (qrCanvas.width !== wide || qrCanvas.height !== tall) {
@@ -209,13 +210,18 @@ function drawQr() {
     const cell = Math.max(2, Math.floor(Math.min(width * 0.68, height * 0.46, 400) * ratio / qrSize));
     const left = Math.round((wide - cell * qrSize) / 2), top = Math.round(tall * 0.44 - cell * qrSize / 2);
     const from = qrButton.getBoundingClientRect(), startX = (from.left + from.width / 2) * ratio, startY = (from.top + from.height / 2) * ratio;
-    // the light square under the code, with the empty edge that a phone needs
-    const edge = cell * 3, look = getComputedStyle(qrScreen), paper = look.getPropertyValue("--qr-paper"), ink = look.getPropertyValue("--qr-ink");
+    // the light square under the code has the empty edge that a phone needs
+    const edge = cell * 3, look = getComputedStyle(qrScreen);
+    qrLook = { wide, tall, cell, left, top, startX, startY, edge, paper: look.getPropertyValue("--qr-paper"), ink: look.getPropertyValue("--qr-ink") };
+    qrScreen.style.setProperty("--qr-end", (top + cell * qrSize + edge) / ratio + "px");
+}
+
+function drawQr() {
+    const { wide, tall, cell, left, top, startX, startY, edge, paper, ink } = qrLook;
     // it grows out of the button and shrinks back into it
     const grown = qrEase(clamp((qrAmount - 0.08) / 0.32)), side = Math.round((cell * qrSize + edge * 2) * grown);
     const middleX = startX + (left + cell * qrSize / 2 - startX) * grown, middleY = startY + (top + cell * qrSize / 2 - startY) * grown;
     const plate = [Math.round(middleX - side / 2), Math.round(middleY - side / 2), side, side];
-    qrScreen.style.setProperty("--qr-end", (top + cell * qrSize + edge) / ratio + "px");
     qrContext.setTransform(1, 0, 0, 1, 0, 0);
     qrContext.clearRect(0, 0, wide, tall);
     qrContext.fillStyle = paper;
@@ -290,6 +296,7 @@ function openQr(button) {
     qrScreen.classList.add("is-open");
     qrClose.focus({ preventScroll: true });
     qrGoal = 1;
+    measureQr();
     qrLoop.wake();
 }
 
@@ -307,4 +314,8 @@ document.querySelectorAll("[data-qr]").forEach(function (button) {
 });
 qrScreen.addEventListener("click", closeQr);
 document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeQr(); });
-window.addEventListener("resize", function () { if (!qrScreen.hidden) qrLoop.wake(); });
+window.addEventListener("resize", function () {
+    if (qrScreen.hidden) return;
+    measureQr();
+    qrLoop.wake();
+});
