@@ -95,21 +95,42 @@ html:has(.home) {
     text-align: left;
     text-shadow: var(--word-shadow);
     cursor: copy;
+    position: relative;
+
+    /* "copy" rolls away for "copied!" */
+    &::before,
+    &::after {
+        color: #a8acb6;
+        font-size: max(11px, 0.875rem);
+        transition: transform 340ms var(--roll-ease), opacity 200ms ease;
+    }
 
     &::after {
         content: "copy";
         flex: none;
-        color: #a8acb6;
-        font-size: max(11px, 0.875rem);
     }
 
-    &.is-copied::after {
+    &::before {
         content: "copied!";
+        position: absolute;
+        right: 0.7rem;
         color: #ffff55;
+        opacity: 0;
+        transform: translateY(1.2em);
     }
 
     &:hover::after {
         color: inherit;
+    }
+
+    &.is-copied::before {
+        opacity: 1;
+        transform: none;
+    }
+
+    &.is-copied::after {
+        opacity: 0;
+        transform: translateY(-1.2em);
     }
 }
 

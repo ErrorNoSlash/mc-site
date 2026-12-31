@@ -16,13 +16,19 @@ function bookLines(world) {
     return [playersText(world) + " playing", names.length ? names.join(", ") : world.version || ""];
 }
 
-function makeBook(world) {
+// the front of a book, the same on the shelf, in the air and in its window
+function bookFront(world, picture = worldThumb(world.name)) {
     const [state, detail] = bookLines(world);
+    return h("span", { class: "book-front", style: "--letters: " + world.name.length }, picture, h("b", null, world.name), h("span", null, state), h("small", null, detail));
+}
+
+function makeBook(world) {
+    const [state] = bookLines(world);
     const kind = world.archivedAt ? " is-archived" : world.online ? " is-up" : "";
     return h("button", { class: "book" + kind, type: "button", "data-name": world.name, "data-server": world.name, style: "--spine: " + bookColor(world.name), "aria-label": world.name + ", " + state },
         h("span", { class: "book-turn" },
             h("span", { class: "book-spine" }, h("b", null, world.name), h("i", { class: "gem" })),
-            h("span", { class: "book-cover" }, worldThumb(world.name), h("b", null, world.name), h("span", null, state), h("small", null, detail))
+            h("span", { class: "book-cover" }, bookFront(world))
         )
     );
 }

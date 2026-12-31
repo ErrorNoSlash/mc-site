@@ -1,10 +1,13 @@
 /*one world as an open book: its cover turns, the world on the left page and what is known on the right*/
 let bookPages = "";
 
-// a wide piece of the landscape
+// on a phone the book lies on its side: its back on top, the cover opens up
+function isBookLying() { return window.matchMedia("(max-width: 560px)").matches; }
+
+// a wide piece of the landscape, on a phone all of it
 function pagePicture(world, isNetwork) {
     const picture = isNetwork ? serverIcon(true) : worldThumb(world.name);
-    if (!isNetwork) picture.setAttribute("viewBox", "0 3.5 16 9");
+    if (!isNetwork && !isBookLying()) picture.setAttribute("viewBox", "0 2 16 9");
     picture.classList.add("page-picture", isNetwork ? "is-icon" : "is-wide");
     return picture;
 }
@@ -42,13 +45,14 @@ function openBookFor(world, isNetwork, isOpening) {
         h("div", { class: "page is-right" }, h("dl", { class: "page-facts" + (world.online ? " is-up" : "") }, ...facts)),
         h("div", { class: "leaf" },
             h("div", { class: "page is-left" }, pagePicture(world, isNetwork), h("h3", null, world.name), h("p", null, about)),
-            h("div", { class: "leaf-cover", "aria-hidden": "true" }, pagePicture(world, isNetwork), h("b", null, world.name))
+            h("div", { class: "leaf-cover", "aria-hidden": "true" }, bookFront(world, isNetwork ? serverIcon(true) : undefined))
         )
     );
 }
 
-// PICKING A BOOK: it leaves the shelf, flies to the middle and opens there; closing shuts the cover first
+// PICKING A BOOK: it flies to the middle, turns on its side on a phone, and opens there; closing goes the other way
 const flyTime = 520;
+const turnTime = 340; // extra on a phone
 const shutTime = 400;
 let bookFlight = null; // the cover in the air
 let shutTimer = 0;
@@ -58,8 +62,7 @@ function isBookBusy() { return Boolean(bookFlight || shutTimer); }
 // where the shut book lies in its window: half as big as the open one, in the middle
 function shutBox(book) {
     const box = book.getBoundingClientRect();
-    const isTall = window.matchMedia("(max-width: 560px)").matches;
-    return isTall ? new DOMRect(box.left, box.top + box.height / 4, box.width, box.height / 2)
+    return isBookLying() ? new DOMRect(box.left, box.top + box.height / 4, box.width, box.height / 2)
         : new DOMRect(box.left + box.width / 4, box.top, box.width / 2, box.height);
 }
 
@@ -78,20 +81,22 @@ function endFlight() {
 // big is 0 on the shelf and 1 in the window
 function flyBook(book, onShelf, leaving, isPicked, done) {
     const world = serverFor(book.dataset.server), coming = popupPanel(popupName);
-    const picture = worldThumb(world.name);
-    picture.setAttribute("preserveAspectRatio", "xMidYMid slice");
-    const cover = h("div", { class: "book-flight" + (book.classList.contains("is-up") ? "" : " is-faded"), "aria-hidden": "true", style: "--spine: " + bookColor(world.name) },
-        picture, h("b", null, world.name), h("span", null, bookLines(world)[0]));
+    const isLying = isBookLying();
+    const cover = h("div", { class: "book-flight" + (book.classList.contains("is-up") ? "" : " is-faded"), "aria-hidden": "true", style: "--spine: " + bookColor(world.name) }, bookFront(world));
     veil.append(cover);
 
     function draw(big) {
         const inWindow = shutBox(document.querySelector("#panel-server .open-book"));
         const lift = Math.sin(big * Math.PI);
+        // first it comes off the shelf, then it turns; its size is the one of a standing book
+        const turn = isLying ? easeInOut(clamp((big - 0.25) / 0.75)) * 90 : 0;
+        const width = between(onShelf.width, isLying ? inWindow.height : inWindow.width, big), height = between(onShelf.height, isLying ? inWindow.width : inWindow.height, big);
+        const x = between(onShelf.left + onShelf.width / 2, inWindow.left + inWindow.width / 2, big), y = between(onShelf.top + onShelf.height / 2, inWindow.top + inWindow.height / 2, big);
         cover.style.setProperty("--big", big);
         cover.style.setProperty("--lift", lift);
-        cover.style.width = between(onShelf.width, inWindow.width, big) + "px";
-        cover.style.height = between(onShelf.height, inWindow.height, big) + "px";
-        cover.style.transform = `translate(${between(onShelf.left, inWindow.left, big)}px, ${between(onShelf.top, inWindow.top, big) - lift * onShelf.height * 0.22}px) rotate(${lift * -5}deg)`;
+        cover.style.width = width + "px";
+        cover.style.height = height + "px";
+        cover.style.transform = `translate(${x - width / 2}px, ${y - height / 2 - lift * onShelf.height * 0.22}px) rotate(${turn - lift * 5}deg)`;
     }
 
     // the window it leaves only goes once the other one is there
@@ -102,7 +107,7 @@ function flyBook(book, onShelf, leaving, isPicked, done) {
     leaving.classList.add("is-leaving");
     book.style.visibility = "hidden";
     draw(isPicked ? 0 : 1);
-    const loop = playFor(flyTime, function (part) {
+    const loop = playFor(flyTime + (isLying ? turnTime : 0), function (part) {
         coming.style.opacity = clamp(part * 2.6);
         leaving.style.setProperty("--left", clamp(2.3 - part * 3.2));
         draw(isPicked ? easeInOut(part) : 1 - easeInOut(part));

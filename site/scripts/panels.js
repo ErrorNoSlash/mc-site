@@ -66,7 +66,7 @@ function sizeText(bytes) {
     return (size >= 10 || unit === 0 ? Math.round(size) : size.toFixed(1)) + " " + units[unit];
 }
 
-// a small landscape that is always the same for the same name
+// a small landscape that is always the same for the same name, a tree on one side and the sun on the other
 function worldThumb(name) {
     let seed = 0;
     for (const letter of name) seed = (seed * 31 + letter.charCodeAt(0)) >>> 0;
@@ -74,23 +74,22 @@ function worldThumb(name) {
         seed = (seed * 1664525 + 1013904223) >>> 0;
         return seed / 4294967296;
     }
-    // the sky, a square sun and a cloud
-    const rects = [[0, 0, 16, 16, 1, "#8db8ff"], [0, 0, 16, 4, 1, "#6c9cf5"], [2 + Math.floor(random() * 4), 2, 2, 2, 1, "#fff3a8"]];
-    const cloudX = 8 + Math.floor(random() * 4);
-    rects.push([cloudX, 3, 4, 1, 1, "#ffffff"], [cloudX + 1, 2, 2, 1, 1, "#ffffff"]);
+    const isTurned = random() > 0.5;
+    const treeAt = 3 + Math.floor(random() * 3), sunAt = 12 + Math.floor(random() * 2), cloudAt = 7 + Math.floor(random() * 2);
+    const rects = [[0, 0, 16, 16, 1, "#8db8ff"], [0, 0, 16, 4, 1, "#6c9cf5"], [sunAt, 2, 2, 2, 1, "#fff3a8"]];
+    rects.push([cloudAt, 4, 4, 1, 1, "#ffffff"], [cloudAt + 1, 3, 2, 1, 1, "#ffffff"]);
     // hills: grass on top, dirt under it, the odd stone
-    let ground = 9 + Math.floor(random() * 2);
-    const treeAt = 2 + Math.floor(random() * 11);
+    let ground = 9;
     const heights = [];
     for (let x = 0; x < 16; x++) {
-        ground = Math.max(7, Math.min(12, ground + Math.round((random() - 0.5) * 2.4)));
+        ground = Math.max(8, Math.min(10, ground + Math.round((random() - 0.5) * 2.2)));
         heights.push(ground);
         rects.push([x, ground, 1, 1, 1, "#7cc142"], [x, ground + 1, 1, 1, 1, "#5a9032"], [x, ground + 2, 1, 14 - ground, 1, "#79553a"]);
         if (random() > 0.7) rects.push([x, ground + 3 + Math.floor(random() * 3), 1, 1, 1, "#8c8c8c"]);
     }
-    const base = heights[treeAt], leaves = random() > 0.5 ? "#2f6b2a" : "#c8661c";
-    rects.push([treeAt, base - 3, 1, 3, 1, "#4a3018"], [treeAt - 1, base - 6, 3, 3, 1, leaves], [treeAt - 2, base - 5, 5, 1, 1, leaves]);
-    const thumb = pixelSvg(16, 16, rects);
+    const base = heights[treeAt], [leaves, shade] = random() > 0.5 ? ["#3c8234", "#2f6b2a"] : ["#d97628", "#b95a18"];
+    rects.push([treeAt, base - 2, 1, 2, 1, "#4a3018"], [treeAt - 1, base - 5, 3, 1, 1, leaves], [treeAt - 2, base - 4, 5, 1, 1, leaves], [treeAt - 2, base - 3, 5, 1, 1, shade]);
+    const thumb = pixelSvg(16, 16, isTurned ? rects.map(function ([x, y, width, ...rest]) { return [16 - x - width, y, width, ...rest]; }) : rects);
     thumb.classList.add("world-thumb");
     return thumb;
 }
