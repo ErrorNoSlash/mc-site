@@ -75,6 +75,8 @@ async function playPreloader() {
     const map = makeBox("load-map"), bar = makeBox(), board = makeBox("load-board", "", map, makeBox("load-bar", "", bar));
     const cover = makeBox("preloader", "", ...wall.map(function (block) { return block.element; }), board);
     document.body.append(cover);
+    // the page gets ready under it, so nothing has to start when the blocks fall
+    htmlElement.classList.remove("is-loading");
 
     await playLoading(function (steps, time) {
         const maps = steps.map(function (loaded) { return drawMap(chunks, loaded); });
@@ -87,7 +89,6 @@ async function playPreloader() {
     const height = window.innerHeight;
     const falls = wall.map(function (block) { return fall(block.element, height * 1.1, block.wait, 0.44); });
     falls.push(fall(board, height, 0, 0.6));
-    htmlElement.classList.remove("is-loading");
     await Promise.all(falls);
     cover.remove();
     // the meadow only starts to move now, so nothing slows the blocks down

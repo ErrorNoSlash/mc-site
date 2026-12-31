@@ -1,11 +1,11 @@
 /*how a preloader counts: to 95, then it waits for the page; the browser plays it, so a busy page can't stop it*/
 const coverNumber = document.querySelector("#cover-number");
 const loadTime = 2200;
-const loadLimit = 4000; // longer than this it doesn't wait
+const loadLimit = 3000; // longer than this it doesn't wait
 const loadPause = 0.95;
-const loadStep = 50;
-// loading comes in pieces: size, start and length
-const loadPieces = [[0.9, 0, 0.2], [0.5, 0.12, 0.1], [1.4, 0.24, 0.22], [0.6, 0.42, 0.12], [1.2, 0.5, 0.2], [0.8, 0.68, 0.14], [0.6, 0.88, 0.12]];
+const loadStep = 33;
+// loading comes in pieces that overlap, so it never stands still: size, start and length
+const loadPieces = [[0.9, 0, 0.3], [0.5, 0.1, 0.24], [1.4, 0.2, 0.34], [0.6, 0.4, 0.24], [1.2, 0.46, 0.34], [0.8, 0.64, 0.3], [0.6, 0.72, 0.28]];
 const loadTotal = loadPieces.reduce(function (sum, piece) { return sum + piece[0]; }, 0);
 const pageLoaded = new Promise(function (resolve) {
     if (document.readyState === "complete") resolve();

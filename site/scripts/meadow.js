@@ -300,13 +300,17 @@ function startMeadow(meadowCanvas, gl) {
     function dropPart(part) {
         Object.values(part).forEach(function (group) { gl.deleteBuffer(group.buffer); gl.deleteVertexArray(group.shape); });
     }
-    function makeRest(height) {
-        const next = Array.from({ length: meadowParts }).findIndex(function (nothing, part) { return !parts[part]; });
-        if (next < 0) return;
+    // one part at a time, so nothing else has to wait: what the camera sees first, the rest once the page is shown
+    function makeParts(height) {
+        const next = [0, 1, meadowParts - 1, ...Array(meadowParts).keys()].find(function (part) { return !parts[part]; });
+        if (next === undefined) return;
+        const isInView = parts.filter(Boolean).length < 3;
+        if (!isInView && !isShown) return;
         buildTimer = setTimeout(function () {
             makePart(next, height);
-            makeRest(height);
-        }, 250);
+            if (parts.filter(Boolean).length === 3) pickHour();
+            makeParts(height);
+        }, isInView ? 60 : 250);
     }
 
     // draws one kind of block of every part in view
@@ -386,11 +390,8 @@ function startMeadow(meadowCanvas, gl) {
         clearTimeout(buildTimer);
         parts.forEach(dropPart);
         parts = [];
-        // what the camera sees first, the rest a moment later
-        [0, 1, meadowParts - 1].forEach(function (part) { makePart(part, height); });
-        makeRest(height);
         makeSprings();
-        pickHour();
+        makeParts(height);
     }
 
     // draws a group on its own, blurs it and lays it over the picture
@@ -417,7 +418,7 @@ function startMeadow(meadowCanvas, gl) {
 
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const meadowLoop = makeLoop(function (now, frames) {
-        if (!parts.length || gl.isContextLost()) return false;
+        if (parts.filter(Boolean).length < 3 || gl.isContextLost()) return false;
         checkSpeed(now);
         const seconds = Math.min(frames * 0.0167, 0.05);
         moveSprings(seconds);
@@ -483,6 +484,8 @@ function startMeadow(meadowCanvas, gl) {
     // one still picture until the preloader is done
     (typeof pageShown === "undefined" ? Promise.resolve() : pageShown).then(function () {
         isShown = true;
+        clearTimeout(buildTimer);
+        makeParts(meadowBox.clientHeight);
         meadowLoop.wake();
     });
 

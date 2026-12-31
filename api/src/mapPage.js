@@ -60,8 +60,9 @@ const css = `
 }
 
 :root {
-    --bevel: inset 0 3px 0 #6b757d, inset 0 -3px 0 #2c2f39, inset 3px 0 0 #565c67, inset -3px 0 0 #363944;
-    --bevel-go: inset 0 3px 0 #83c960, inset 0 -3px 0 #2c5d1e, inset 3px 0 0 #61a945, inset -3px 0 0 #3a7528;
+    --pixel: 2px;
+    --bevel: inset 0 var(--pixel) 0 #697178, inset 0 calc(var(--pixel) * -1) 0 #252a36, inset var(--pixel) 0 0 #333843, inset calc(var(--pixel) * -1) 0 0 #333843, inset 0 calc(var(--pixel) * 2) 0 #697178, inset 0 calc(var(--pixel) * -2) 0 #252a36, inset calc(var(--pixel) * 2) 0 0 #333843, inset calc(var(--pixel) * -2) 0 0 #333843, inset 0 calc(var(--pixel) * 3) 0 #697178;
+    --bevel-go: inset 0 var(--pixel) 0 #83c960, inset 0 calc(var(--pixel) * -1) 0 #2c5d1e, inset var(--pixel) 0 0 #3a7528, inset calc(var(--pixel) * -1) 0 0 #3a7528, inset 0 calc(var(--pixel) * 2) 0 #83c960, inset 0 calc(var(--pixel) * -2) 0 #2c5d1e, inset calc(var(--pixel) * 2) 0 0 #3a7528, inset calc(var(--pixel) * -2) 0 0 #3a7528, inset 0 calc(var(--pixel) * 3) 0 #83c960;
     --font-pixel: "Minecraft", ui-monospace, monospace;
     --foreground: #fff;
     --bad: #ff5555;
@@ -192,7 +193,7 @@ button,
 a {
     display: block;
     padding: 0.7rem 1rem 0.85rem;
-    background: #434651;
+    background: #424751;
     box-shadow: var(--bevel);
     line-height: 1.2;
     text-decoration: none;

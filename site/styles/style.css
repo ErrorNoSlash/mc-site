@@ -47,14 +47,16 @@
     /* the game's colours: slate buttons that turn green, white words */
     --background: #16181f;
     --foreground: #ffffff;
-    --surface: #434651;
+    --surface: #424751;
     --line-color: #565c67;
     --go: #4a8f34;
     --lighter: rgb(178 196 232 / 0.26);
     --gem: #4fe3d3;
     --bad: #ff5555;
-    --bevel: inset 0 0.1875rem 0 #6b757d, inset 0 -0.1875rem 0 #2c2f39, inset 0.1875rem 0 0 #565c67, inset -0.1875rem 0 0 #363944;
-    --bevel-go: inset 0 0.1875rem 0 #83c960, inset 0 -0.1875rem 0 #2c5d1e, inset 0.1875rem 0 0 #61a945, inset -0.1875rem 0 0 #3a7528;
+    /* the edge of a button in the game, with a small step in every corner */
+    --pixel: 0.125rem;
+    --bevel: inset 0 var(--pixel) 0 #697178, inset 0 calc(var(--pixel) * -1) 0 #252a36, inset var(--pixel) 0 0 #333843, inset calc(var(--pixel) * -1) 0 0 #333843, inset 0 calc(var(--pixel) * 2) 0 #697178, inset 0 calc(var(--pixel) * -2) 0 #252a36, inset calc(var(--pixel) * 2) 0 0 #333843, inset calc(var(--pixel) * -2) 0 0 #333843, inset 0 calc(var(--pixel) * 3) 0 #697178;
+    --bevel-go: inset 0 var(--pixel) 0 #83c960, inset 0 calc(var(--pixel) * -1) 0 #2c5d1e, inset var(--pixel) 0 0 #3a7528, inset calc(var(--pixel) * -1) 0 0 #3a7528, inset 0 calc(var(--pixel) * 2) 0 #83c960, inset 0 calc(var(--pixel) * -2) 0 #2c5d1e, inset calc(var(--pixel) * 2) 0 0 #3a7528, inset calc(var(--pixel) * -2) 0 0 #3a7528, inset 0 calc(var(--pixel) * 3) 0 #83c960;
     --word-shadow: 0.125em 0.125em 0 rgb(0 0 0 / 0.55);
     --roll-ease: cubic-bezier(0.65, 0, 0.35, 1);
     /* form fields, scrollbars and the like follow the theme too */
