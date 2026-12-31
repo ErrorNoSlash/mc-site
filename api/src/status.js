@@ -131,6 +131,25 @@ function summarise(server, result) {
     return summary;
 }
 
+// the uuid of everyone who is online by name, only for their skin
+const onlinePlayers = new Map();
+
+function rememberPlayers(results) {
+    onlinePlayers.clear();
+    results.flatMap(function (result) {
+        const sample = Object(Object(result.response).players).sample;
+        return Array.isArray(sample) ? sample.slice(0, MAX_NAMES) : [];
+    }).forEach(function (player) {
+        const uuid = String(player?.id || "").toLowerCase();
+        onlinePlayers.set(plainText(player?.name).toLowerCase(), /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(uuid) && !/^[0-]+$/.test(uuid) ? uuid : null);
+    });
+}
+
+// undefined for someone who isn't online, null without a uuid
+export function onlinePlayer(name) {
+    return onlinePlayers.get(name.toLowerCase());
+}
+
 let cached = null;
 let cachedAt = 0;
 let inFlight = null;
@@ -146,6 +165,7 @@ export async function getStatus() {
         const archivedNames = new Set(archived.map(function (world) { return world.name.toLowerCase(); }));
         const live = config.servers.filter(function (server, index) { return index === 0 || !archivedNames.has(server.name.toLowerCase()); });
         const results = await Promise.all(live.map(function (server) { return ping(server.host, server.port); }));
+        rememberPlayers(results);
         // a server that isn't answering but was turned off on purpose (mc-off) says so, instead of "down"
         const off = new Map(readOff().map(function (entry) { return [entry.name.toLowerCase(), entry]; }));
         const summaries = live.map(function (server, index) {

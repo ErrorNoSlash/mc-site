@@ -44,7 +44,7 @@ function logoSquares(columns, rows) {
     for (let row = 0; row < 6 * size; row++) {
         for (let column = 0; column < 11 * size; column++) {
             if (blocks[Math.floor(row / size)][Math.floor(column / size)] !== "1") continue;
-            squares.push({ column: left + column, row: top + row, side: 0.94 - 0.5 * row / (6 * size - 1) });
+            squares.push({ column: left + column, row: top + row, side: Math.floor((0.94 - 0.5 * row / (6 * size - 1)) * 8) / 8 });
         }
     }
     return squares;

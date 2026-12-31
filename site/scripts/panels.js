@@ -90,6 +90,8 @@ function worldThumb(name) {
     const base = heights[treeAt], [leaves, shade] = random() > 0.5 ? ["#3c8234", "#2f6b2a"] : ["#d97628", "#b95a18"];
     rects.push([treeAt, base - 2, 1, 2, 1, "#4a3018"], [treeAt - 1, base - 5, 3, 1, 1, leaves], [treeAt - 2, base - 4, 5, 1, 1, leaves], [treeAt - 2, base - 3, 5, 1, 1, shade]);
     const thumb = pixelSvg(16, 16, isTurned ? rects.map(function ([x, y, width, ...rest]) { return [16 - x - width, y, width, ...rest]; }) : rects);
+    // always fills its frame
+    thumb.setAttribute("preserveAspectRatio", "xMidYMid slice");
     thumb.classList.add("world-thumb");
     return thumb;
 }

@@ -124,8 +124,7 @@ function pick(headers, names) {
     return Object.fromEntries(names.filter(function (name) { return headers[name]; }).map(function (name) { return [name, headers[name]]; }));
 }
 
-// the map runs on the same address as the admin, so its scripts may only talk to the map:
-// something bad in BlueMap or a world can't use an admin's login
+// the map shares its address with the admin, so its scripts may only talk to the map
 function mapPolicy(origin) {
     return "default-src * data: blob: 'unsafe-inline' 'unsafe-eval'; "
         + `connect-src ${origin}/map/ data: blob:; frame-src 'none'; object-src 'none'; `

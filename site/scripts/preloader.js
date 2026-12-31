@@ -6,6 +6,7 @@ const loadStages = [[0, "Generating world"], [0.35, "Building terrain"], [0.75, 
 const preloaderSeenKey = "worldSeen";
 const loadTime = 2200;
 const maximumTime = 4000;
+const fallTime = 900;
 const mapSide = 21; // chunks
 const blockColors = ["#2b1f16", "#32241a", "#3a2a1e", "#241a13", "#40332a"];
 const chunkSteps = ["#1c1e25", "#3d404a", "#6d717c"];
@@ -145,7 +146,7 @@ function playPreloader() {
         if (progress < 1) return true;
         rememberPreloader();
         coverNumber.classList.remove("is-counting");
-        uncoverPage(function (amount) { drawLoading(1, amount); });
+        uncoverPage(function (amount) { drawLoading(1, amount); }, fallTime);
         return false;
     });
 

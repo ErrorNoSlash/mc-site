@@ -37,8 +37,8 @@ export function writeAtomic(file, text, { mode = 0o600, mtimeMs } = {}) {
     fs.renameSync(temporary, file);
 }
 
-// the json of another server, cut off above maxBytes
-export async function readJsonAnswer(response, maxBytes) {
+// the answer of another server, cut off above maxBytes
+export async function readAnswer(response, maxBytes) {
     const chunks = [];
     let size = 0;
     for await (const chunk of response.body) {
@@ -46,7 +46,11 @@ export async function readJsonAnswer(response, maxBytes) {
         if (size > maxBytes) throw new Error("answer too large");
         chunks.push(chunk);
     }
-    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    return Buffer.concat(chunks);
+}
+
+export async function readJsonAnswer(response, maxBytes) {
+    return JSON.parse((await readAnswer(response, maxBytes)).toString("utf8"));
 }
 
 // one line of plain text: no control characters, and nothing invisible or that turns text around

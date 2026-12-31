@@ -2,6 +2,8 @@
 
 // the api serves this page itself
 site.apiBase = location.origin;
+site.skinsPath = "/api/admin/skins/";
+site.skinsBy = "uuid";
 
 // where older versions of this page kept the token: cleared on every visit
 const oldTokenKey = "whitelistAdminToken";
@@ -153,7 +155,7 @@ function timeAgo(iso) {
 
 // a head that opens its player (headButton is in common.js)
 function entryHead(entry) {
-    return headButton(entry.name, entry.edition === "java" ? entry.uuid : null, function () {
+    return headButton(entry.name, entry.uuid, function () {
         showPlayer(entry.edition, entry.name, entry.uuid);
     });
 }
@@ -472,10 +474,10 @@ function showPlayer(edition, name, uuid) {
     const seen = info.seen;
     const request = info.request;
     const blocked = info.blocked;
-    uuid = uuid || (listed && listed.uuid) || (seen && edition === "java" ? seen.uuid : null);
+    uuid = uuid || (listed && listed.uuid) || (seen && seen.uuid) || null;
 
     playerPanel.querySelector("#panel-player-title").textContent = name;
-    const card = playerCard(name, edition === "java" ? uuid : null, [
+    const card = playerCard(name, uuid, [
         ["edition", edition === "java" ? "Java" : "Bedrock"],
         uuid ? ["uuid", h("button", { class: "copy-text", type: "button", "data-copy": uuid, title: "Copy" }, uuid)] : null,
         ["whitelist", blocked ? "blacklisted " + timeAgo(blocked.blockedAt) + (blocked.reason ? " · " + blocked.reason : "")

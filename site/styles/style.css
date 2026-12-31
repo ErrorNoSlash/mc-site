@@ -1073,14 +1073,10 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     z-index: 10;
     border: 0.125rem solid #000;
     background: var(--spine);
-    box-shadow: 0 1.5rem 2.5rem rgb(0 0 0 / calc(0.45 * var(--lift, 0)));
     color: #fff;
     text-shadow: var(--word-shadow);
     pointer-events: none;
-
-    &.is-faded {
-        filter: saturate(calc(0.45 + 0.55 * var(--big))) brightness(calc(0.8 + 0.2 * var(--big)));
-    }
+    will-change: transform;
 }
 
 /* the window that comes always lies over the one a book just left */
@@ -1093,7 +1089,6 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     position: absolute;
     z-index: 0;
     place-self: center;
-    opacity: var(--left, 1);
     pointer-events: none;
 }
 
@@ -1106,6 +1101,33 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     from {
         transform: var(--turned, rotateY(180deg));
     }
+}
+
+@keyframes turn-open {
+    from {
+        transform: rotate(-90deg) translateY(-25%);
+        animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+    }
+
+    30% {
+        transform: rotate(0deg) translateY(-25%);
+        animation-timing-function: cubic-bezier(0.45, 0.05, 0.2, 1);
+    }
+
+    to {
+        transform: rotate(0deg) translateY(0);
+    }
+}
+
+/* the runes over a book (enchant.js) */
+.enchant {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    pointer-events: none;
 }
 
 /* phones: the book lies the other way, the cover turns up */
@@ -1138,14 +1160,65 @@ body.popup-open .sheet :is(*, *::before, *::after) {
         transform-origin: 50% 100%;
     }
 
-    /* the book lies on its side, so its front does too */
-    .leaf-cover .book-front {
+    /* the book lies on its side, so its front and what is printed in it do too */
+    .leaf-cover .book-front,
+    .page-side > .page-text {
+        position: absolute;
         inset: calc(50% - 50cqw) calc(50% - 50cqh);
         rotate: 90deg;
     }
 
+    .page-side {
+        position: absolute;
+        inset: 0;
+        container-type: size;
+        overflow: hidden;
+        opacity: 0;
+        pointer-events: none;
+
+        & > .page-text {
+            padding: 1rem;
+        }
+
+        & .page-picture.page-picture {
+            width: 100%;
+            height: auto;
+            aspect-ratio: 16 / 9;
+        }
+
+        & .page-facts {
+            display: block;
+        }
+    }
+
+    /* printed on its side at first, the runes bring it upright (enchant.js) */
+    .page > .page-text,
+    .page-side {
+        transition: opacity 420ms ease 380ms;
+    }
+
+    .page-side {
+        transition-delay: 120ms;
+    }
+
+    .is-printed .page > .page-text {
+        opacity: 0;
+        transition: none;
+    }
+
+    .is-printed .page-side {
+        opacity: 1;
+        transition: none;
+    }
+
+    /* opened from a button: the shut book stands first, turns on its side and opens then */
+    .open-book.is-standing {
+        --wait: 0.62s;
+        animation: turn-open 1.2s linear 0.26s backwards;
+    }
+
     /* the picture next to the words */
-    .page.is-left {
+    .page.is-left > .page-text {
         display: grid;
         grid-template: auto 1fr / 6.5rem minmax(0, 1fr);
         gap: 0 1rem;
@@ -1181,6 +1254,11 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     align-items: start;
     gap: 1.25rem;
     padding-bottom: 0.5rem;
+}
+
+/* around a head or a skin, it only holds the place until the picture is there (skins.js) */
+.skin-box {
+    display: contents;
 }
 
 /* the whole skin, pixel sharp; a plain head when there is none */
@@ -1561,6 +1639,9 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 
 .book-spine,
 .book-cover {
+    /* what is on it doesn't follow the turn, so it isn't worked out again */
+    --turn: 0;
+    --angle: 0deg;
     position: absolute;
     top: 0;
     height: 100%;
@@ -2139,6 +2220,30 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 
 .is-loading .page-transition {
     background: var(--background);
+}
+
+/* the squares, a picture for every moment (pageTransition.js) */
+.page-flip {
+    position: fixed;
+    inset: 0;
+    z-index: 1110;
+
+    & > div {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+    }
+
+    & canvas {
+        position: absolute;
+        image-rendering: pixelated;
+    }
+
+    & .flip-sheet {
+        inset: 0;
+        width: 100%;
+        height: 100%;
+    }
 }
 
 @keyframes uncover {

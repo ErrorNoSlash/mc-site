@@ -1,4 +1,5 @@
 /*one world as an open book: its cover turns, the world on the left page and what is known on the right*/
+const wideView = "0 2 16 9"; // the wide piece of a world's picture
 let bookPages = "";
 
 // on a phone the book lies on its side: its back on top, the cover opens up
@@ -7,7 +8,7 @@ function isBookLying() { return window.matchMedia("(max-width: 560px)").matches;
 // a wide piece of the landscape, on a phone all of it
 function pagePicture(world, isNetwork) {
     const picture = isNetwork ? serverIcon(true) : worldThumb(world.name);
-    if (!isNetwork && !isBookLying()) picture.setAttribute("viewBox", "0 2 16 9");
+    if (!isNetwork && !isBookLying()) picture.setAttribute("viewBox", wideView);
     picture.classList.add("page-picture", isNetwork ? "is-icon" : "is-wide");
     return picture;
 }
@@ -34,27 +35,50 @@ function worldFacts(world, isNetwork) {
     ];
 }
 
-// isNew turns the cover, a refresh of the same world only changes the words
+// on a lying book the words stand on their side first, enchantBook turns them
+function pageOf(side, ...words) {
+    const text = h("div", { class: "page-text" }, ...words);
+    const page = h("div", { class: "page " + side }, text);
+    if (!isBookLying()) return page;
+    const asPrinted = text.cloneNode(true);
+    asPrinted.inert = true;
+    asPrinted.querySelectorAll(".is-wide").forEach(function (picture) { picture.setAttribute("viewBox", wideView); });
+    page.append(h("div", { class: "page-side", "aria-hidden": "true" }, asPrinted));
+    return page;
+}
+
+// isOpening turns the cover, a refresh of the same world only changes the words
 function openBookFor(world, isNetwork, isOpening) {
     const text = JSON.stringify([world.name, bookLines(world), world.latencyMs]);
     if (!isOpening && text === bookPages) return null;
     bookPages = text;
     const about = site.serverInfo[world.name.toLowerCase()] || (world.archivedAt ? "Nobody plays here any more, but everything built in it is still there." : "");
     const facts = worldFacts(world, isNetwork).filter(Boolean).flatMap(function (fact) { return [h("dt", null, fact[0]), h("dd", null, fact[1])]; });
-    return h("div", { class: "open-book" + (isOpening ? " is-opening" : ""), "data-name": world.name, style: "--spine: " + bookColor(world.name) },
-        h("div", { class: "page is-right" }, h("dl", { class: "page-facts" + (world.online ? " is-up" : "") }, ...facts)),
+    return h("div", { class: "open-book" + (isOpening ? " is-opening is-standing is-printed" : ""), "data-name": world.name, style: "--spine: " + bookColor(world.name) },
+        pageOf("is-right", h("dl", { class: "page-facts" + (world.online ? " is-up" : "") }, ...facts)),
         h("div", { class: "leaf" },
-            h("div", { class: "page is-left" }, pagePicture(world, isNetwork), h("h3", null, world.name), h("p", null, about)),
+            pageOf("is-left", pagePicture(world, isNetwork), h("h3", null, world.name), h("p", null, about)),
             h("div", { class: "leaf-cover", "aria-hidden": "true" }, bookFront(world, isNetwork ? serverIcon(true) : undefined))
         )
     );
 }
 
-// PICKING A BOOK: it flies to the middle, turns on its side on a phone, and opens there; closing goes the other way
+// the words fly up as runes and come back the way you hold your phone
+function enchantBook(book) {
+    if (!book.querySelector(".page-side")) return;
+    book.classList.remove("is-printed");
+    enchant(book);
+}
+veil.addEventListener("animationend", function (e) {
+    if (e.animationName === "turn-cover") enchantBook(e.target.closest(".open-book"));
+});
+
+// PICKING A BOOK: it flies to the middle and opens there, on a phone it turns on its side first
 const flyTime = 520;
 const turnTime = 340; // extra on a phone
 const shutTime = 400;
-let bookFlight = null; // the cover in the air
+const flightSteps = 30;
+let bookFlight = null; // the cover in the air and what moves with it
 let shutTimer = 0;
 
 function isBookBusy() { return Boolean(bookFlight || shutTimer); }
@@ -68,54 +92,63 @@ function shutBox(book) {
 
 function endFlight() {
     if (!bookFlight) return;
-    bookFlight.loop.stop();
-    bookFlight.cover.remove();
-    bookFlight.coming.style.opacity = "";
-    bookFlight.coming.classList.remove("is-coming");
-    bookFlight.leaving.classList.remove("is-leaving");
-    bookFlight.leaving.hidden = bookFlight.leaving !== popupPanel(popupName);
-    bookFlight.book.style.visibility = "";
+    const { moves, cover, coming, leaving, book } = bookFlight;
     bookFlight = null;
+    moves.forEach(function (move) { move.cancel(); });
+    cover.remove();
+    coming.classList.remove("is-coming");
+    leaving.classList.remove("is-leaving");
+    leaving.hidden = leaving !== popupPanel(popupName);
+    book.style.visibility = "";
 }
 
-// big is 0 on the shelf and 1 in the window
-function flyBook(book, onShelf, leaving, isPicked, done) {
-    const world = serverFor(book.dataset.server), coming = popupPanel(popupName);
-    const isLying = isBookLying();
-    const cover = h("div", { class: "book-flight" + (book.classList.contains("is-up") ? "" : " is-faded"), "aria-hidden": "true", style: "--spine: " + bookColor(world.name) }, bookFront(world));
-    veil.append(cover);
+// the middle and the size of a standing book
+function standingBox(box, isTurned) {
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2, width: isTurned ? box.height : box.width, height: isTurned ? box.width : box.height };
+}
 
-    function draw(big) {
-        const inWindow = shutBox(document.querySelector("#panel-server .open-book"));
-        const lift = Math.sin(big * Math.PI);
-        // first it comes off the shelf, then it turns; its size is the one of a standing book
+// the whole flight, so the browser can play it on its own; big is 0 on the shelf and 1 in the window
+function flightFrames(from, to, isLying, isFaded) {
+    return Array.from({ length: flightSteps + 1 }, function (nothing, index) {
+        const big = easeInOut(index / flightSteps), lift = Math.sin(big * Math.PI);
+        const scale = between(from.height, to.height, big) / to.height;
+        // the cover is a bit wider in the window
+        const cut = Math.max(0, (to.width - between(from.width, to.width, big) / scale) / 2);
+        // first it comes off the shelf, then it turns
         const turn = isLying ? easeInOut(clamp((big - 0.25) / 0.75)) * 90 : 0;
-        const width = between(onShelf.width, isLying ? inWindow.height : inWindow.width, big), height = between(onShelf.height, isLying ? inWindow.width : inWindow.height, big);
-        const x = between(onShelf.left + onShelf.width / 2, inWindow.left + inWindow.width / 2, big), y = between(onShelf.top + onShelf.height / 2, inWindow.top + inWindow.height / 2, big);
-        cover.style.setProperty("--big", big);
-        cover.style.setProperty("--lift", lift);
-        cover.style.width = width + "px";
-        cover.style.height = height + "px";
-        cover.style.transform = `translate(${x - width / 2}px, ${y - height / 2 - lift * onShelf.height * 0.22}px) rotate(${turn - lift * 5}deg)`;
-    }
+        const x = between(from.x, to.x, big) - to.width / 2, y = between(from.y, to.y, big) - to.height / 2 - lift * from.height * 0.22;
+        const frame = { transform: `translate(${x}px, ${y}px) rotate(${turn - lift * 5}deg) scale(${scale})`, clipPath: `inset(0 ${cut}px)` };
+        if (isFaded) frame.filter = `saturate(${between(0.45, 1, big)}) brightness(${between(0.8, 1, big)})`;
+        return frame;
+    });
+}
+
+function flyBook(book, onShelf, leaving, isPicked, done) {
+    const world = serverFor(book.dataset.server), coming = popupPanel(popupName), isLying = isBookLying();
+    const from = standingBox(onShelf, false), to = standingBox(shutBox(document.querySelector("#panel-server .open-book")), isLying);
+    const cover = h("div", { class: "book-flight", "aria-hidden": "true", style: `--spine: ${bookColor(world.name)}; width: ${to.width}px; height: ${to.height}px` }, bookFront(world));
+    veil.append(cover);
 
     // the window it leaves only goes once the other one is there
     coming.getAnimations().forEach(function (fade) { fade.cancel(); });
-    coming.style.opacity = 0;
     coming.classList.add("is-coming");
     leaving.hidden = false;
     leaving.classList.add("is-leaving");
     book.style.visibility = "hidden";
-    draw(isPicked ? 0 : 1);
-    const loop = playFor(flyTime + (isLying ? turnTime : 0), function (part) {
-        coming.style.opacity = clamp(part * 2.6);
-        leaving.style.setProperty("--left", clamp(2.3 - part * 3.2));
-        draw(isPicked ? easeInOut(part) : 1 - easeInOut(part));
-    }, function () {
+    const timing = { duration: flyTime + (isLying ? turnTime : 0), fill: "both" };
+    const flight = cover.animate(flightFrames(from, to, isLying, !book.classList.contains("is-up")), { ...timing, direction: isPicked ? "normal" : "reverse" });
+    flight.onfinish = function () {
         endFlight();
         done();
-    });
-    bookFlight = { loop: loop, cover: cover, coming: coming, leaving: leaving, book: book };
+    };
+    bookFlight = {
+        moves: [
+            flight,
+            coming.animate([{ opacity: 0 }, { opacity: 1, offset: 0.4 }, { opacity: 1 }], timing),
+            leaving.animate([{ opacity: 1 }, { opacity: 1, offset: 0.4 }, { opacity: 0, offset: 0.7 }, { opacity: 0 }], timing)
+        ],
+        cover: cover, coming: coming, leaving: leaving, book: book
+    };
 }
 
 function pickBook(book) {
@@ -126,6 +159,7 @@ function pickBook(book) {
     openServerKey = book.dataset.server;
     fillServerPanel(openServerKey, true);
     const open = document.querySelector("#panel-server .open-book");
+    open.classList.remove("is-standing");
     open.classList.replace("is-opening", "is-waiting");
     morphPressed = null;
     showPopup("server", book);
@@ -148,8 +182,8 @@ document.addEventListener("popupleave", function (e) {
     const aside = getComputedStyle(open).transform, turned = getComputedStyle(leaf).transform;
     open.style.setProperty("--from-aside", aside);
     leaf.style.setProperty("--from-turned", turned);
-    open.classList.remove("is-opening");
-    open.classList.add("is-shutting");
+    open.classList.remove("is-opening", "is-standing");
+    open.classList.add("is-shutting", "is-printed");
     const pressed = morphPressed;
     shutTimer = setTimeout(function () {
         morphPressed = next ? null : pressed;

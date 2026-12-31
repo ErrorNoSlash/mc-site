@@ -12,7 +12,8 @@ import { config, checkConfig } from "./config.js";
 import { addressGroup, keyFor, oneLine, sameText } from "./safe.js";
 import * as store from "./store.js";
 import { handleMap } from "./map.js";
-import { getStatus } from "./status.js";
+import { getSkin, getSkinByName } from "./skins.js";
+import { getStatus, onlinePlayer } from "./status.js";
 import { lookupJavaProfile } from "./mojang.js";
 import { notifyNewRequest, notifyDecision, notifyTest, notifySecurity, notifyTurnedAway, verifyAction, ntfyEnabled } from "./notify.js";
 
@@ -342,6 +343,24 @@ route("GET", /^\/api\/status$/, async function (req, res) {
     };
 });
 
+// a picture instead of json
+function sendSkin(res, skin) {
+    if (!skin) throw new HttpError(404, "No skin.");
+    res.setHeader("Cache-Control", "public, max-age=3600");
+    res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    res.writeHead(200, { "Content-Type": "image/png", "Content-Length": skin.length });
+    res.end(skin);
+}
+
+// only of who is online now, so nobody can use this to look up others
+route("GET", /^\/api\/skins\/(\.?\w{1,16})$/, async function (req, res, url, [name]) {
+    rateLimit("skins", clientIp(req), 120, 60);
+    await getStatus();
+    const uuid = config.showPlayerNames ? onlinePlayer(name) : undefined;
+    if (uuid === undefined) throw new HttpError(404, "Nobody with that name is online.");
+    sendSkin(res, await getSkinByName(name, uuid));
+});
+
 route("POST", /^\/api\/requests$/, async function (req, res) {
     const ip = clientIp(req);
     const body = await readJsonBody(req);
@@ -532,6 +551,11 @@ setInterval(function () {
     }
 }, 15_000).unref();
 
+route("GET", /^\/api\/admin\/skins\/([0-9a-f-]{36})$/, async function (req, res, url, [uuid]) {
+    requireAdmin(req, true);
+    sendSkin(res, await getSkin(uuid));
+});
+
 route("GET", /^\/api\/admin\/overview$/, async function (req, res, url) {
     requireAdmin(req, url.searchParams.get("auto") === "1");
     const whitelist = store.getWhitelist();
@@ -690,9 +714,9 @@ const fileTypes = {
     ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg",
     ".ico": "image/x-icon", ".woff2": "font/woff2", ".json": "application/json",
 };
-// the page only loads its own files, player heads and this api
+// the page only loads its own files and this api
 const adminPagePolicy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-    + "font-src 'self'; img-src 'self' data: https://mc-heads.net; connect-src 'self'; "
+    + "font-src 'self'; img-src 'self' data:; connect-src 'self'; "
     + "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
 function sendPlain(res, status, text) {
@@ -794,6 +818,7 @@ async function handle(req, res) {
             const match = url.pathname.match(pattern);
             if (match && method === req.method) {
                 const body = await handler(req, res, url, match.slice(1));
+                if (res.headersSent) return;
                 return send(res, res.statusCode || 200, body, {}, req);
             }
         }

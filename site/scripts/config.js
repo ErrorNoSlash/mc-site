@@ -2,6 +2,9 @@
 const site = {
     // the whitelist API (must be https, because GitHub Pages is)
     apiBase: "https://mc-api.errornoslash.be",
+    // the skins of players, the site asks by name and the admin page by uuid
+    skinsPath: "/api/skins/",
+    skinsBy: "name",
 
     // what players type into Minecraft
     javaAddress: "mc.errornoslash.be",
@@ -13,11 +16,6 @@ const site = {
 
     // how often the status refreshes (seconds)
     refreshSeconds: 30,
-
-    // player heads, {name} is filled in, "" turns them off
-    headsUrl: "https://mc-heads.net/avatar/{name}/32",
-    // the whole skin in the player popup, the same way
-    skinsUrl: "https://mc-heads.net/body/{name}/120",
 
     // a line about each server and archived world, by name
     serverInfo: {

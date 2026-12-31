@@ -137,7 +137,7 @@ function pingOff() {
     return icon;
 }
 
-// a plain head for bedrock, hidden and unknown players
+// a plain head for hidden and unknown players, and until a skin is there
 function plainHead() {
     const face = pixelSvg(8, 8, [
         [0, 0, 8, 8, 0.18],
@@ -150,19 +150,7 @@ function plainHead() {
 }
 
 function playerHead(name, uuid) {
-    const isJavaName = /^\w{3,16}$/.test(name || "");
-    if (!site.headsUrl || (!isJavaName && !uuid)) return plainHead();
-    const image = h("img", {
-        class: "head",
-        src: site.headsUrl.replace("{name}", encodeURIComponent(uuid || name)),
-        alt: "",
-        loading: "lazy",
-        width: "32",
-        height: "32",
-        referrerpolicy: "no-referrer"
-    });
-    image.addEventListener("error", function () { image.replaceWith(plainHead()); }, { once: true });
-    return image;
+    return skinPicture(plainHead(), "head", name, uuid);
 }
 
 // a head that opens that player's popup (open does the opening), on both pages
@@ -173,24 +161,9 @@ function headButton(name, uuid, open) {
 
 // the whole skin of a player
 function playerSkin(name, uuid) {
-    const isJavaName = /^\w{3,16}$/.test(name || "");
-    if (!site.skinsUrl || (!isJavaName && !uuid)) {
-        const face = plainHead();
-        face.classList.add("player-skin");
-        return face;
-    }
-    const image = h("img", {
-        class: "player-skin",
-        src: site.skinsUrl.replace("{name}", encodeURIComponent(uuid || name)),
-        alt: name + "'s skin",
-        referrerpolicy: "no-referrer"
-    });
-    image.addEventListener("error", function () {
-        const face = plainHead();
-        face.classList.add("player-skin");
-        image.replaceWith(face);
-    }, { once: true });
-    return image;
+    const face = plainHead();
+    face.classList.add("player-skin");
+    return skinPicture(face, "player-skin", name, uuid);
 }
 
 // the inside of a popup: a picture next to [label, value] lines

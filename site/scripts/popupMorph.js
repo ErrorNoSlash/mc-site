@@ -30,17 +30,17 @@ function copyButton(button, box) {
     copy.querySelectorAll(".fill").forEach(function (fill) { fill.remove(); });
     copy.querySelectorAll("[id]").forEach(function (element) { element.removeAttribute("id"); });
     copy.style.cssText = `width: ${box.width}px; height: ${box.height}px; font: ${style.font}; color: ${style.color}`;
-    [...copy.children].forEach(function (child, index) {
-        const size = button.children[index].getBoundingClientRect();
-        if (child instanceof SVGElement || child instanceof HTMLImageElement) child.style.cssText = `width: ${size.width}px; height: ${size.height}px`;
+    const pictures = button.querySelectorAll("svg, img");
+    copy.querySelectorAll("svg, img").forEach(function (picture, index) {
+        const size = pictures[index].getBoundingClientRect();
+        picture.style.cssText = `width: ${size.width}px; height: ${size.height}px`;
     });
     return copy;
 }
 
 // everything is placed in the same frame, so nothing can run apart
 function drawMorph(amount) {
-    const { panel, heading, from, round, scale } = morphNow;
-    const to = panel.getBoundingClientRect(), title = heading.getBoundingClientRect();
+    const { panel, from, to, title, round, scale } = morphNow;
     morphNow.amount = amount;
     const left = between(from.left, to.left, amount), top = between(from.top, to.top, amount);
     const right = between(from.right, to.right, amount), bottom = between(from.bottom, to.bottom, amount);
@@ -77,9 +77,9 @@ function endMorph() {
 function startMorph(panel, button, from, amount) {
     const heading = panel.querySelector(".panel-head > :first-child"), style = getComputedStyle(heading);
     const scale = parseFloat(getComputedStyle(button).fontSize) / parseFloat(style.fontSize);
-    morphNow = { panel: panel, heading: heading, from: from, round: Math.min(parseFloat(getComputedStyle(button).borderRadius) || 0, from.height / 2), scale: clamp(scale, 0.5, 1), amount: amount };
+    morphNow = { panel: panel, from: from, to: panel.getBoundingClientRect(), title: heading.getBoundingClientRect(), round: Math.min(parseFloat(getComputedStyle(button).borderRadius) || 0, from.height / 2), scale: clamp(scale, 0.5, 1), amount: amount };
     morphLabel.textContent = heading.textContent;
-    morphLabel.style.width = heading.getBoundingClientRect().width + "px";
+    morphLabel.style.width = morphNow.title.width + "px";
     morphLabel.style.font = style.font;
     morphFrame.classList.toggle("is-pointed", button.matches(":hover"));
     morphFrame.replaceChildren(copyButton(button, from));

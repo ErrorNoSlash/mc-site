@@ -21,15 +21,28 @@ const meadowSky = {
 };
 
 let restMeadow = function () { };
-// under this many frames a second the picture gets less sharp, or stands still
-const meadowMinFrames = 30;
+// under this many frames a second the picture gets less sharp, and stands still when even that is far too slow
+const meadowMinFrames = 26;
+const meadowStillFrames = 9;
 const meadowSharpness = [1, 0.75, 0.55, 0.4];
-const meadowCanvas = document.createElement("canvas");
-const meadowGl = meadowCanvas.getContext("webgl2", { alpha: false, antialias: true, powerPreference: "high-performance" });
-// without webgl the sky colours of the stylesheet stay
-if (meadowGl) startMeadow(meadowGl);
+const meadowSettleTime = 2500; // a page that just started is always slow
+let meadowTries = 3;
 
-function startMeadow(gl) {
+// without webgl the sky colours of the stylesheet stay
+function plantMeadow() {
+    const canvas = document.createElement("canvas");
+    const gl = canvas.getContext("webgl2", { alpha: false, antialias: true, powerPreference: "high-performance" });
+    if (gl) startMeadow(canvas, gl);
+}
+
+// phones take the graphics card away sometimes, a new meadow grows once you look again
+function replantMeadow() {
+    if (!meadowTries--) return;
+    if (!document.hidden) return setTimeout(plantMeadow, 400);
+    document.addEventListener("visibilitychange", function () { setTimeout(plantMeadow, 400); }, { once: true });
+}
+
+function startMeadow(meadowCanvas, gl) {
     const vertexStart = "precision highp float;\nattribute vec3 position;\nattribute vec3 normal;\nuniform mat4 viewMatrix;\nuniform mat4 projectionMatrix;\n";
     const attributeNames = ["position", "normal", "aCenter", "aSize", "aColor", "aBend"];
 
@@ -192,8 +205,8 @@ function startMeadow(gl) {
         viewMatrix: new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, -meadowEye, 0, 1])
     };
     let parts = [], turn = 0, cloudTurn = 0, focal = 1, builtSize = "", buildTimer = null;
-    let sharpness = 0, lastFrame = 0, frameTimes = [], frameSum = 0, isTooSlow = false;
-    let isResting = false, isOnScreen = true, isShown = false;
+    let sharpness = 0, lastFrame = 0, awakeSince = 0, slowChecks = 0, frameTimes = [], frameSum = 0, isTooSlow = false;
+    let isResting = false, isOnScreen = true, isShown = false, isGone = false;
 
     // everything that depends on the hour
     function setHour(hour) {
@@ -337,23 +350,30 @@ function startMeadow(gl) {
     function checkSpeed(now) {
         const time = now - lastFrame;
         lastFrame = now;
-        if (parts.filter(Boolean).length < meadowParts || time > 2000) return;
+        // it just woke up or something else is loading, that says nothing about the phone
+        if (time > 500 || parts.filter(Boolean).length < meadowParts) awakeSince = now;
+        if (now - awakeSince < meadowSettleTime) return;
         frameTimes.push(time);
         frameSum += time;
         if (frameTimes.length < 5 || (frameTimes.length < 40 && frameSum < 1500)) return;
         const middle = frameTimes.sort(function (one, two) { return one - two; })[Math.floor(frameTimes.length / 2)];
         frameTimes = [];
         frameSum = 0;
-        if (middle <= 1000 / meadowMinFrames + 1) return;
-        if (sharpness === meadowSharpness.length - 1) isTooSlow = true;
-        else sharpness++;
-        if (isTooSlow) sharpness = 0;
+        slowChecks = middle > 1000 / meadowMinFrames ? slowChecks + 1 : 0;
+        // once can be a coincidence
+        if (slowChecks < 2) return;
+        slowChecks = 0;
+        if (sharpness < meadowSharpness.length - 1) sharpness++;
+        else if (middle > 1000 / meadowStillFrames) {
+            isTooSlow = true;
+            sharpness = 0;
+        } else return;
         sizeMeadow();
     }
 
     function resizeMeadow() {
         const width = meadowBox.clientWidth, height = meadowBox.clientHeight;
-        if (width < 2 || height < 2 || builtSize === width + "x" + height) return;
+        if (isGone || width < 2 || height < 2 || builtSize === width + "x" + height) return;
         builtSize = width + "x" + height;
         sizeMeadow();
 
@@ -442,8 +462,13 @@ function startMeadow(gl) {
     onMouse(meadowSheet, "pointerdown", function () { mouse.isDown = true; });
     onMouse(meadowSheet, "pointerleave", function () { mouse.isInside = false; });
     window.addEventListener("pointerup", function () { mouse.isDown = false; });
-    // a lost graphics card: the sky of the stylesheet takes over
-    meadowCanvas.addEventListener("webglcontextlost", function () { meadowCanvas.remove(); });
+    // until the new one is there you see the sky of the stylesheet
+    meadowCanvas.addEventListener("webglcontextlost", function () {
+        isGone = true;
+        parts = [];
+        meadowCanvas.remove();
+        replantMeadow();
+    });
 
     // it stands still behind a popup
     restMeadow = function (isBehind) {
@@ -468,3 +493,5 @@ function startMeadow(gl) {
         resizeTimer = setTimeout(resizeMeadow, builtSize ? 160 : 0);
     }).observe(meadowBox);
 }
+
+plantMeadow();

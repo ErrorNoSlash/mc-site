@@ -77,8 +77,7 @@ function isGooStill(goo, isOpen) {
         && (goo.isJoined ? goo.knit > 0.999 : Math.abs(goo.tip) < 0.02 && Math.abs(goo.tipSpeed) < 0.4);
 }
 
-// shape: size, corner, gap, and how far the button (left) and the field's end (right) travel.
-// onFrame gets 0 (shut) to 1 (open)
+// shape has a size, corner and gap and how far both ends travel, onFrame gets 0 (shut) to 1 (open)
 function makeGoo(paths, shape, onFrame) {
     const goo = { aim: 0, part: 0, speed: 0, isJoined: true, knit: 1, knitSpeed: 0, tip: 0, tipSpeed: 0 };
     let isOpen = false;
