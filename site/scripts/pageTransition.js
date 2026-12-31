@@ -1,6 +1,4 @@
 /*the squares that cover the page when you go to another one, with the ds logo in the middle*/
-const pageTransition = document.querySelector("#page-transition");
-const coverContext = pageTransition.getContext("2d");
 const htmlElement = document.documentElement;
 const storageKey = "pageTransition";
 const coverTime = 260;
@@ -11,21 +9,17 @@ const pixelNoise = 0.2;
 const flipCount = 24; // pictures from covered to open
 const logoDetail = 16; // pixels per square of the logo
 
-let coverLoop = null;
 let pageFlip = null;
 let isLeaving = false;
 let tellPageShown = null;
 const pageShown = new Promise(function (resolve) { tellPageShown = resolve; });
 
-// makes the canvas as sharp as the screen
-function sizeCover() {
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
-    const width = Math.round(window.innerWidth * ratio), height = Math.round(window.innerHeight * ratio);
-    if (pageTransition.width !== width || pageTransition.height !== height) {
-        pageTransition.width = width;
-        pageTransition.height = height;
-    }
-    return { width: width, height: height };
+function makeBox(className = "", style = "", ...children) {
+    const box = document.createElement("div");
+    box.className = className;
+    box.style.cssText = style;
+    box.append(...children);
+    return box;
 }
 
 function makePicture(className, width, height) {
@@ -68,22 +62,31 @@ function pixelPainter(isLeavingPage) {
     };
 }
 
-// flips through the moments of the squares, the browser does that on its own while a page is busy
-function flipPage(isLeavingPage, time, done) {
-    const paint = pixelPainter(isLeavingPage), step = time / flipCount;
+// moves an element from one style to the other for a part of the time; a real delay would wait for a busy page
+function playWithin(element, from, to, time, start, length, easing) {
+    const begin = clamp(start / time), end = clamp((start + length) / time);
+    return element.animate([{ ...from, offset: 0 }, { ...from, offset: begin, easing: easing }, { ...to, offset: end }, { ...to, offset: 1 }], { duration: time, fill: "both" }).finished;
+}
+
+// shows elements one after the other, the browser does that on its own while a page is busy
+function flipThrough(moments, time, isKept, overlap) {
+    const step = 1 / (moments.length - 1);
+    return Promise.all(moments.map(function (moment, index) {
+        const isLast = isKept && index === moments.length - 1;
+        const frames = [[0, 0], [index * step, 1], [(index + 1 + overlap) * step, isLast ? 1 : 0], [1, isLast ? 1 : 0]];
+        return moment.animate(frames.map(function ([offset, opacity]) { return { offset: clamp(offset), opacity: opacity, easing: "step-end" }; }), { duration: time, fill: "both" }).finished;
+    }));
+}
+
+// the squares over the page, or away from it
+function flipPage(isLeavingPage, time) {
+    const paint = pixelPainter(isLeavingPage);
     dropFlip();
-    pageFlip = document.createElement("div");
-    pageFlip.className = "page-flip";
+    const moments = Array.from({ length: flipCount + 1 }, function (nothing, index) { return makeBox("", "", ...paint(index / flipCount)); });
+    pageFlip = makeBox("page-flip", "", ...moments);
     document.body.append(pageFlip);
-    for (let index = 0; index <= flipCount; index++) {
-        const moment = document.createElement("div");
-        moment.append(...paint(index / flipCount));
-        pageFlip.append(moment);
-        // each one stays until the next is there, the last one keeps the page covered
-        const isLast = index === flipCount;
-        const turn = moment.animate([{ opacity: 1 }, { opacity: 1 }], { duration: step * 2, delay: index * step, fill: isLast && isLeavingPage ? "forwards" : "none" });
-        if (isLast) turn.onfinish = done;
-    }
+    // each one stays until the next is there, the last one keeps the page covered
+    return flipThrough(moments, time, isLeavingPage, 1);
 }
 
 function dropFlip() {
@@ -102,16 +105,6 @@ function pixelColor(name) {
 // a colour from the stylesheet
 function coverColor(name) {
     return getComputedStyle(htmlElement).getPropertyValue(name).trim();
-}
-
-// takes the cover of the preloader away
-function uncoverPage(draw, time = uncoverTime) {
-    draw(0);
-    pageTransition.classList.add("is-covering");
-    htmlElement.classList.remove("is-loading");
-    if (coverLoop) coverLoop.stop();
-    coverLoop = playFor(time, draw, function () { pageTransition.classList.remove("is-covering"); });
-    setTimeout(showPage, time * 0.35);
 }
 
 // tells the other scripts that the page can be seen
@@ -148,7 +141,7 @@ function goToPage(url) {
         sessionStorage.setItem(storageKey, "true");
     } catch (error) { }
 
-    flipPage(true, coverTime, function () { window.location.href = curtainUrl(url); });
+    flipPage(true, coverTime).then(function () { window.location.href = curtainUrl(url); });
 }
 
 // the address of a link, only when it goes to another page of this site
@@ -181,8 +174,6 @@ document.addEventListener("click", function (e) {
 window.addEventListener("pageshow", function (e) {
     if (!e.persisted) return;
     isLeaving = false;
-    if (coverLoop) coverLoop.stop();
-    pageTransition.classList.remove("is-covering");
     dropFlip();
     try {
         sessionStorage.removeItem(storageKey);
@@ -198,7 +189,7 @@ if (htmlElement.classList.contains("is-arriving")) {
     const open = function () {
         if (isOpened) return;
         isOpened = true;
-        flipPage(false, uncoverTime, dropFlip);
+        flipPage(false, uncoverTime).then(dropFlip);
         htmlElement.classList.remove("is-arriving");
         setTimeout(showPage, uncoverTime * 0.35);
     };

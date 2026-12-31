@@ -38,6 +38,7 @@
     <script src="scripts/lenis.min.js" defer></script>
     <script src="scripts/smoothScroll.js" defer></script>
     <script src="scripts/pageTransition.js" defer></script>
+    <script src="scripts/loading.js" defer></script>
     <script src="scripts/preloader.js" defer></script>
     <script src="scripts/config.js" defer></script>
     <script src="scripts/common.js" defer></script>
@@ -55,10 +56,10 @@
 
 <body class="home is-notice">
     <!-- the count of the preloader, with the game's loading steps -->
-    <div class="cover-number" id="cover-number" aria-hidden="true"><span>0</span><i>%</i><small id="cover-stage">Generating world</small></div>
+    <div class="cover-number" id="cover-number" aria-hidden="true"></div>
 
     <!-- the cover between two pages -->
-    <canvas class="page-transition" id="page-transition" aria-hidden="true"></canvas>
+    <div class="page-transition" id="page-transition" aria-hidden="true"></div>
 
     <!-- the cursor: the game's crosshair with its attack bar (cursor.js, mouse only) -->
     <div class="cursor-dot" data-cursor-dot></div>

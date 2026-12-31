@@ -2201,10 +2201,6 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     width: 100%;
     height: 100%;
     visibility: hidden;
-
-    &.is-covering {
-        visibility: visible;
-    }
 }
 
 .is-arriving .page-transition,
@@ -2252,36 +2248,100 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     }
 }
 
-/* the words of the preloader, around the map that preloader.js draws (--map is its size) */
+/* PRELOADER: a wall of dirt with the map of a world on it (preloader.js) */
+.preloader,
+.cover-number {
+    --map: calc(round(down, min(62vw, 46svh), 21px));
+}
+
+.preloader {
+    position: fixed;
+    inset: 0;
+    z-index: 1110;
+    overflow: hidden;
+}
+
+.dirt {
+    position: absolute;
+    background-size: 100% 100%;
+    image-rendering: pixelated;
+    will-change: transform;
+}
+
+.load-board {
+    --line: 0.125rem;
+    position: absolute;
+    inset: calc(50% - var(--map) / 2) auto auto calc(50% - var(--map) / 2);
+    width: var(--map);
+    will-change: transform;
+}
+
+.load-map {
+    position: relative;
+    height: var(--map);
+    outline: calc(var(--line) * 2) solid #000;
+    background: #000;
+
+    & canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        image-rendering: pixelated;
+        opacity: 0;
+    }
+}
+
+/* filled like experience */
+.load-bar {
+    height: 0.625rem;
+    margin: 1.125rem calc(var(--line) * -1) 0;
+    outline: var(--line) solid #000;
+    background: #2c2f39;
+
+    & > div {
+        height: 100%;
+        background: linear-gradient(#97dc6f var(--line), #5fae3f var(--line) calc(100% - var(--line)), #33691f calc(100% - var(--line)));
+        transform: scaleX(0);
+        transform-origin: 0 50%;
+    }
+}
+
+/* the words around the map */
 .cover-number {
     position: fixed;
     inset: 0;
     z-index: 1111;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     color: #fff;
-    opacity: 0;
     visibility: hidden;
     pointer-events: none;
     font: 400 1.25rem/1 var(--font-mono);
     text-shadow: var(--word-shadow);
 
     &.is-counting {
-        opacity: 1;
         visibility: visible;
+    }
+
+    /* one for every step, they flip (loading.js) */
+    & > div {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
     }
 
     /* the count, under the bar */
     :is(span, i) {
-        margin-top: calc(var(--map, 0px) + 7rem);
+        margin-top: calc(var(--map) + 7rem);
         font-style: normal;
     }
 
     /* the game's loading step, above the map */
     & small {
         position: absolute;
-        inset: auto 0 calc(50% + var(--map, 0px) / 2 + 1.5rem);
+        inset: auto 0 calc(50% + var(--map) / 2 + 1.5rem);
         text-align: center;
         font-size: clamp(1.25rem, 5vw, 1.75rem);
     }
