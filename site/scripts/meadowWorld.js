@@ -265,7 +265,7 @@ function buildMeadow(focal, height, horizon, part) {
         }
     });
 
-    // trees like the game grows them; tip is the covered sides of leaves, and how high a log is
+    // trees like in the game; tip: the covered sides of leaves, the height of a log
     function putBlock(x, y, z, color, kind, tip) {
         put(layers.trees, x, y, z, treeBlock, treeBlock, treeBlock, color, tip, 0, 0, 0, kind);
     }

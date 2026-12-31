@@ -21,7 +21,7 @@ const meadowSky = {
 };
 
 let restMeadow = function () { };
-// under this many frames a second the picture gets less sharp, and stands still when even that is far too slow
+// under this many frames a second it gets less sharp, far under it stands still
 const meadowMinFrames = 26;
 const meadowStillFrames = 9;
 const meadowSharpness = [1, 0.75, 0.55, 0.4];
@@ -300,7 +300,7 @@ function startMeadow(meadowCanvas, gl) {
     function dropPart(part) {
         Object.values(part).forEach(function (group) { gl.deleteBuffer(group.buffer); gl.deleteVertexArray(group.shape); });
     }
-    // one part at a time, so nothing else has to wait: what the camera sees first, the rest once the page is shown
+    // one part at a time: what the camera sees first, the rest once the page is shown
     function makeParts(height) {
         const next = [0, 1, meadowParts - 1, ...Array(meadowParts).keys()].find(function (part) { return !parts[part]; });
         if (next === undefined) return;

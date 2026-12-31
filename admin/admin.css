@@ -11,7 +11,7 @@
     --head: 3.25rem;
 }
 
-/* a still wall of dark stone bricks, darker to the edges (a drawn 32 by 32 tile, four times as big) */
+/* a wall of dark stone bricks, darker to the edges */
 .admin-page .sheet {
     background: radial-gradient(130% 100% at 50% 30%, transparent 35%, rgb(8 9 13 / 0.55)), url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAASFBMVEUoKzQnKjMmKTIlKDEkJzAjJi8iJS4hJC0gIywfIiseISodICkcHygbHicaHSYZHCUYGyQXGiMWGSIVGCEUFyATFh8SFR4RFB057sD5AAACRklEQVR42iVTCaKlIAxDZetCEd8A97/ppHwQUChNm8aQcswxxlRzibXUFZ873TFd8XniE9MMSVRbUzQR5bZjplq5ViKfZYdEJE3QSGDS9sMZBqXWWrgyz1Aa9hldGpP0laiWUuElwyDrDpUUPkSpNWYZ88bdXInzgeEdorgLBYoKq60LCN6Ia6HjoXcz66M3a6P3eSFcZowmpqIzrDnPg2ljzH0+Nt739jUwAqLCK8b7yU8CB05LnAWpYNQAFsDDt57iMR1zzH1y686OhYYA3SAWnCM2LM7MqtZ6x1nAimfMCBYYNm6A1GdG8GBYAgBE+1g3AEEnXAje+irq9LYWGhhAgisXOv6ZCdG0XVUBYS38fv033AMgOzL3TWk2aXy/F0/wtPfay5nYzsIfKdj44yLkXFCdAlopp0IrPCHGcD9PuO77uaEHJNtYvatYB/cnUa9GKUlWQLSuFqTEzfTdV0GQJXnA8Nu2e2jGXiG3GPuqiXJJ6I7cXDDnLkNvavpBD0QZgZErh2SGygYAcxg2G/PC1XwYyTUTzUBvf1+MbsO+1/bl+nGRHklAMF727UR48Z0GJ+B8zbOGkmPKKS9hF7O45kthWiUl7McUIMQqZFMAog6H6qp9O/MprgRIuSrZYtcmgrFXrRv0QRAxKhaOPvidKNDpnlLTsaOgrloJEM6SzYL7pp6RJ/1OGBDI5wABKLiYtYNRGKn76P9WwrngJPSuL6Q1y/f9vm8MTN+/8a3SX9QHikLa0zN2Lez9R4X/G9slsuf6D4zqMY2LTLaRAAAAAElFTkSuQmCC") 0 0 / 8rem;
     image-rendering: pixelated;
@@ -217,7 +217,7 @@
     }
 }
 
-/* DELETE: a bin that melts into two buttons, over whatever is beside it (gooeyDelete.js) */
+/* DELETE: a bin that melts into two buttons (gooeyDelete.js) */
 .goo-delete {
     position: relative;
     display: inline-block;
@@ -968,7 +968,7 @@
     padding: 0.75rem var(--pad) 1rem;
 }
 
-/* the game's "disconnected" screen: dirt-brown, the message centred in the game's colours */
+/* the game's "disconnected" screen, the message in the game's colours */
 .disconnect-screen {
     flex: 1;
     display: grid;
@@ -1193,7 +1193,7 @@
         scrollbar-width: none;
     }
 
-    /* a row: the player, where they are, the button; "listed" and the logins are in their popup */
+    /* a row: player, place and button; the rest is in their popup */
     .player-row {
         grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 2.75rem;
 

@@ -28,7 +28,7 @@ vec3 hazeOf(vec3 col, float depth, float sunP) {
 }
 `;
 
-// one block: the wind and the mouse lean the grass, uTurn turns it to where the camera looks
+// one block: wind and mouse lean the grass, uTurn turns it to the camera
 const voxelVertex = `
 attribute vec3 aCenter;
 attribute vec3 aSize;

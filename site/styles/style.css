@@ -37,7 +37,7 @@
     font-display: swap;
 }
 
-/* COLORS: the same as the contact site, dark by default, light when picked with the toggle */
+/* COLORS: the slate and green of the game, always dark */
 :root {
     /* the layers, the same on every site */
     --z-modal: 1055;
@@ -59,7 +59,6 @@
     --bevel-go: inset 0 var(--pixel) 0 #83c960, inset 0 calc(var(--pixel) * -1) 0 #2c5d1e, inset var(--pixel) 0 0 #3a7528, inset calc(var(--pixel) * -1) 0 0 #3a7528, inset 0 calc(var(--pixel) * 2) 0 #83c960, inset 0 calc(var(--pixel) * -2) 0 #2c5d1e, inset calc(var(--pixel) * 2) 0 0 #3a7528, inset calc(var(--pixel) * -2) 0 0 #3a7528, inset 0 calc(var(--pixel) * 3) 0 #83c960;
     --word-shadow: 0.125em 0.125em 0 rgb(0 0 0 / 0.55);
     --roll-ease: cubic-bezier(0.65, 0, 0.35, 1);
-    /* form fields, scrollbars and the like follow the theme too */
     color-scheme: dark;
 
     --line-width: 0.0625rem;
@@ -104,6 +103,17 @@ html::-webkit-scrollbar {
     html {
         font-size: clamp(13px, calc(100vw / 120), 26px);
     }
+}
+
+/* or a dark page fills the see-through frames of browser add-ons with white */
+:root > * {
+    color-scheme: only light;
+}
+
+input,
+textarea,
+.panel-body {
+    color-scheme: dark;
 }
 
 /* main body: the sheet fills the whole page */
@@ -1258,7 +1268,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     padding-bottom: 0.5rem;
 }
 
-/* around a head or a skin, it only holds the place until the picture is there (skins.js) */
+/* holds the place of a head or skin until the picture is there (skins.js) */
 .skin-box {
     display: contents;
 }
@@ -1494,7 +1504,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     }
 }
 
-/* QR CODE: a light circle grows out of the button, dark on light so every phone can read it (qrCode.js) */
+/* QR CODE: a light circle grows out of the button (qrCode.js) */
 .qr-screen {
     position: fixed;
     inset: 0;
@@ -2349,7 +2359,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     }
 }
 
-/* PHONE ON ITS SIDE: asks to turn it upright, never on a computer or with the keyboard open */
+/* PHONE ON ITS SIDE: asks to turn it upright */
 .rotate-notice {
     display: none;
     position: fixed;

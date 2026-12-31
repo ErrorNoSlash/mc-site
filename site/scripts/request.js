@@ -166,7 +166,7 @@ async function showRememberedRequest() {
 
 showRememberedRequest();
 
-// the API knows the server's real Floodgate prefix (status.js fires this after every refresh)
+// the server's real Floodgate prefix (status.js fires this after a refresh)
 document.addEventListener("status", function (e) {
     if (e.detail.floodgate) floodgate = e.detail.floodgate;
     updateLabels();

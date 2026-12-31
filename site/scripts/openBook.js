@@ -73,7 +73,7 @@ veil.addEventListener("animationend", function (e) {
     if (e.animationName === "turn-cover") enchantBook(e.target.closest(".open-book"));
 });
 
-// PICKING A BOOK: it flies to the middle and opens there, on a phone it turns on its side first
+// PICKING A BOOK: it flies to the middle and opens, on a phone it turns first
 const flyTime = 520;
 const turnTime = 340; // extra on a phone
 const shutTime = 400;
@@ -107,7 +107,7 @@ function standingBox(box, isTurned) {
     return { x: box.left + box.width / 2, y: box.top + box.height / 2, width: isTurned ? box.height : box.width, height: isTurned ? box.width : box.height };
 }
 
-// the whole flight, so the browser can play it on its own; big is 0 on the shelf and 1 in the window
+// the whole flight for the browser to play; big: 0 on the shelf, 1 in the window
 function flightFrames(from, to, isLying, isFaded) {
     return Array.from({ length: flightSteps + 1 }, function (nothing, index) {
         const big = easeInOut(index / flightSteps), lift = Math.sin(big * Math.PI);

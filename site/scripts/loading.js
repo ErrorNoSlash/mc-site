@@ -4,7 +4,7 @@ const loadTime = 2200;
 const loadLimit = 3000; // longer than this it doesn't wait
 const loadPause = 0.95;
 const loadStep = 33;
-// loading comes in pieces that overlap, so it never stands still: size, start and length
+// overlapping pieces, so it never stands still: size, start and length
 const loadPieces = [[0.9, 0, 0.3], [0.5, 0.1, 0.24], [1.4, 0.2, 0.34], [0.6, 0.4, 0.24], [1.2, 0.46, 0.34], [0.8, 0.64, 0.3], [0.6, 0.72, 0.28]];
 const loadTotal = loadPieces.reduce(function (sum, piece) { return sum + piece[0]; }, 0);
 const pageLoaded = new Promise(function (resolve) {
@@ -57,7 +57,7 @@ function showCount(steps, time, makeWords) {
     return flipThrough(moments, time, true, 0);
 }
 
-// plays the loading in two parts, play gets the steps, the time and a way to know when something is loaded
+// plays the loading in two parts, timeOf says when something is loaded
 async function playLoading(play, makeWords) {
     const pause = momentOf(loadPause);
     for (const [from, to] of [[0, pause], [pause, 1]]) {

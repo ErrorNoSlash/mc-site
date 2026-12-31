@@ -33,7 +33,7 @@ const confirmYes = document.querySelector("#confirm-yes");
 
 let isLoggedIn = false;
 let overview = null;
-// a login ends after a while without clicking anything, or at its end time (the API decides)
+// a login ends after a while without clicks, or at its end time (the API decides)
 const loggedOutText = "logged out: unused for a while, or the login reached its end. log in again";
 let renderedKey = "";
 let messageDirty = false;
@@ -429,7 +429,7 @@ const historyIcons = {
     "message changed": "pen", "message reset": "pen"
 };
 
-// one line; only the newest line about a request (the list is newest first) gets its buttons
+// one line, only the newest one about a request gets its buttons
 function historyRow(entry, isNewestForRequest) {
     const text = historyText[entry.action] ? historyText[entry.action](entry) : [entry.action];
     const time = new Date(entry.at);
@@ -742,7 +742,7 @@ function render(data) {
     renderSecurity(data.security);
 }
 
-// the footer's line: when and from where the login before this one was, and how many are open
+// the footer's line: the login before this one, and how many are open
 function renderSecurity(security) {
     if (!security) return;
     const before = security.previousLogin;

@@ -95,7 +95,7 @@ function renderHotbar(status) {
     [...xpTrack.children].forEach(function (block, index) { block.classList.toggle("is-full", index < full); });
 }
 
-// the name tooltip of the hotbar and the worlds, outside the scroll box so it isn't cut off
+// the name tooltip, outside the scroll box so it isn't cut off
 const hotbarTip = h("div", { class: "hotbar-tip", "aria-hidden": "true" });
 hotbarTip.hidden = true;
 document.body.append(hotbarTip);

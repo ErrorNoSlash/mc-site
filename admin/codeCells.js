@@ -138,7 +138,7 @@ async function acceptCode() {
     clearCode();
 }
 
-// on the map the slots breathe while the page loads, and shake when it comes back with a wrong code
+// on the map: the slots breathe while loading and shake on a wrong code
 codeBox.classList.add("is-live");
 if (!codeToken) {
     codeField.form.addEventListener("submit", checkCode);

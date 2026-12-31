@@ -1,7 +1,7 @@
 /*the skins of players, from the API: a head and the whole body, drawn from the front*/
 const skinPictures = new Map(); // address → a promise of { head, body }
 
-// part, x and y in the skin, size, x and y in the picture; the second layer lies over the first
+// part, x and y in the skin, size, x and y in the picture
 function skinParts(isOld, arm) {
     const parts = [
         [8, 8, 8, 8, 4, 0], [20, 20, 8, 12, 4, 8],

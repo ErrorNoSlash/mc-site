@@ -66,7 +66,7 @@ function sizeText(bytes) {
     return (size >= 10 || unit === 0 ? Math.round(size) : size.toFixed(1)) + " " + units[unit];
 }
 
-// a small landscape that is always the same for the same name, a tree on one side and the sun on the other
+// a small landscape, always the same for the same name
 function worldThumb(name) {
     let seed = 0;
     for (const letter of name) seed = (seed * 31 + letter.charCodeAt(0)) >>> 0;
@@ -170,7 +170,7 @@ function openServer(key, opener) {
     showPopup("server", opener);
 }
 
-// a world on the page opens its server, the archived worlds row their list; by click or tap
+// a world opens its server, the archived row opens its list
 function openRow(row) {
     if (row.hasAttribute("data-archive")) showPopup("archive", row);
     else openServer(row.dataset.server, row);

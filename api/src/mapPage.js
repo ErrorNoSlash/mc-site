@@ -71,6 +71,15 @@ const css = `
     color-scheme: dark;
 }
 
+/* or a dark page fills the see-through frames of browser add-ons with white */
+:root > * {
+    color-scheme: only light;
+}
+
+input {
+    color-scheme: dark;
+}
+
 * {
     box-sizing: border-box;
     margin: 0;
