@@ -1,4 +1,4 @@
-// every setting comes from the environment (see the README)
+/*every setting comes from the environment (see the README)*/
 
 import path from "node:path";
 

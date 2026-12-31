@@ -109,7 +109,10 @@ void main() {
         vec2 uv = abs(n.y) > 0.5 ? lp.xz : (abs(n.x) > 0.5 ? lp.zy : lp.xy);
         vec2 tx = floor(min(uv, 0.999) * 16.0);
         float near = 1.0 - smoothstep(24.0, 60.0, vDepth);
-        float light = n.y > 0.5 ? 1.0 : n.y < -0.5 ? 0.55 : abs(n.x) > 0.5 ? 0.7 : 0.86;
+        // the side of the low sun is warm and light, the other one in its own shade
+        float toSun = abs(n.x) > 0.5 ? 0.5 + 0.5 * n.x * uKeyDir : 0.0;
+        float light = n.y > 0.5 ? 0.95 : n.y < -0.5 ? 0.45 : abs(n.x) > 0.5 ? mix(0.5, 1.05, toSun) : 0.72;
+        vec3 warm = mix(vec3(1.0), uGlow * 1.3, max(n.y, 0.0) * 0.3 + toSun * 0.6 + sunP * 0.3);
         float shade;
         if (vKind < 4.5) {
             // drawn leaves; the sides inside a crown are dark
@@ -121,11 +124,11 @@ void main() {
             // bark: a drawn picture, four logs high before it repeats
             float up = tx.y + mod(vTip, 4.0) * 16.0;
             col = mix(uBarkMid, texture2D(uBark, (vec2(tx.x, up) + 0.5) / vec2(16.0, 64.0)).rgb, near);
-            gl_FragColor = vec4(hazeOf(col * light * uLight, vDepth, sunP), 1.0);
+            gl_FragColor = vec4(hazeOf(col * light * warm * uLight, vDepth, sunP), 1.0);
             return;
         }
         col *= mix(0.8, shade, near) * light;
-        gl_FragColor = vec4(hazeOf(col * uLight, vDepth, sunP), 1.0);
+        gl_FragColor = vec4(hazeOf(col * warm * uLight, vDepth, sunP), 1.0);
         return;
     }
     if (vKind > 2.5) {
@@ -318,6 +321,6 @@ void main() {
     vec3 glow = uGlow * g * uGlowK + vec3(0.55, 0.65, 1.0) * gm;
     vec2 v = vUv - 0.5;
     float vig = smoothstep(0.35, 0.95, length(v * vec2(1.0, 1.15)) * 1.2) * 0.14;
-    gl_FragColor = vec4(glow * (1.0 - vig), vig);
+    gl_FragColor = vec4(glow * (1.0 - vig) + vec3(0.12, 0.03, 0.0) * vig, vig);
 }
 `;

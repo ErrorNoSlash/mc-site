@@ -1,4 +1,4 @@
-// Looks up a Java account by name, so typos are caught and the whitelist can match by UUID.
+/*looks up a Java account by name, so typos are caught and the whitelist can match by UUID*/
 
 import { readJsonAnswer } from "./safe.js";
 

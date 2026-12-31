@@ -47,7 +47,7 @@ function openBookFor(world, isNetwork, isOpening) {
     );
 }
 
-/*PICKING A BOOK: it leaves the shelf, flies to the middle and opens there; closing shuts the cover first*/
+// PICKING A BOOK: it leaves the shelf, flies to the middle and opens there; closing shuts the cover first
 const flyTime = 520;
 const shutTime = 400;
 let bookFlight = null; // the cover in the air

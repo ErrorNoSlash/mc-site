@@ -317,11 +317,11 @@
     }
 }
 
-/* NUMBERS: eight columns, two for the title and the switch; the overview under it splits at the same line, five and three */
+/* NUMBERS: eight columns, two for the title and the switch */
 .stats {
     grid-template-columns: minmax(0, 2fr) repeat(4, minmax(0, 1fr)) minmax(0, 2fr);
 
-    &>*+* {
+    & > *+* {
         border-left: var(--line-width) solid var(--admin-hair);
     }
 
@@ -525,7 +525,7 @@
     box-shadow: var(--bevel);
     animation: rise 0.4s var(--ease-out);
 
-    &>.head-button .head {
+    & > .head-button .head {
         width: 2.75rem;
         height: 2.75rem;
     }
@@ -715,7 +715,7 @@
     }
 
     /* logins line up on the right */
-    &>:nth-child(4) {
+    & > :nth-child(4) {
         text-align: right;
     }
 
@@ -776,7 +776,7 @@
     gap: 0.8rem;
     min-width: 0;
 
-    &>div {
+    & > div {
         min-width: 0;
         overflow: hidden;
         white-space: nowrap;
@@ -955,7 +955,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
 
-    &>*+* {
+    & > *+* {
         border-left: var(--line);
     }
 }
@@ -1057,7 +1057,7 @@
     }
 
     .overview-side,
-    .message-row>*+* {
+    .message-row > *+* {
         border-left: none;
         border-top: var(--line);
     }
@@ -1199,8 +1199,8 @@
 
         .cell-listed,
         .cell-logins,
-        &.is-head>:nth-child(3),
-        &.is-head>:nth-child(4) {
+        &.is-head > :nth-child(3),
+        &.is-head > :nth-child(4) {
             display: none;
         }
     }

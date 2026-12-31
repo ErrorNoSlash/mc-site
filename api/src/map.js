@@ -1,4 +1,4 @@
-// the map for players only: checks who you are, then passes the request on to BlueMap
+/*the map for players only: checks who you are, then passes the request on to BlueMap*/
 
 import crypto from "node:crypto";
 import fs from "node:fs";

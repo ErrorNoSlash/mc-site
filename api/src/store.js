@@ -1,4 +1,4 @@
-// requests, the whitelist and the history in small json files in DATA_DIR
+/*requests, the whitelist and the history in small json files in DATA_DIR*/
 
 import fs from "node:fs";
 import path from "node:path";

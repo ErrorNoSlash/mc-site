@@ -3,15 +3,7 @@
     height: 100svh;
     min-height: 0;
     overflow: hidden;
-}
 
-html:has(.home) {
-    height: 100%;
-    overflow: hidden;
-    font-size: clamp(11px, min(100vw / 100, 100svh / 55), 28px);
-}
-
-.home {
     .sheet {
         display: grid;
         grid-template: "logo" auto "menu" minmax(0, 1fr) "hud" auto / minmax(0, 1fr);
@@ -24,6 +16,12 @@ html:has(.home) {
     .logo {
         grid-area: logo;
     }
+}
+
+html:has(.home) {
+    height: 100%;
+    overflow: hidden;
+    font-size: clamp(11px, min(100vw / 100, 100svh / 55), 28px);
 }
 
 /* MENU */

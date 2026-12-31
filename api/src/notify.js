@@ -1,4 +1,4 @@
-// ntfy push for every new request, with Approve / Deny / Block buttons that work from the notification.
+/*ntfy push for every new request, with Approve / Deny / Block buttons that work from the notification*/
 
 import crypto from "node:crypto";
 import { config } from "./config.js";

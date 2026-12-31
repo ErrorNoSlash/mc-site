@@ -1,4 +1,4 @@
-// the whitelist api: status, requests and the admin, without dependencies
+/*the whitelist api: status, requests and the admin, without dependencies*/
 
 import dns from "node:dns/promises";
 import http from "node:http";

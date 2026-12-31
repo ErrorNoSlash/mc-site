@@ -1,4 +1,4 @@
-// pings the servers like the multiplayer screen does, except the archived ones
+/*pings the servers like the multiplayer screen does, except the archived ones*/
 
 import net from "node:net";
 import { config } from "./config.js";

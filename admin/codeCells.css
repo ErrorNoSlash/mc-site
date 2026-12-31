@@ -1,4 +1,4 @@
-/* THE LOGIN CODE: an inventory slot per character, the real field lies over them unseen (codeCells.js, also on the map) */
+/* LOGIN CODE: a slot per character, the real field lies over them unseen (codeCells.js) */
 .code-cells {
     position: relative;
     display: grid;

@@ -1,14 +1,14 @@
 /*the meadow behind the box, after "Still Sunset Meadow" by Originkit*/
 const meadowBox = document.querySelector(".meadow");
 const meadowSheet = meadowBox.parentElement;
-const meadowHour = 14.5;
+const meadowHour = 18; // sunset, the light of the original
 const meadowHorizon = 0.33;
 const meadowRound = 240; // seconds for one turn of the camera
 const meadowMaxPixels = 2200000;
 const meadowWind = 2;
 const meadowSpeed = 2;
 const meadowCloudSpeed = 0.0022;
-const meadowSunAt = -0.62;
+const meadowSunAt = -0.21; // left of the middle, it goes along with the camera so its light is always there
 const meadowHaze = 0.0085;
 const meadowBlur = 0.45;
 const meadowSpringRows = 28;
@@ -186,9 +186,9 @@ function startMeadow(gl) {
     }
     const shared = {
         uTime: 0, uClock: 0, uWind: meadowWind, uPush: springTexture, uBark: makePicture(64, drawBark()), uLeaves: makePicture(16, drawLeaves()), uBarkMid: hexColor("#5A442C"), uHazeK: meadowHaze, uHy: meadowHorizon,
-        uRim: hexColor("#F08A3C"), uDirt: hexColor("#74491E"), uDirt2: hexColor("#4E3212"), uTurf: hexColor("#4C7A34"), uTurf2: hexColor("#6C9A44"),
+        uRim: hexColor("#F4B040"), uDirt: hexColor("#74491E"), uDirt2: hexColor("#4E3212"), uTurf: hexColor("#4C7A34"), uTurf2: hexColor("#6C9A44"),
         uTile: meadowBlock * 1.6, uGDark: hexColor("#54240C"), uGMid: hexColor("#8A3E14"), uGFar: hexColor("#A65420"), uDapple: hexColor("#6E5A22"),
-        uSun: hexColor("#FFF7E8"), uSunSize: 0.05,
+        uSun: hexColor("#FFF7E8"), uSunSize: 0.065,
         viewMatrix: new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, -meadowEye, 0, 1])
     };
     let parts = [], turn = 0, cloudTurn = 0, focal = 1, builtSize = "", buildTimer = null;
@@ -307,15 +307,16 @@ function startMeadow(gl) {
             if (angle < -Math.PI) angle += 2 * Math.PI;
             if (Math.abs(angle) > half) return;
             gl.uniform2f(made.uTurn.place, Math.cos(angle), Math.sin(angle));
-            gl.uniform1f(made.uKeyDir.place, Math.sin(meadowSunAt - turn - angle));
+            gl.uniform1f(made.uKeyDir.place, Math.sin(meadowSunAt - angle));
             drawBlocks(part[name]);
         });
     }
 
-    // the sun stands still in the world, so it moves over the screen
+    // the world turns past the sun
     function placeSun() {
-        const angle = meadowSunAt - turn, aspect = shared.uAspect;
-        const across = Math.cos(angle) > 0.2 ? aspect / 2 + focal * Math.tan(angle) : -9;
+        const aspect = shared.uAspect;
+        // in narrow windows it stays in the picture
+        const across = Math.max(aspect / 2 + focal * Math.tan(meadowSunAt), aspect * 0.16);
         shared.uSunPos = [across, shared.uSunPos[1]];
         shared.uSunNdc = [across / aspect * 2 - 1, 1 - 2 * shared.uSunPos[1]];
         shared.uPan = turn * focal;

@@ -1,4 +1,4 @@
-// the 6-digit codes of the authenticator app (RFC 6238)
+/*the 6-digit codes of the authenticator app (RFC 6238)*/
 
 import crypto from "node:crypto";
 

@@ -1,4 +1,4 @@
-// small tools for input nobody vouches for: other programs' files, other servers' answers, addresses
+/*small tools for input nobody vouches for: other programs' files, other servers' answers, addresses*/
 
 import crypto from "node:crypto";
 import fs from "node:fs";

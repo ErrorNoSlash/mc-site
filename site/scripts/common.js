@@ -108,12 +108,6 @@ function pixelSvg(width, height, rects, label) {
     return svg;
 }
 
-// a server that was turned off on purpose
-function offText(off) {
-    const since = new Date(off.since).toLocaleDateString([], { day: "numeric", month: "short" });
-    return "turned off" + (off.reason ? ": " + off.reason : "") + " · since " + since;
-}
-
 // the five connection bars from the multiplayer screen
 function pingBars(online, latencyMs) {
     if (!online) return pingOff();

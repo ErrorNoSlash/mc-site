@@ -38,7 +38,7 @@ let messageDirty = false;
 let noticeTimer = null;
 let answerConfirm = null;
 
-/* login */
+// login
 
 function forgetOldToken() {
     try {
@@ -52,14 +52,14 @@ function adminApi(path, options = {}) {
     return api(path, { ...options, credentials: "include" });
 }
 
-/*the reason a call was turned away, in words for the login screen*/
+// the reason a call was turned away, in words for the login screen
 function loginProblem(error) {
     if (error.status === 403 && error.data && error.data.reason === "network") return "the admin only works from home or over the VPN";
     if (error.status === 429) return "too many wrong tries, wait a while";
     return error.message;
 }
 
-/*the login form asks for the authenticator code only when 2FA is set up on the API*/
+// the login form asks for the authenticator code only when 2FA is set up on the API
 async function askLoginOptions() {
     let needsCode = true;
     try {
@@ -91,7 +91,7 @@ function flash(message, isError) {
     noticeTimer = setTimeout(function () { notice.hidden = true; }, isError ? 7000 : 3000);
 }
 
-/*a confirm popup closed another way counts as "no"*/
+// a confirm popup closed another way counts as "no"
 document.addEventListener("popupchange", function (e) {
     if (e.detail.name === "confirm" || !answerConfirm) return;
     const resolve = answerConfirm;
@@ -99,7 +99,7 @@ document.addEventListener("popupchange", function (e) {
     resolve(false);
 });
 
-/*asks first, true for the yes button*/
+// asks first, true for the yes button
 function askConfirm(title, text, yesLabel) {
     confirmTitle.textContent = title;
     confirmText.textContent = text;
@@ -119,7 +119,7 @@ function closeConfirm(answer) {
     resolve(answer);
 }
 
-/* runs an admin action, shows what happened and reloads the lists */
+// runs an admin action, shows what happened and reloads the lists
 async function act(promise, success) {
     let ok = false;
     try {
@@ -138,7 +138,7 @@ async function act(promise, success) {
     return ok;
 }
 
-/* rows */
+// rows
 
 function timeAgo(iso) {
     const seconds = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
@@ -151,7 +151,7 @@ function timeAgo(iso) {
     return Math.round(hours / 24) + " days ago";
 }
 
-/*a head that opens its player (headButton is in common.js)*/
+// a head that opens its player (headButton is in common.js)
 function entryHead(entry) {
     return headButton(entry.name, entry.edition === "java" ? entry.uuid : null, function () {
         showPlayer(entry.edition, entry.name, entry.uuid);
@@ -162,7 +162,7 @@ function editionTag(edition) {
     return h("span", { class: "tag" }, edition);
 }
 
-/*a line icon from the sprite in index.html*/
+// a line icon from the sprite in index.html
 function icon(name) {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("class", "icon");
@@ -173,17 +173,17 @@ function icon(name) {
     return svg;
 }
 
-/*a button that is only an icon, its words in the tooltip and for screen readers*/
+// a button that is only an icon, its words in the tooltip and for screen readers
 function iconButton(name, label, onclick) {
     return h("button", { class: "icon-button", type: "button", title: label, "aria-label": label, onclick: onclick }, icon(name));
 }
 
-/*the players listed by name, so a note or a Bedrock name can be matched against them*/
+// the players listed by name, so a note or a Bedrock name can be matched against them
 function listedNames() {
     return overview.whitelist.players.map(function (player) { return player.name; });
 }
 
-/*a card in "needs you", the safe button first*/
+// a card in "needs you", the safe button first
 function needCard(entry, kind, sub, extra, buttons) {
     return h("article", { class: "need-card is-" + kind.replace(/\W+/g, "-") },
         entryHead(entry),
@@ -196,7 +196,7 @@ function needCard(entry, kind, sub, extra, buttons) {
     );
 }
 
-/*a waiting request with what helps to decide*/
+// a waiting request with what helps to decide
 function requestCard(request) {
     const sub = ["asked " + timeAgo(request.createdAt)];
     const earlier = overview.requests.filter(function (item) {
@@ -233,7 +233,7 @@ function requestCard(request) {
     ]);
 }
 
-/*asks first, then blacklists and kicks them*/
+// asks first, then blacklists and kicks them
 async function block(name, body) {
     const sure = await askConfirm("Blacklist " + name + "?",
         "They come off the whitelist, any request is declined, and they can't join or ask again (whitelist on or off). If they're online they get kicked.",
@@ -246,18 +246,18 @@ function unblock(player) {
     return act(adminApi("/api/admin/blocked/" + encodeURIComponent(player.key), { method: "DELETE" }), player.name + " is off the blacklist");
 }
 
-/*takes a player off the whitelist (gooeyDelete.js asked already)*/
+// takes a player off the whitelist (gooeyDelete.js asked already)
 function removePlayer(player) {
     showPopup("");
     act(adminApi("/api/admin/players/" + encodeURIComponent(player.key), { method: "DELETE" }), player.name + " removed");
 }
 
-/*"1 login", "3 logins"*/
+// "1 login", "3 logins"
 function loginCount(logins) {
     return logins + (logins === 1 ? " login" : " logins");
 }
 
-/*what the seen list knows about a listed player: when they last played and how often*/
+// what the seen list knows about a listed player: when they last played and how often
 function seenFor(player) {
     return overview.seen.find(function (entry) {
         if (player.edition === "java") return entry.uuid === player.uuid;
@@ -265,7 +265,7 @@ function seenFor(player) {
     });
 }
 
-/*the world everyone is in, by lower-case name; in no world means the lobby*/
+// the world everyone is in, by lower-case name; in no world means the lobby
 function whereIsEveryone() {
     const where = new Map();
     const status = overview.status;
@@ -279,7 +279,7 @@ function whereIsEveryone() {
     return where;
 }
 
-/*a table row: the head and name, then the columns the header names*/
+// a table row: the head and name, then the columns the header names
 function tableRow(entry, cells, actions) {
     return h("div", { class: "player-row", role: "row" },
         // head + name, like a player in the tab list
@@ -289,7 +289,7 @@ function tableRow(entry, cells, actions) {
     );
 }
 
-/*a listed player: where, since when and how often*/
+// a listed player: where, since when and how often
 function listedRow(player, where) {
     const seen = seenFor(player);
     const world = where.get(player.name.toLowerCase());
@@ -305,7 +305,7 @@ function listedRow(player, where) {
     ]);
 }
 
-/*a blacklisted player: since when, why, and the way back*/
+// a blacklisted player: since when, why, and the way back
 function blockedRow(player) {
     return tableRow(player, [
         ["where", h("span", null, "blacklisted " + timeAgo(player.blockedAt))],
@@ -316,7 +316,7 @@ function blockedRow(player) {
     ]);
 }
 
-/*the table's header line, the same columns as the rows*/
+// the table's header line, the same columns as the rows
 function tableHead(isBlacklist) {
     return h("div", { class: "player-row is-head", role: "row" },
         ...["player", isBlacklist ? "since" : "last seen", isBlacklist ? "why" : "listed", isBlacklist ? "" : "logins", ""].map(function (name) {
@@ -325,7 +325,7 @@ function tableHead(isBlacklist) {
     );
 }
 
-/*the players the filter and the search leave, sorted by name (online ones first)*/
+// the players the filter and the search leave, sorted by name (online ones first)
 function shownPlayers(where) {
     const search = searchBox.value.trim().toLowerCase();
     const source = playerFilter === "blacklist" ? (overview.whitelist.blocked || []) : overview.whitelist.players;
@@ -340,7 +340,7 @@ function shownPlayers(where) {
     });
 }
 
-/*the table for the filter that is on*/
+// the table for the filter that is on
 function renderPlayers() {
     const where = whereIsEveryone();
     const isBlacklist = playerFilter === "blacklist";
@@ -360,17 +360,17 @@ function addSeen(entry) {
     });
 }
 
-/*on the "seen, not listed" list*/
+// on the "seen, not listed" list
 function stillUnlisted(entry) {
     return !entry.listed && !entry.blocked && !entry.deleted;
 }
 
-/*takes someone off the seen list until they try again*/
+// takes someone off the seen list until they try again
 function deleteSeen(entry) {
     return act(adminApi("/api/admin/seen/" + encodeURIComponent(entry.uuid), { method: "DELETE" }), entry.name + " deleted until they try again");
 }
 
-/*someone who joined without being listed: add, delete or block*/
+// someone who joined without being listed: add, delete or block
 function seenCard(entry) {
     const tries = entry.turnedAway ? entry.logins + (entry.logins === 1 ? " try" : " tries") : loginCount(entry.logins);
     const sub = [tries, "last " + timeAgo(entry.lastSeen)];
@@ -389,7 +389,7 @@ function seenCard(entry) {
     ]);
 }
 
-/* history */
+// history
 
 const historyText = {
     "added": function (entry) { return [h("b", null, entry.name), " added ", h("small", null, entry.source === "seen" ? "from the seen list" : "by hand")]; },
@@ -407,7 +407,7 @@ const historyText = {
     "message reset": function () { return ["kick message back to the default"]; }
 };
 
-/*a denied request can still be approved or forgotten*/
+// a denied request can still be approved or forgotten
 function deniedActions(entry) {
     const request = overview.requests.find(function (item) { return item.id === entry.requestId; });
     if (!request || request.status !== "denied") return null;
@@ -427,7 +427,7 @@ const historyIcons = {
     "message changed": "pen", "message reset": "pen"
 };
 
-/*one line; only the newest line about a request (the list is newest first) gets its buttons*/
+// one line; only the newest line about a request (the list is newest first) gets its buttons
 function historyRow(entry, isNewestForRequest) {
     const text = historyText[entry.action] ? historyText[entry.action](entry) : [entry.action];
     const time = new Date(entry.at);
@@ -439,9 +439,9 @@ function historyRow(entry, isNewestForRequest) {
     );
 }
 
-/* the player popup */
+// the player popup
 
-/*everything the lists already know about one player*/
+// everything the lists already know about one player
 function playerInfo(edition, name, uuid) {
     const lowerName = name.toLowerCase();
     function isThem(item) {
@@ -542,7 +542,7 @@ function showPlayer(edition, name, uuid) {
     showPopup("player");
 }
 
-/*"today", "yesterday" or the date*/
+// "today", "yesterday" or the date
 function dayName(at) {
     const day = new Date(at), yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
@@ -551,7 +551,7 @@ function dayName(at) {
     return day.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
 }
 
-/*the lines, with the day above the first one of each day*/
+// the lines, with the day above the first one of each day
 function historyRows(activity) {
     const requestsShown = new Set();
     let lastDay = "";
@@ -565,7 +565,7 @@ function historyRows(activity) {
     });
 }
 
-/*KICK MESSAGE PREVIEW: the MiniMessage tags the plugin knows*/
+// KICK MESSAGE PREVIEW: the MiniMessage tags the plugin knows
 
 const minecraftColors = {
     black: "#000000", dark_blue: "#0000aa", dark_green: "#00aa00", dark_aqua: "#00aaaa",
@@ -580,7 +580,7 @@ const minecraftStyles = {
     strikethrough: "text-decoration:line-through", st: "text-decoration:line-through"
 };
 
-/*one tag as a bit of css, or nothing when the preview doesn't know it*/
+// one tag as a bit of css, or nothing when the preview doesn't know it
 function tagStyle(tag) {
     const name = tag.replace(/^color:/, "");
     if (minecraftColors[name]) return "color:" + minecraftColors[name];
@@ -624,9 +624,9 @@ function fill(id, rows, emptyText) {
     list.replaceChildren(...(rows.length ? rows : [empty]));
 }
 
-/* render */
+// render
 
-/*a world: up, turned off or not answering*/
+// a world: up, turned off or not answering
 function worldCard(server) {
     const names = (server.players && server.players.names) || [];
     const state = server.online ? "up" : server.off ? "off" : "down";
@@ -646,7 +646,7 @@ function worldCard(server) {
     );
 }
 
-/*the worlds, then the lobby: whoever is on the network but in no world's list*/
+// the worlds, then the lobby: whoever is on the network but in no world's list
 function renderWorlds() {
     const status = overview.status;
     const list = document.querySelector("#world-list");
@@ -666,13 +666,13 @@ function renderWorlds() {
     document.querySelector("#worlds-updated").textContent = "live · " + timeAgo(status.updatedAt);
 }
 
-/*a number at the top and the short line under it*/
+// a number at the top and the short line under it
 function setStat(id, value, hint) {
     document.querySelector("#stat-" + id).textContent = value;
     document.querySelector("#hint-" + id).textContent = hint;
 }
 
-/*only redraws when something changed, or once a minute for the "min ago" texts*/
+// only redraws when something changed, or once a minute for the "min ago" texts
 function render(data) {
     document.querySelector("#refreshed").textContent = "refreshed " + new Date().toLocaleTimeString();
     const key = JSON.stringify(data) + Math.floor(Date.now() / 60000);
@@ -740,7 +740,7 @@ function render(data) {
     renderSecurity(data.security);
 }
 
-/*the footer's line: when and from where the login before this one was, and how many are open*/
+// the footer's line: when and from where the login before this one was, and how many are open
 function renderSecurity(security) {
     if (!security) return;
     const before = security.previousLogin;
@@ -750,7 +750,7 @@ function renderSecurity(security) {
         + (security.twoFactor ? " · 2FA on" : " · 2FA off");
 }
 
-/*loads everything, auto refreshes don't keep an unused login alive*/
+// loads everything, auto refreshes don't keep an unused login alive
 async function load(auto) {
     try {
         render(await adminApi("/api/admin/overview" + (auto ? "?auto=1" : "")));
@@ -772,7 +772,7 @@ async function load(auto) {
     }
 }
 
-/* events */
+// events
 
 loginForm.addEventListener("submit", async function (e) {
     e.preventDefault();
@@ -809,7 +809,7 @@ logoutButton.addEventListener("click", async function () {
     showLogin();
 });
 
-/* ends every login, on every device: for a login you don't remember */
+// ends every login, on every device: for a login you don't remember
 document.querySelector("#logout-everywhere").addEventListener("click", async function () {
     const open = overview && overview.security ? overview.security.sessions : 0;
     const text = (open > 1 ? open + " logins are open. " : "") + "Every device is logged out, this one too, and needs the token again.";
@@ -825,7 +825,7 @@ document.querySelector("#logout-everywhere").addEventListener("click", async fun
     showLogin("logged out everywhere");
 });
 
-/* the switch asks first, both ways */
+// the switch asks first, both ways
 enforceButton.addEventListener("click", async function () {
     if (!overview) return;
     const turnOn = !overview.whitelist.enforced;
@@ -847,7 +847,7 @@ enforceButton.addEventListener("click", async function () {
     act(adminApi("/api/admin/settings", { method: "PUT", body: { enforced: turnOn } }), "whitelist " + (turnOn ? "on" : "off"));
 });
 
-/*adds to the list that is showing, the whitelist or the blacklist*/
+// adds to the list that is showing, the whitelist or the blacklist
 addForm.addEventListener("submit", async function (e) {
     e.preventDefault();
     const name = addForm.elements.name.value.trim();
@@ -861,7 +861,7 @@ addForm.addEventListener("submit", async function (e) {
     }
 });
 
-/* java / bedrock: the pills in the form set the hidden edition field */
+// java / bedrock: the pills in the form set the hidden edition field
 document.querySelectorAll(".edition-switch [data-edition]").forEach(function (pill, index, all) {
     pill.addEventListener("click", function () {
         addForm.elements.edition.value = pill.dataset.edition;
@@ -869,7 +869,7 @@ document.querySelectorAll(".edition-switch [data-edition]").forEach(function (pi
     });
 });
 
-/*the filters above the table, the last one is the blacklist*/
+// the filters above the table, the last one is the blacklist
 filterButtons.forEach(function (button) {
     button.addEventListener("click", function () {
         playerFilter = button.dataset.filter;
@@ -882,13 +882,13 @@ filterButtons.forEach(function (button) {
     });
 });
 
-/* the search narrows the table as you type, from any page */
+// the search narrows the table as you type, from any page
 searchBox.addEventListener("input", function () {
     if (adminView.dataset.page !== "overview") showPage("overview");
     if (overview) renderPlayers();
 });
 
-/* "/" jumps to the search, unless you're typing somewhere */
+// "/" jumps to the search, unless you're typing somewhere
 document.addEventListener("keydown", function (e) {
     if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || adminView.hidden) return;
     if (e.target.closest("input, textarea, [contenteditable]")) return;
@@ -896,7 +896,7 @@ document.addEventListener("keydown", function (e) {
     openSearch(true);
 });
 
-/*the search: one button that stretches into a field, empty it closes again*/
+// the search: one button that stretches into a field, empty it closes again
 const searchFrame = document.querySelector("#search-box");
 const searchButton = document.querySelector("#search-button");
 const searchSize = 36;
@@ -955,7 +955,7 @@ document.querySelector("#ntfy-test").addEventListener("click", function () {
     act(adminApi("/api/admin/test-notification", { method: "POST" }), "test notification sent, check your phone");
 });
 
-/* the preview follows every key */
+// the preview follows every key
 messageBox.addEventListener("input", function () {
     messageDirty = true;
     renderMessagePreview();
@@ -975,7 +975,7 @@ document.querySelector("#message-reset").addEventListener("click", function () {
     act(adminApi("/api/admin/settings", { method: "PUT", body: { message: "" } }), "back to the default message");
 });
 
-/*the pages under the menu*/
+// the pages under the menu
 function showPage(page) {
     adminView.dataset.page = page;
     pageTabs.forEach(function (tab) {
@@ -987,13 +987,13 @@ document.querySelectorAll("[data-show]").forEach(function (button) {
     button.addEventListener("click", function () { showPage(button.dataset.show); });
 });
 
-/* the confirm question's answers (closing is popup.js) */
+// the confirm question's answers (closing is popup.js)
 veil.addEventListener("click", function (e) {
     const answer = e.target.closest("[data-answer]");
     if (answer) closeConfirm(answer.dataset.answer === "yes");
 });
 
-/* start */
+// start
 
 setTitleWord("ADMIN");
 forgetOldToken();
