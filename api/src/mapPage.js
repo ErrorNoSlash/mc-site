@@ -88,7 +88,7 @@ body {
     text-shadow: 0.125em 0.125em 0 rgb(0 0 0 / 0.55);
 }
 
-// the world drifts by, slowly
+/* the world drifts by, slowly */
 .world {
     position: fixed;
     inset: -6%;
@@ -106,7 +106,7 @@ body::before {
     background: radial-gradient(rgb(10 11 15 / 0.25), rgb(10 11 15 / 0.72));
 }
 
-// the window
+/* the window */
 main {
     width: min(100%, 27rem);
     border: 3px solid #000;
@@ -155,7 +155,7 @@ form {
     gap: 0.6rem;
 }
 
-// 16px or more stops phones from zooming in
+/* 16px or more stops phones from zooming in */
 input,
 button,
 a {
@@ -227,7 +227,7 @@ a {
     }
 }
 
-// the slots show once their script runs, without it there is one plain field
+/* the slots show once their script runs, without it there is one plain field */
 .code-cells {
     --cells: 8;
     gap: 0.25rem;
