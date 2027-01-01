@@ -137,7 +137,7 @@ function flyBook(book, onShelf, leaving, isPicked, done) {
     leaving.classList.add("is-leaving");
     book.style.visibility = "hidden";
     const timing = { duration: flyTime + (isLying ? turnTime : 0), fill: "both" };
-    const flight = cover.animate(flightFrames(from, to, isLying, !book.classList.contains("is-up")), { ...timing, direction: isPicked ? "normal" : "reverse" });
+    const flight = cover.animate(flightFrames(from, to, isLying, !book.matches(".is-up, .is-asleep")), { ...timing, direction: isPicked ? "normal" : "reverse" });
     flight.onfinish = function () {
         endFlight();
         done();

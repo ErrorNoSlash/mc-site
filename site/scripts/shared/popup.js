@@ -38,7 +38,8 @@ function showPopup(name, opener, keepFocus) {
     });
     document.dispatchEvent(new CustomEvent("popupchange", { detail: { name: popupName } }));
 
-    if (panel) focusInPopup(panel.querySelector("[data-autofocus]") || panel.querySelector("[data-close]"), 30);
+    // a field with the focus opens the keyboard of a phone
+    if (panel) focusInPopup(panel.querySelector(isTouchScreen() ? "button[data-autofocus]" : "[data-autofocus]") || panel.querySelector("[data-close]"), 30);
     else if (popupOpener && !keepFocus) popupOpener.focus({ preventScroll: true });
 }
 

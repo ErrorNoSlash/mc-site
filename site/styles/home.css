@@ -106,12 +106,12 @@ html:has(.home) {
     }
 
     &::after {
-        content: "copy";
+        content: var(--copy);
         flex: none;
     }
 
     &::before {
-        content: "copied!";
+        content: var(--copied);
         position: absolute;
         right: 0.7rem;
         color: #ffff55;
@@ -148,6 +148,11 @@ html:has(.home) {
 }
 
 /* the qr code stands next to the worlds */
+.menu .is-lang {
+    display: grid;
+    place-items: center;
+}
+
 .menu .is-qr svg {
     padding: 0.3rem;
     fill: currentColor;

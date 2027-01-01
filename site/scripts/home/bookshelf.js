@@ -25,7 +25,7 @@ function bookFront(world, picture = worldThumb(world.name)) {
 
 function makeBook(world) {
     const [state] = bookLines(world);
-    const kind = world.archivedAt ? " is-archived" : world.online ? " is-up" : "";
+    const kind = world.archivedAt ? " is-archived" : world.online ? " is-up" : world.asleep ? " is-asleep" : "";
     return h("button", { class: "book" + kind, type: "button", "data-name": world.name, "data-server": world.name, style: "--spine: " + bookColor(world.name), "aria-label": world.name + ", " + state },
         h("span", { class: "book-turn" },
             h("span", { class: "book-spine" }, h("b", null, world.name), h("i", { class: "gem" })),

@@ -17,12 +17,15 @@ try {
     const pageUrl = new URL(location.href);
     const navigation = performance.getEntriesByType("navigation")[0];
 
-    if (pageUrl.searchParams.get("via") === "curtain") {
-        html.classList.add("is-arriving");
+    const via = pageUrl.searchParams.get("via");
+
+    if (via) {
+        if (via === "curtain") html.classList.add("is-arriving");
         pageUrl.searchParams.delete("via");
         history.replaceState(history.state, "", pageUrl.pathname + pageUrl.search + pageUrl.hash);
     }
-    if (navigation && navigation.type === "back_forward") html.classList.add("has-loaded");
+    // back from the world map or with the back button: the preloader once more, but quick
+    if (via === "map" || navigation && navigation.type === "back_forward") html.dataset.time = 500;
     if (sessionStorage.getItem("worldSeen")) html.classList.add("has-loaded");
     if (sessionStorage.getItem("pageTransition")) html.classList.add("is-arriving");
     if (localStorage.getItem("worldSeen")) html.classList.add("has-loaded");
@@ -31,7 +34,7 @@ try {
 // only the pages with a cover can show the preloader
 if (document.documentElement.hasAttribute("data-cover")) {
     const list = document.documentElement.classList;
-    if (!list.contains("has-loaded") && !list.contains("is-arriving")) list.add("is-loading");
+    if ((!list.contains("has-loaded") || document.documentElement.dataset.time) && !list.contains("is-arriving")) list.add("is-loading");
     if (list.contains("is-loading") || list.contains("is-arriving")) list.add("is-covered");
 }
 

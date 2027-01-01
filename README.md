@@ -92,7 +92,7 @@ Subscribe to `mc-whitelist` in the ntfy app, then press **test** on the admin pa
 
 **6. Turn it on.** Open [`mc-api.errornoslash.be/admin/`](https://mc-api.errornoslash.be/admin/) (home network or Tailscale only: anywhere else it doesn't exist), paste the token (`sops -d --extract '["WHITELIST_ADMIN_TOKEN"]' ~/nixos-config/secrets.yaml`), add yourself, let the regulars join once, press **add all**, then switch **OFF** to **ON**.
 
-**Deploy.** The site is served with GitHub Pages: **Settings → Pages → Source: GitHub Actions**, custom domain `join.errornoslash.be`, plus a DNS `CNAME` record (DNS only) pointing `join` at `errornoslash.github.io`. Every push to `site/` deploys it; [`assets/pack.py`](assets/pack.py) first turns the scripts and styles of every page into one small file each.
+**Deploy.** The site is served with GitHub Pages: **Settings → Pages → Source: GitHub Actions**, custom domain `join.errornoslash.be`, plus a DNS `CNAME` record (DNS only) pointing `join` at `errornoslash.github.io`. Every push to `site/` deploys it; [`assets/languages.py`](assets/languages.py) first makes the Dutch pages (`/`, the English ones go to `/en/`), then [`assets/pack.py`](assets/pack.py) turns the scripts and styles of every page into one small file each.
 
 </details>
 
@@ -136,8 +136,10 @@ A rank later on: `ranks.fish NAME admin` (or `mod`, `regular`, `member`). Surviv
 | to change         | edit                                                                |
 | ----------------- | ------------------------------------------------------------------- |
 | the addresses     | `site/scripts/shared/config.js` (API, Java and Bedrock addresses)          |
+| a text            | the page or script (English) and the same line in `assets/words.txt`, with its Dutch version on the line below it |
 | the splash texts  | the `splashes` list in `site/scripts/shared/config.js`                     |
 | the books on the shelf | `bookColors` in `site/scripts/home/bookshelf.js`, the size at `.shelf` in `site/styles/style.css` |
+| the preloader     | the constants at the top of `site/scripts/shared/preloader.js`; back from the world map or with the back button it plays again, quicker (`500` in `firstPaint.js`) |
 | the meadow        | the constants at the top of `site/scripts/meadow/meadowScene.js`           |
 | grass and trees   | `meadowColors` and `treeLeaves` in `site/scripts/meadow/meadowWorld.js`         |
 | the title screen  | `site/styles/home.css`                                               |
@@ -225,7 +227,7 @@ A rank later on: `ranks.fish NAME admin` (or `mod`, `regular`, `member`). Surviv
 | `ARCHIVED_FILE`             | `/archived/archived.txt`    | the archived worlds, written by `mc-backup` (read-only) |
 | `OFF_FILE`                  | `off.txt` next to it        | servers turned off on purpose, written by `mc-off` (read-only) |
 | `STATUS_SERVERS`            | `DS Network=velocity:25565` | `name=host:port, …`; the first is the proxy      |
-| `SLEEPING_WORLDS`           |                             | worlds that stop while nobody plays, shown as asleep |
+| `SLEEPING_WORLDS`           |                             | worlds that stop while nobody plays, shown with three z's, and joining wakes them |
 | `MAP_UPSTREAM`              | `http://mc-survival:8100`   | where BlueMap answers                            |
 | `MAP_DAYS`                  | `30`                        | how long a login on the map lasts                |
 | `STATUS_CACHE_SECONDS`      | `15`                        | how often the servers are pinged at most         |
@@ -281,7 +283,7 @@ A server you only want off for a while: `mc-off anarchy back in december` ([`ser
 ├── api/                  # the whitelist API (Node 26, no dependencies) + Dockerfile
 ├── velocity-plugin/      # the DS Whitelist plugin (Velocity 4, Java 25)
 ├── server/               # your Minecraft compose with the API added, its scripts (ranks.fish, ...) and config/ (tab list, chat, commands)
-├── assets/               # this README's SVGs (build.py, its inputs in src/), and pack.py for the deploy
+├── assets/               # this README's SVGs (build.py, its inputs in src/), words.txt with every text in English and Dutch, languages.py and pack.py for the deploy
 └── .github/              # deploy + plugin workflows, Dependabot
 ```
 

@@ -116,6 +116,12 @@ function pageBehind(target) {
     return url.pathname === location.pathname ? "" : url.href;
 }
 
+// the other pages come in while the preloader plays
+if (htmlElement.classList.contains("is-loading")) document.querySelectorAll("a[href]").forEach(function (link) {
+    const url = pageBehind(link);
+    if (url) fetchPage(url);
+});
+
 document.addEventListener("click", function (e) {
     if (e.defaultPrevented || e.button !== 0) return;
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

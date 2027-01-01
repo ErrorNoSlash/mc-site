@@ -1,6 +1,6 @@
 /*how a preloader counts: to 95, then it waits for the page; the browser plays it, so a busy page can't stop it*/
 const coverNumber = document.querySelector("#cover-number");
-const loadTime = 2200;
+const loadTime = Number(htmlElement.dataset.time || 2200);
 const loadLimit = 3000; // longer than this it doesn't wait
 const loadPause = 0.95;
 const loadStep = 33;
@@ -15,9 +15,9 @@ const pageLoaded = new Promise(function (resolve) {
 
 // never shows it again in this browser
 function rememberPreloader(key) {
-    [sessionStorage, localStorage].forEach(function (storage) {
+    ["sessionStorage", "localStorage"].forEach(function (name) {
         try {
-            storage.setItem(key, "true");
+            window[name].setItem(key, "true");
         } catch (error) { }
     });
 }
@@ -64,6 +64,9 @@ function showSteps(box, texts, time) {
 
 // plays the loading in two parts, timeOf says when something is loaded
 async function playLoading(play) {
+    // what would come in later comes now, and the count waits for it
+    document.querySelectorAll("img[loading=lazy]").forEach(function (picture) { picture.loading = "eager"; });
+    loadFonts();
     const pause = momentOf(loadPause);
     for (const [from, to] of [[0, pause], [pause, 1]]) {
         if (from) await pageLoaded;

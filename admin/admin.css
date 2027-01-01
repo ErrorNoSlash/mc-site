@@ -812,7 +812,7 @@
         color: var(--admin-quiet);
     }
 
-    &:is(.is-off, .is-down) .world-state {
+    &:is(.is-off, .is-down, .is-asleep) .world-state {
         white-space: normal;
     }
 }

@@ -36,13 +36,13 @@ function playersText(server) {
 }
 
 function worldState(server) {
-    return server.name + " · " + [worldWord(server), playersText(server)].filter(Boolean).join(" ");
+    return server.name + " · " + [worldWord(server), server.asleep ? "· join to wake it" : playersText(server)].filter(Boolean).join(" ");
 }
 
 // one world in the menu, with a gem that shows if it is up; it opens its popup (panels.js)
 function worldButton(server) {
     const state = worldState(server);
-    return h("button", { class: "mc-button world" + (server.online ? "" : " is-down"), type: "button", "data-server": server.name, "data-name": state, "aria-label": state },
+    return h("button", { class: "mc-button world" + (server.online ? "" : server.asleep ? " is-asleep" : " is-down"), type: "button", "data-server": server.name, "data-name": state, "aria-label": state },
         worldThumb(server.name), h("i", { class: "gem" }));
 }
 

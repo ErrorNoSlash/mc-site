@@ -12,7 +12,7 @@ const site = {
     bedrockPort: 19132,
 
     // the "ds/" logo and the footer link
-    contactUrl: "https://contact.errornoslash.be",
+    contactUrl: "https://contact.errornoslash.be/en/",
 
     // how often the status refreshes (seconds)
     refreshSeconds: 30,

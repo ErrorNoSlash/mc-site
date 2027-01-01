@@ -1,0 +1,473 @@
+The texts of the site with their translation. Two lines belong together: first as it stands in the page, then in the other language.
+Changed a text in a page? Change it here too. The deploy warns about a text that is missing here, the page then shows the original.
+
+## settings: the language of the pages in the repo, then the language at the normal address
+en nl
+
+## pages
+DS Network · not found
+DS Network · niet gevonden
+
+turn your phone upright
+draai je telefoon rechtop
+
+[ this site is made for portrait ]
+[ deze site is gemaakt voor staand ]
+
+World Not Found
+Wereld Niet Gevonden
+
+This page does not exist. Maybe a typo in the address, or it moved.
+Deze pagina bestaat niet. Misschien een typfout in het adres, of ze is verhuisd.
+
+Back To The Server
+Terug Naar De Server
+
+This page does not exist.
+Deze pagina bestaat niet.
+
+now with bedrock!
+nu ook met bedrock!
+
+Ask To Join
+Vraag Toegang
+
+World Map
+Wereldkaart
+
+asking every world how it's doing
+elke wereld even vragen hoe het gaat
+
+Already Asked?
+Al Gevraagd?
+
+pinging
+aan het pingen
+
+Java + Bedrock, port
+Java + Bedrock, poort
+
+Not an official Minecraft product
+Geen officieel Minecraft-product
+
+already asked?
+al gevraagd?
+
+edition
+editie
+
+java username
+java-gebruikersnaam
+
+exactly as it shows in the game
+precies zoals in het spel
+
+who are you?
+wie ben je?
+
+who invited you, or your discord name
+wie nodigde je uit, of je discord-naam
+
+send request
+verstuur aanvraag
+
+GO &gt;
+GA &gt;
+
+GO
+GA
+
+Play Multiplayer
+Speel Multiplayer
+
+Join Server
+Ga Naar Server
+
+Refresh
+Vernieuw
+
+Done
+Klaar
+
+Made By Dias
+Gemaakt Door Dias
+
+Archived Worlds
+Gearchiveerde Werelden
+
+Archived worlds
+Gearchiveerde werelden
+
+Worlds nobody plays any more, packed away so nothing built there gets lost.
+Werelden waar niemand nog speelt, netjes ingepakt zodat niets wat er gebouwd is verloren gaat.
+
+Server List
+Serverlijst
+
+Player
+Speler
+
+DS Network, a small whitelisted Minecraft server for Java and Bedrock. See if it's online and ask to join.
+DS Network, een kleine Minecraft-server met whitelist voor Java en Bedrock. Kijk of hij online is en vraag toegang.
+
+A small whitelisted Minecraft server for Java and Bedrock. See who's online and ask to join.
+Een kleine Minecraft-server met whitelist voor Java en Bedrock. Kijk wie er online is en vraag toegang.
+
+en_GB
+nl_BE
+
+A blocky autumn meadow with the address of the server, mc.errornoslash.be
+Een herfstweide van blokken met het adres van de server, mc.errornoslash.be
+
+Show a QR code of this page
+Toon een QR-code van deze pagina
+
+QR code
+QR-code
+
+Scan me to join on another phone
+Scan mij om op een andere telefoon te joinen
+
+Players online
+Spelers online
+
+Close
+Sluiten
+
+Worlds
+Werelden
+
+DS Network · no mail app
+DS Network · geen mail-app
+
+No Mail App Answered
+Geen Mail-App Gaf Antwoord
+
+Copy my address,
+Kopieer mijn adres,
+
+, into the webmail you already use, or install a free, open-source mail app.
+, naar de webmail die je al gebruikt, of installeer een gratis, open-source mail-app.
+
+Copy Address
+Kopieer Adres
+
+Try Again
+Opnieuw
+
+No mail app opened. Copy the address instead.
+Er opende geen mail-app. Kopieer dan het adres.
+
+NO MAIL
+GEEN MAIL
+
+Copied!
+Gekopieerd!
+
+DS Network · JavaScript is off
+DS Network · JavaScript staat uit
+
+JavaScript Is Off
+JavaScript Staat Uit
+
+The live status and the form to ask to join need JavaScript. Turn it on and reload.
+De live status en het formulier om toegang te vragen hebben JavaScript nodig. Zet het aan en laad opnieuw.
+
+Already on the whitelist? The address is
+Sta je al op de whitelist? Het adres is
+
+(Bedrock port 19132).
+(Bedrock-poort 19132).
+
+Reload
+Laad Opnieuw
+
+This page shows when JavaScript is off.
+Deze pagina verschijnt als JavaScript uit staat.
+
+NO JS
+GEEN JS
+
+## scripts
+const apiWords = [];
+const apiWords = [["Pick Java or Bedrock.", "kies Java of Bedrock."], ["Java names are 3 to 16 letters, numbers or underscores.", "Java-namen zijn 3 tot 16 letters, cijfers of lage streepjes."], ["Could not check that name with Mojang right now. Try again in a minute.", "Mojang kan die naam nu niet controleren. Probeer het over een minuut opnieuw."], ["There is no Java account called", "er is geen Java-account met de naam"], ["Gamertags are up to 16 letters, numbers and spaces.", "gamertags zijn hoogstens 16 letters, cijfers en spaties."], ["Say who you are: who invited you, or your Discord name.", "zeg wie je bent: wie nodigde je uit, of je Discord-naam."], ["Your last request was declined. Get in touch if you think that's a mistake.", "je vorige aanvraag is geweigerd. Laat iets weten als dat een vergissing is."], ["Too many requests are waiting right now. Try again later.", "er wachten nu te veel aanvragen. Probeer het later opnieuw."], ["Slow down a little and try again later.", "rustig aan, probeer het later opnieuw."], ["Give a name.", "vul een naam in."], ["Something broke on our side.", "er ging iets stuk aan onze kant."]];
+
+"can't reach the server API right now"
+"de server is nu niet te bereiken"
+
+"something went wrong ("
+"er ging iets mis ("
+
+return "archived";
+return "gearchiveerd";
+
+return "turned off";
+return "uitgezet";
+
+world.asleep ? "asleep" : "down"
+world.asleep ? "slaapt" : "offline"
+
+" of 5 bars, "
+" van 5 streepjes, "
+
+"not answering"
+"geen antwoord"
+
+"About " + name
+"Over " + name
+
+"The address everyone joins: one network that holds the worlds below, for Java and Bedrock alike."
+"Het adres waar iedereen op speelt: één netwerk met de werelden hieronder, voor Java en Bedrock samen."
+
+"The main world: plain survival with friends. Build, explore, and leave other people's things alone."
+"De hoofdwereld: gewoon survival met vrienden. Bouw, ontdek, en blijf van de spullen van anderen af."
+
+"The previous survival world, kept up so nothing built there gets lost."
+"De vorige survival-wereld, bewaard zodat niets wat er gebouwd is verloren gaat."
+
+"No rules: anything goes, griefing included. Don't bring anything you'd miss."
+"Geen regels: alles mag, griefen ook. Neem niets mee dat je zou missen."
+
+"now with bedrock!"
+"nu ook met bedrock!"
+
+"ask nicely!"
+"vraag het lief!"
+
+"no griefers!"
+"geen griefers!"
+
+"made by hand!"
+"met de hand gemaakt!"
+
+"one proxy, many worlds!"
+"één proxy, veel werelden!"
+
+"also try anarchy!"
+"probeer ook anarchy!"
+
+"touch grass (blocks)!"
+"raak eens gras(blokken) aan!"
+
+"/list says hi!"
+"/list zegt hallo!"
+
+"Generating world"
+"Wereld maken"
+
+"Building terrain"
+"Terrein bouwen"
+
+"Joining server"
+"Naar de server"
+
+"Done!"
+"Klaar!"
+
+"Nothing opened?"
+"Ging er niets open?"
+
+"This device may not have a mail app set up."
+"Misschien staat er geen mail-app ingesteld op dit toestel."
+
+"Other ways to mail me"
+"Andere manieren om te mailen"
+
+close: "Close"
+close: "Sluiten"
+
+"join to wake it"
+"join om te wekken"
+
++ " playing"
++ " spelen"
+
+"java username" : "xbox gamertag"
+"java-gebruikersnaam" : "xbox-gamertag"
+
+"exactly as it shows in the game"
+"precies zoals in het spel"
+
+"in game you'll show up as "
+"in het spel heet je dan "
+
+"in game you'll get a " + (floodgate.prefix || "no") + " in front of your name"
+"in het spel krijg je " + (floodgate.prefix ? "een " + floodgate.prefix : "niets") + " voor je naam"
+
+"check status" : "send request"
+"bekijk status" : "verstuur aanvraag"
+
+"new request?" : "already asked?"
+"nieuwe aanvraag?" : "al gevraagd?"
+
+!== "already asked?"
+!== "al gevraagd?"
+
+who + " is whitelisted."
+who + " staat op de whitelist."
+
+"join at " + (edition() === "java" ? site.javaAddress : site.bedrockAddress + " port "
+"speel mee op " + (edition() === "java" ? site.javaAddress : site.bedrockAddress + " poort "
+
+who + ": request is waiting.", "you can join as soon as it's approved."
+who + ": aanvraag wacht nog.", "je kan joinen zodra ze goedgekeurd is."
+
+who + ": request was declined.", "get in touch if that's a mistake."
+who + ": aanvraag is geweigerd.", "laat iets weten als dat een vergissing is."
+
+"no request found for " + result.name + ".", "send one with the form."
+"geen aanvraag gevonden voor " + result.name + ".", "stuur er een met het formulier."
+
+"type your " + (edition() === "java" ? "username" : "gamertag") + " first."
+"vul eerst je " + (edition() === "java" ? "gebruikersnaam" : "gamertag") + " in."
+
+"say who you are: who invited you, or your discord name."
+"zeg wie je bent: wie nodigde je uit, of je discord-naam."
+
+"looking it up..." : "sending..."
+"even opzoeken..." : "versturen..."
+
+"request sent for "
+"aanvraag verstuurd voor "
+
+"Advancement Made!", "Knock knock"
+"Voortgang Behaald!", "Klop klop"
+
+"Advancement Made!", "On the list"
+"Voortgang Behaald!", "Op de lijst"
+
+"DS Network, a Minecraft server
+"DS Network, een Minecraft-server
+
+"Copy Java address "
+"Kopieer het Java-adres "
+
+"Copy Bedrock address " + site.bedrockAddress + ", port "
+"Kopieer het Bedrock-adres " + site.bedrockAddress + ", poort "
+
+"· join to wake it"
+"· join om te wekken"
+
+"data-name": "hidden player", "aria-label": "hidden player"
+"data-name": "verborgen speler", "aria-label": "verborgen speler"
+
+players + " players online"
+players + " spelers online"
+
+"archived worlds · "
+"gearchiveerde werelden · "
+
+"aria-label": "Archived worlds"
+"aria-label": "Gearchiveerde werelden"
+
+"status unknown"
+"status onbekend"
+
+"no answer"
+"geen antwoord"
+
+")" : "down";
+")" : "offline";
+
+playersText(network) : "down"
+playersText(network) : "offline"
+
+"Can't connect to server"
+"Kan niet verbinden met de server"
+
+title: "Copy the address"
+title: "Kopieer het adres"
+
+"Nobody is online right now."
+"Er is nu niemand online."
+
+" and " + (count - names.length) + " more"
+" en nog " + (count - names.length)
+
+["edition", isBedrock
+["editie", isBedrock
+
+["status", "online now"]
+["status", "nu online"]
+
+["playing on"
+["speelt op"
+
+"data-popup": "status" }, "Server List"
+"data-popup": "status" }, "Serverlijst"
+
+? " world" : " worlds"
+? " wereld" : " werelden"
+
+" packed away"
+" ingepakt"
+
+"Archived World" : isNetwork ? "Network" : "World"
+"Gearchiveerde Wereld" : isNetwork ? "Netwerk" : "Wereld"
+
+}, "Copy Address")
+}, "Kopieer Adres")
+
+}, "Archived Worlds")
+}, "Gearchiveerde Werelden")
+
+}, "Done")
+}, "Klaar")
+
+}, "Join Server")
+}, "Ga Naar Server")
+
+["status", "archived"], ["since", day(world.archivedAt)]
+["status", "gearchiveerd"], ["sinds", day(world.archivedAt)]
+
+["size", sizeText
+["grootte", sizeText
+
+["why", world.off.reason]
+["waarom", world.off.reason]
+
+["wake it", "join it, that takes a minute"]
+["wekken", "gewoon joinen, dat duurt een minuut"]
+
+["since", day(world.off.since)]
+["sinds", day(world.off.since)]
+
+["address", h(
+["adres", h(
+
+title: "Copy" }
+title: "Kopieer" }
+
+["version", world.version]
+["versie", world.version]
+
+["players", playersText(world)]
+["spelers", playersText(world)]
+
+["on now", h(
+["nu online", h(
+
+"Nobody plays here any more, but everything built in it is still there."
+"Hier speelt niemand nog, maar alles wat er gebouwd is staat er nog."
+
+toLocaleDateString([]
+toLocaleDateString("nl-BE"
+
+contactUrl: "https://contact.errornoslash.be/en/"
+contactUrl: "https://contact.errornoslash.be/"
+
+## links
+https://contact.errornoslash.be
+https://contact.errornoslash.be/en
+
+https://hello.errornoslash.be
+https://hello.errornoslash.be/en
+
+https://blog.errornoslash.be
+https://blog.errornoslash.be/nl
+
+https://docs.errornoslash.be
+https://docs.errornoslash.be/nl
+
+## same: no translation needed
+DS Network · Minecraft

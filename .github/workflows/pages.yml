@@ -5,7 +5,7 @@ name: Deploy site
 on:
   push:
     branches: [main]
-    paths: ["site/**", "assets/pack.py", ".github/workflows/pages.yml"]
+    paths: ["site/**", "assets/*.py", "assets/words.txt", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 # nothing by default; the job below asks only for what it needs
@@ -41,6 +41,8 @@ jobs:
           echo "$SHA256  minify.tar.gz" | sha256sum --check --strict
           sudo tar xzf minify.tar.gz -C /usr/local/bin minify
           rm minify.tar.gz
+      # dutch and english, from assets/words.txt
+      - run: python3 assets/languages.py site
       # one small script and one small stylesheet per page
       - run: python3 assets/pack.py site
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0

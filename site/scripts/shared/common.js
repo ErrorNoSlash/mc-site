@@ -1,5 +1,12 @@
 /*shared by both pages: talking to the API, building elements safely, the big title*/
 
+// what the api says, for the other language (assets/words.txt)
+const apiWords = [];
+
+function inThisLanguage(text) {
+    return text && apiWords.reduce(function (words, pair) { return words.replace(pair[0], pair[1]); }, text);
+}
+
 // the last answers, so the same data is not downloaded twice (304)
 const lastAnswers = new Map();
 
@@ -36,7 +43,7 @@ async function api(path, options = {}) {
     if (isGet && response.ok && etag) lastAnswers.set(path, { etag: etag, text: text });
 
     if (!response.ok) {
-        const error = new Error(data.error || "something went wrong (" + response.status + ")");
+        const error = new Error(inThisLanguage(data.error) || "something went wrong (" + response.status + ")");
         error.status = response.status;
         error.data = data;
         throw error;

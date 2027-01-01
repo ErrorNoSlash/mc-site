@@ -299,7 +299,7 @@ varying vec2 vUv;
 void main() { gl_FragColor = texture2D(tMap, vUv); }
 `;
 
-// the glow of the sun and darker corners
+// the glow of the sun, its rays and darker corners
 const postFragment = `
 uniform float uAspect;
 uniform float uHy;
@@ -308,6 +308,8 @@ uniform vec2 uMoonPos;
 uniform float uMoonK;
 uniform vec3 uGlow;
 uniform float uGlowK;
+uniform vec2 uSunNdc;
+uniform float uTime;
 varying vec2 vUv;
 void main() {
     vec2 p = vec2(vUv.x * uAspect, 1.0 - vUv.y);
@@ -315,6 +317,10 @@ void main() {
     float r = length(q * vec2(0.8, 1.0));
     float g = 0.28 * exp(-r * r / 0.004) + 0.12 * exp(-r / 0.12)
             + 0.18 * exp(-abs(p.y - uHy) / 0.025) * exp(-abs(q.x) / 0.35) * exp(-max(abs(q.y) - 0.08, 0.0) / 0.1);
+    vec2 l = abs(vUv * 2.0 - 1.0 - uSunNdc) * vec2(uAspect, 1.0) * 0.5;
+    float fan = l.x / (2.2 + uSunNdc.y - vUv.y * 2.0);
+    float rays = 0.5 + 0.5 * sin(fan * 10.0 + uTime * 0.06) * sin(fan * 17.0 - uTime * 0.04);
+    g += exp(-l.x / 0.75) * 0.16 * exp(-l.y / 0.16) + 0.5 * rays * exp(-l.x / 1.2 - l.y / 0.75);
     vec2 mq = p - uMoonPos;
     float mr = length(mq);
     float gm = (0.16 * exp(-mr * mr / 0.003) + 0.05 * exp(-mr / 0.1)) * uMoonK;

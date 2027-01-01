@@ -282,6 +282,6 @@ export function mapPage(error) {
 <p><b>Players only.</b> Join the server and type <code>/map</code>, then click the link or enter the code here.</p>
 ${error ? `<p class="error" role="alert">${error}</p>` : ""}
 <form method="post" action="/map/login"><span class="code-cells" data-letters${error ? ' data-state="no"' : ""}>${'<span class="code-cell"></span>'.repeat(8)}<input name="code" aria-label="Code, 8 letters and digits" maxlength="9" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" autofocus required></span><button>Open the map</button></form>
-${config.siteUrl ? `<a href="${config.siteUrl}">Back to the site</a>` : ""}
+${config.siteUrl ? `<a href="${config.siteUrl}/?via=map">Back to the site</a>` : ""}
 </div></main></body></html>`;
 }

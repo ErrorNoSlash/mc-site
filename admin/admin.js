@@ -635,10 +635,10 @@ function fill(id, rows, emptyText) {
 // a world: up, asleep, turned off or not answering
 function worldCard(server) {
     const names = (server.players && server.players.names) || [];
-    const state = server.online ? "up" : server.off || server.asleep ? "off" : "down";
+    const state = server.online ? "up" : server.off ? "off" : server.asleep ? "asleep" : "down";
     const label = server.online ? (server.version || "up")
         : server.off ? "off since " + new Date(server.off.since).toLocaleDateString([], { day: "numeric", month: "short" }) + (server.off.reason ? " · " + server.off.reason : "")
-            : server.asleep ? "asleep or not answering" : "not answering";
+            : server.asleep ? "asleep, wakes up when someone joins" : "not answering";
     return h("div", { class: "world is-" + state },
         h("div", { class: "world-top" },
             h("i", { class: "dot" }),

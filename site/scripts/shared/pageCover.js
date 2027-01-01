@@ -27,9 +27,10 @@ function playWithin(element, from, to, time, start, length, easing) {
 if (!htmlElement.matches(".is-loading, .is-arriving")) showPage();
 
 // the fonts a popup needs, before the first press asks for them; the rare signs can wait
-pageShown.then(function () {
+function loadFonts() {
     const families = getComputedStyle(htmlElement).getPropertyValue("--font-mono").toLowerCase();
     document.fonts.forEach(function (font) {
         if (font.unicodeRange === "U+0-10FFFF" && families.includes(font.family.replaceAll('"', "").toLowerCase())) font.load();
     });
-});
+}
+pageShown.then(loadFonts);

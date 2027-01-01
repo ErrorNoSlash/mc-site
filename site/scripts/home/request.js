@@ -141,7 +141,7 @@ modeToggle.addEventListener("click", function () {
     checking = !checking;
     output.replaceChildren();
     updateLabels();
-    nameInput.focus();
+    if (!isTouchScreen()) nameInput.focus();
 });
 
 // coming back: show how the last request is doing

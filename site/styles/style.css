@@ -1360,13 +1360,24 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     cursor: pointer;
 }
 
+/* the words in the styles */
+:root {
+    --copy: "copy";
+    --copied: "copied!";
+}
+
+:root:lang(nl) {
+    --copy: "kopieer";
+    --copied: "gekopieerd!";
+}
+
 /* COPIED: green wipes over what you copied, and away again (copy.js) */
 :is(.mc-button, .copy-text)[data-copy],
 .mc-entry.is-network small {
     position: relative;
 
     &::after {
-        content: "\2713  copied!";
+        content: "\2713  " var(--copied);
         position: absolute;
         inset: 0;
         display: flex;
@@ -1711,7 +1722,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 }
 
 /* archived or down: faded leather */
-.book:not(.is-up) :is(.book-spine, .book-cover) {
+.book:not(.is-up, .is-asleep) :is(.book-spine, .book-cover) {
     filter: saturate(0.45) brightness(0.8);
 }
 
@@ -1971,6 +1982,23 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     .is-down & {
         background: linear-gradient(135deg, #ffc9c9 0 35%, var(--bad) 35%);
         box-shadow: 0 0 0 0.125rem #4d0f0f;
+    }
+}
+
+/* asleep: three z's instead, it wakes up when someone joins */
+.is-asleep :is(.gem, .dot) {
+    width: 1.9rem;
+    height: 1.4rem;
+    border: 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 19 14' shape-rendering='crispEdges'%3E%3Cpath fill='%239fdcff' stroke='%230d2a4d' stroke-width='2' paint-order='stroke' d='M1 7h6v1h-6zM5 8h1v1h-1zM4 9h1v1h-1zM3 10h1v1h-1zM2 11h1v1h-1zM1 12h6v1h-6zM8 3h5v1h-5zM11 4h1v1h-1zM10 5h1v1h-1zM9 6h1v1h-1zM8 7h5v1h-5zM14 1h4v1h-4zM16 2h1v1h-1zM15 3h1v1h-1zM14 4h4v1h-4z'/%3E%3C/svg%3E") center / contain no-repeat;
+    box-shadow: none;
+    clip-path: none;
+    animation: snooze 1.6s steps(3) infinite alternate;
+}
+
+@keyframes snooze {
+    to {
+        transform: translateY(-0.2rem);
     }
 }
 

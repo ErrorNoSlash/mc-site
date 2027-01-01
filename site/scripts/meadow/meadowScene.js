@@ -6,7 +6,7 @@ const meadowMaxPixels = 2200000;
 const meadowWind = 2;
 const meadowSpeed = 2;
 const meadowCloudSpeed = 0.0022;
-const meadowSunAt = -0.21; // left of the middle, it goes along with the camera so its light is always there
+const meadowSunAt = -0.21; // where it stands in the world, left of the middle at the start
 const meadowHaze = 0.0085;
 const meadowBlur = 0.45;
 const meadowSpringRows = 28;
@@ -297,7 +297,7 @@ function startMeadow(meadowCanvas, gl, isPhone) {
             if (angle < -Math.PI) angle += 2 * Math.PI;
             if (Math.abs(angle) > half) return;
             gl.uniform2f(made.uTurn.place, Math.cos(angle), Math.sin(angle));
-            gl.uniform1f(made.uKeyDir.place, Math.sin(meadowSunAt - angle));
+            gl.uniform1f(made.uKeyDir.place, Math.sin(meadowSunAt - turn - angle));
             drawBlocks(part[name]);
         });
     }
@@ -305,10 +305,12 @@ function startMeadow(meadowCanvas, gl, isPhone) {
     // the world turns past the sun
     function placeSun() {
         const aspect = shared.uAspect;
-        // in narrow windows it stays in the picture
-        const across = Math.max(aspect / 2 + focal * Math.tan(meadowSunAt), aspect * 0.16);
-        shared.uSunPos = [across, shared.uSunPos[1]];
-        shared.uSunNdc = [across / aspect * 2 - 1, 1 - 2 * shared.uSunPos[1]];
+        const away = meadowSunAt - turn, isAhead = Math.cos(away) > 0.1, edge = aspect / 2 + 0.12;
+        const across = isAhead ? focal * Math.tan(away) : 99;
+        // its light waits at the edge and slides to the other side behind your back
+        const light = isAhead ? clamp(across, -edge, edge) : edge * Math.sin(away);
+        shared.uSunPos = [aspect / 2 + across, shared.uSunPos[1]];
+        shared.uSunNdc = [light / aspect * 2, 1 - 2 * shared.uSunPos[1]];
         shared.uPan = turn * focal;
         shared.uTurn = [Math.cos(turn), Math.sin(turn)];
     }
