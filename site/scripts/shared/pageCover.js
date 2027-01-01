@@ -9,11 +9,6 @@ function showPage() {
     tellPageShown();
 }
 
-// a colour from the stylesheet
-function coverColor(name) {
-    return getComputedStyle(htmlElement).getPropertyValue(name).trim();
-}
-
 function makeBox(className = "", style = "", ...children) {
     const box = document.createElement("div");
     box.className = className;
@@ -28,15 +23,13 @@ function playWithin(element, from, to, time, start, length, easing) {
     return element.animate([{ ...from, offset: 0 }, { ...from, offset: begin, easing: easing }, { ...to, offset: end }, { ...to, offset: 1 }], { duration: time, fill: "both" }).finished;
 }
 
-// shows elements one after the other, also while the page is busy
-function flipThrough(moments, time, isKept, overlap) {
-    const step = 1 / (moments.length - 1);
-    return Promise.all(moments.map(function (moment, index) {
-        const isLast = isKept && index === moments.length - 1;
-        const frames = [[0, 0], [index * step, 1], [(index + 1 + overlap) * step, isLast ? 1 : 0], [1, isLast ? 1 : 0]];
-        return moment.animate(frames.map(function ([offset, opacity]) { return { offset: clamp(offset), opacity: opacity, easing: "step-end" }; }), { duration: time, fill: "both" }).finished;
-    }));
-}
-
 // nothing covers the page
 if (!htmlElement.matches(".is-loading, .is-arriving")) showPage();
+
+// the fonts a popup needs, before the first press asks for them; the rare signs can wait
+pageShown.then(function () {
+    const families = getComputedStyle(htmlElement).getPropertyValue("--font-mono").toLowerCase();
+    document.fonts.forEach(function (font) {
+        if (font.unicodeRange === "U+0-10FFFF" && families.includes(font.family.replaceAll('"', "").toLowerCase())) font.load();
+    });
+});

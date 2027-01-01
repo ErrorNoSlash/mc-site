@@ -5,7 +5,7 @@ const mailHintText = {
     go: "Other ways to mail me",
     close: "Close"
 };
-const mailHintPage = new URL("../mail.html", document.currentScript.src).href;
+const mailHintPage = new URL("../../mail.html", document.currentScript.src).href;
 let mailHint = null;
 let mailHintTimer = 0;
 let stopWatchingMail = function () { };

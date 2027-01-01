@@ -48,22 +48,25 @@ function makeWall() {
     });
 }
 
-// the map at one moment, a pixel for every chunk
-function drawMap(chunks, loaded) {
-    const map = document.createElement("canvas"), context = map.getContext("2d");
-    map.width = mapSide;
-    map.height = mapSide;
-    chunks.forEach(function (chunk) {
-        const step = Math.floor(part(loaded, chunk.start, chunk.start + 0.18) * 4);
-        if (!step) return;
-        context.fillStyle = step === 4 ? chunk.color : chunkSteps[step - 1];
-        context.fillRect(chunk.x, chunk.y, 1, 1);
+// the map at every step under each other, a pixel for every chunk
+function drawMaps(chunks, steps) {
+    const maps = document.createElement("canvas"), context = maps.getContext("2d");
+    maps.width = mapSide;
+    maps.height = mapSide * steps.length;
+    maps.style.height = steps.length * 100 + "%";
+    steps.forEach(function (loaded, index) {
+        chunks.forEach(function (chunk) {
+            const step = Math.floor(part(loaded, chunk.start, chunk.start + 0.18) * 4);
+            if (!step) return;
+            context.fillStyle = step === 4 ? chunk.color : chunkSteps[step - 1];
+            context.fillRect(chunk.x, index * mapSide + chunk.y, 1, 1);
+        });
     });
-    return map;
+    return maps;
 }
 
-function stageWords(loaded) {
-    return `<small>${loadStages.findLast(function (stage) { return loaded >= stage[0]; })[1]}</small>`;
+function stageOf(loaded) {
+    return loadStages.findLast(function (stage) { return loaded >= stage[0]; })[1];
 }
 
 function fall(element, distance, start, length) {
@@ -72,19 +75,21 @@ function fall(element, distance, start, length) {
 
 async function playPreloader() {
     const chunks = makeWorld(), wall = makeWall();
-    const map = makeBox("load-map"), bar = makeBox(), board = makeBox("load-board", "", map, makeBox("load-bar", "", bar));
+    const words = makeBox("load-words"), map = makeBox("load-map"), bar = makeBox(), board = makeBox("load-board", "", words, map, makeBox("load-bar", "", bar));
     const cover = makeBox("preloader", "", ...wall.map(function (block) { return block.element; }), board);
     document.body.append(cover);
     // the page gets ready under it, so nothing has to start when the blocks fall
     htmlElement.classList.remove("is-loading");
 
     await playLoading(function (steps, time) {
-        const maps = steps.map(function (loaded) { return drawMap(chunks, loaded); });
-        map.replaceChildren(...maps);
-        flipThrough(maps, time, true, 1);
+        const maps = drawMaps(chunks, steps);
+        map.replaceChildren(maps);
+        maps.animate(steps.map(function (loaded, index) { return { transform: `translateY(${-index / steps.length * 100}%)`, easing: "step-end" }; }), { duration: time, fill: "forwards" });
+        showSteps(words, steps.map(stageOf), time);
         bar.animate(steps.map(function (loaded) { return { transform: `scaleX(${loaded})` }; }), { duration: time, fill: "forwards" });
-    }, stageWords);
+    });
     rememberPreloader(preloaderSeenKey);
+    words.remove();
 
     const height = window.innerHeight;
     const falls = wall.map(function (block) { return fall(block.element, height * 1.1, block.wait, 0.44); });

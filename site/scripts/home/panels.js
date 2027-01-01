@@ -139,6 +139,7 @@ document.addEventListener("popupchange", function (e) {
     if (name === "status") fillStatusPanel(lastStatus);
     restMeadow(name !== "");
 });
+document.addEventListener("qrchange", function (e) { restMeadow(e.detail.isOpen); });
 
 // the server and player popups have buttons that open one of the others
 veil.addEventListener("click", function (e) {

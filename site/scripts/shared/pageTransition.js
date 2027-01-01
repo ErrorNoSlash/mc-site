@@ -4,12 +4,17 @@ const coverTime = 260;
 const uncoverTime = 380;
 const maximumWaitTime = 200;
 const pixelSize = 16;
-const pixelNoise = 0.2;
-const flipCount = 24; // pictures from covered to open
+const looseEdge = 0.2; // how much of the screen the loose squares are
+const flipSteps = 24;
 const logoDetail = 16; // pixels per square of the logo
 
 let pageFlip = null;
 let isLeaving = false;
+
+// a colour from the stylesheet
+function coverColor(name) {
+    return getComputedStyle(htmlElement).getPropertyValue(name).trim();
+}
 
 function makePicture(className, width, height) {
     const picture = document.createElement("canvas");
@@ -19,60 +24,56 @@ function makePicture(className, width, height) {
     return picture;
 }
 
-// draws one moment of the squares: a pixel per square, the logo on its own
-function pixelPainter(isLeavingPage) {
-    const ink = pixelColor("--cover"), light = coverColor("--foreground");
-    const columns = Math.ceil(window.innerWidth / pixelSize), rows = Math.ceil(window.innerHeight / pixelSize);
-    const moments = Array.from({ length: columns * rows }, function (nothing, index) {
-        const height = 1 - Math.floor(index / columns) / Math.max(rows - 1, 1);
-        return height * (1 - pixelNoise) + Math.random() * pixelNoise;
-    });
-    const logo = logoSquares(columns, rows);
-    const left = logo[0].column, top = logo[0].row, wide = columns - left * 2, tall = logo[logo.length - 1].row - top + 1;
-
-    return function (amount) {
-        // fast at once, so a click never feels late
-        const moment = 1 - (1 - amount) * (1 - amount);
-        function isCovered(index) { return (moment >= 1 || moments[index] < moment) === isLeavingPage; }
-        const sheet = makePicture("flip-sheet", columns, rows), sheetContext = sheet.getContext("2d");
-        const picture = sheetContext.createImageData(columns, rows);
-        moments.forEach(function (own, index) { if (isCovered(index)) picture.data.set(ink, index * 4); });
-        sheetContext.putImageData(picture, 0, 0);
-
-        const mark = makePicture("flip-logo", wide * logoDetail, tall * logoDetail), markContext = mark.getContext("2d");
-        mark.style.cssText = `left: ${left / columns * 100}%; top: ${top / rows * 100}%; width: ${wide / columns * 100}%; height: ${tall / rows * 100}%`;
-        markContext.fillStyle = light;
-        logo.forEach(function (square) {
-            if (!isCovered(square.row * columns + square.column)) return;
-            const side = square.side * logoDetail, gap = (logoDetail - side) / 2;
-            markContext.fillRect((square.column - left) * logoDetail + gap, (square.row - top) * logoDetail + gap, side, side);
-        });
-        return [sheet, mark];
-    };
+// a pixel for every square, with loose ones along the side that moves over the page
+function makeSheet(columns, rows, edge, isLeavingPage) {
+    const sheet = makePicture("flip-sheet", columns, rows + edge), context = sheet.getContext("2d");
+    context.fillStyle = coverColor("--cover");
+    for (let row = 0; row < rows + edge; row++) {
+        const depth = isLeavingPage ? row : rows + edge - 1 - row;
+        for (let column = 0; column < columns; column++) {
+            if (depth >= edge || Math.random() < (depth + 1) / (edge + 1)) context.fillRect(column, row, 1, 1);
+        }
+    }
+    sheet.style.height = (rows + edge) / rows * 100 + "%";
+    return sheet;
 }
 
-// the squares over the page, or away from it
+function makeLogo(columns, rows) {
+    const squares = logoSquares(columns, rows);
+    const left = squares[0].column, top = squares[0].row, wide = columns - left * 2, tall = squares[squares.length - 1].row - top + 1;
+    const logo = makePicture("flip-logo", wide * logoDetail, tall * logoDetail), context = logo.getContext("2d");
+    logo.style.cssText = `left: ${left / columns * 100}%; top: ${top / rows * 100}%; width: ${wide / columns * 100}%; height: ${tall / rows * 100}%`;
+    context.fillStyle = coverColor("--foreground");
+    squares.forEach(function (square) {
+        const side = square.side * logoDetail, gap = (logoDetail - side) / 2;
+        context.fillRect((square.column - left) * logoDetail + gap, (square.row - top) * logoDetail + gap, side, side);
+    });
+    return logo;
+}
+
+// one sheet slides up over the page or away from it, the logo in it stays in its place
 function flipPage(isLeavingPage, time) {
-    const paint = pixelPainter(isLeavingPage);
+    const columns = Math.ceil(window.innerWidth / pixelSize), rows = Math.ceil(window.innerHeight / pixelSize);
+    const edge = Math.ceil(rows * looseEdge), square = window.innerHeight / rows;
+    const sheet = makeSheet(columns, rows, edge, isLeavingPage), logo = makeBox("", "", makeLogo(columns, rows)), solid = makeBox("flip-solid", "", logo);
     dropFlip();
-    const moments = Array.from({ length: flipCount + 1 }, function (nothing, index) { return makeBox("", "", ...paint(index / flipCount)); });
-    pageFlip = makeBox("page-flip", "", ...moments);
+    pageFlip = makeBox("page-flip", "", sheet, solid);
     document.body.append(pageFlip);
-    // each one stays until the next is there, the last one keeps the page covered
-    return flipThrough(moments, time, isLeavingPage, 1);
+
+    // whole squares at a time, fast at once so a press never feels late
+    function slide(element, start, side) {
+        return element.animate(Array.from({ length: flipSteps + 1 }, function (nothing, step) {
+            const left = 1 - step / flipSteps, moved = Math.round((rows + edge) * (1 - left * left));
+            return { transform: `translateY(${side * square * (start - moved)}px)`, easing: "step-end" };
+        }), { duration: time, fill: "both" }).finished;
+    }
+    const start = isLeavingPage ? rows + edge : 0;
+    return Promise.all([slide(sheet, isLeavingPage ? rows : 0, 1), slide(solid, start, 1), slide(logo, start, -1)]);
 }
 
 function dropFlip() {
     if (pageFlip) pageFlip.remove();
     pageFlip = null;
-}
-
-// a colour from the stylesheet as four numbers
-function pixelColor(name) {
-    const spot = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-    spot.fillStyle = coverColor(name);
-    spot.fillRect(0, 0, 1, 1);
-    return spot.getImageData(0, 0, 1, 1).data;
 }
 
 // the address of the next page, it knows that it opens from under the squares

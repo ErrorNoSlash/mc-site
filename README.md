@@ -92,7 +92,7 @@ Subscribe to `mc-whitelist` in the ntfy app, then press **test** on the admin pa
 
 **6. Turn it on.** Open [`mc-api.errornoslash.be/admin/`](https://mc-api.errornoslash.be/admin/) (home network or Tailscale only: anywhere else it doesn't exist), paste the token (`sops -d --extract '["WHITELIST_ADMIN_TOKEN"]' ~/nixos-config/secrets.yaml`), add yourself, let the regulars join once, press **add all**, then switch **OFF** to **ON**.
 
-**Deploy.** The site is served with GitHub Pages: **Settings → Pages → Source: GitHub Actions**, custom domain `join.errornoslash.be`, plus a DNS `CNAME` record (DNS only) pointing `join` at `errornoslash.github.io`. Every push to `site/` deploys it.
+**Deploy.** The site is served with GitHub Pages: **Settings → Pages → Source: GitHub Actions**, custom domain `join.errornoslash.be`, plus a DNS `CNAME` record (DNS only) pointing `join` at `errornoslash.github.io`. Every push to `site/` deploys it; [`assets/pack.py`](assets/pack.py) first turns the scripts and styles of every page into one small file each.
 
 </details>
 
@@ -135,12 +135,12 @@ A rank later on: `ranks.fish NAME admin` (or `mod`, `regular`, `member`). Surviv
 
 | to change         | edit                                                                |
 | ----------------- | ------------------------------------------------------------------- |
-| the addresses     | `site/scripts/config.js` (API, Java and Bedrock addresses)          |
-| the splash texts  | the `splashes` list in `site/scripts/config.js`                     |
-| the player heads  | `headsUrl` in `site/scripts/config.js` (`""` for plain pixel heads) |
-| the books on the shelf | `bookColors` in `site/scripts/bookshelf.js`, the size at `.shelf` in `site/styles/style.css` |
-| the meadow        | the constants at the top of `site/scripts/meadow.js`                |
-| grass and trees   | `meadowColors` and `trees` in `site/scripts/meadowWorld.js`         |
+| the addresses     | `site/scripts/shared/config.js` (API, Java and Bedrock addresses)          |
+| the splash texts  | the `splashes` list in `site/scripts/shared/config.js`                     |
+| the player heads  | `headsUrl` in `site/scripts/shared/config.js` (`""` for plain pixel heads) |
+| the books on the shelf | `bookColors` in `site/scripts/home/bookshelf.js`, the size at `.shelf` in `site/styles/style.css` |
+| the meadow        | the constants at the top of `site/scripts/meadow/meadowScene.js`           |
+| grass and trees   | `meadowColors` and `trees` in `site/scripts/meadow/meadowWorld.js`         |
 | the title screen  | `site/styles/home.css`                                               |
 | colours and lines | the CSS variables at the top of `site/styles/style.css`             |
 | the servers shown | `STATUS_SERVERS` in the compose file                                |
@@ -267,12 +267,16 @@ A server you only want off for a while: `mc-off anarchy back in december` ([`ser
 
 ```
 .
-├── site/                 # GitHub Pages: index.html, scripts, styles, fonts
+├── site/                 # GitHub Pages: the pages, styles, fonts and images
+│   └── scripts/
+│       ├── shared/       # on every page or also on the admin page: covers, popups, buttons, skins, helpers
+│       ├── home/         # the main page: worlds on the shelf, the open book, requests, the QR code
+│       └── meadow/       # the background: meadow.js talks to a worker, meadowScene.js draws in it
 ├── admin/                # the admin page, served by the API itself (only to ADMIN_NETWORKS)
 ├── api/                  # the whitelist API (Node 26, no dependencies) + Dockerfile
 ├── velocity-plugin/      # the DS Whitelist plugin (Velocity 4, Java 25)
 ├── server/               # your Minecraft compose with the API added, its scripts (ranks.fish, ...) and config/ (tab list, chat, commands)
-├── assets/               # this README's SVGs, build.py, and its inputs in src/
+├── assets/               # this README's SVGs (build.py, its inputs in src/), and pack.py for the deploy
 └── .github/              # deploy + plugin workflows, Dependabot
 ```
 

@@ -198,9 +198,15 @@ document.body.append(qrScreen);
 // soft at both ends, longest in the middle
 function qrEase(value) { return value * value * (3 - 2 * value); }
 
+// half the pixels of a sharp phone, squares stay just as sharp
+function qrRatio() {
+    const ratio = window.devicePixelRatio || 1;
+    return ratio > 2 ? ratio / 2 : ratio;
+}
+
 // where everything comes, once for the whole animation
 function measureQr() {
-    const width = qrScreen.clientWidth, height = qrScreen.clientHeight, ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const width = qrScreen.clientWidth, height = qrScreen.clientHeight, ratio = qrRatio();
     const wide = Math.round(width * ratio), tall = Math.round(height * ratio);
     if (qrCanvas.width !== wide || qrCanvas.height !== tall) {
         qrCanvas.width = wide;
@@ -215,6 +221,9 @@ function measureQr() {
     qrLook = { wide, tall, cell, left, top, startX, startY, edge, paper: look.getPropertyValue("--qr-paper"), ink: look.getPropertyValue("--qr-ink") };
     qrScreen.style.setProperty("--qr-end", (top + cell * qrSize + edge) / ratio + "px");
 }
+
+// what moves behind it can rest
+function tellQr(isOpen) { document.dispatchEvent(new CustomEvent("qrchange", { detail: { isOpen: isOpen } })); }
 
 function drawQr() {
     const { wide, tall, cell, left, top, startX, startY, edge, paper, ink } = qrLook;
@@ -270,6 +279,7 @@ function endQr() {
     qrScreen.classList.remove("is-open");
     qrTimer = setTimeout(function () {
         qrScreen.hidden = true;
+        tellQr(false);
         qrButton.animate([{ scale: 1 }, { scale: 0.82, offset: 0.3 }, { scale: 1.08, offset: 0.65 }, { scale: 1 }], { duration: 420, easing: "ease-out" });
     }, 330);
 }
@@ -297,6 +307,7 @@ function openQr(button) {
     qrClose.focus({ preventScroll: true });
     qrGoal = 1;
     measureQr();
+    tellQr(true);
     qrLoop.wake();
 }
 

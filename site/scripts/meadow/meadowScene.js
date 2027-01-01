@@ -1,6 +1,4 @@
-/*the meadow behind the box, after "Still Sunset Meadow" by Originkit*/
-const meadowBox = document.querySelector(".meadow");
-const meadowSheet = meadowBox.parentElement;
+/*draws the meadow, after "Still Sunset Meadow" by Originkit; it runs in meadowWorker.js*/
 const meadowHour = 18; // sunset, the light of the original
 const meadowHorizon = 0.33;
 const meadowRound = 240; // seconds for one turn of the camera
@@ -20,33 +18,15 @@ const meadowSky = {
     night: { top: hexColor("#060A20"), horizon: hexColor("#1A2350"), glow: hexColor("#9DB0F0"), light: [0.22, 0.27, 0.46], cloud: [0.3, 0.34, 0.5] }
 };
 
-let restMeadow = function () { };
 // under this many frames a second it gets less sharp, far under it stands still
 const meadowMinFrames = 26;
 const meadowStillFrames = 9;
 const meadowSharpness = [1, 0.75, 0.55, 0.4];
 const meadowSettleTime = 2500; // a page that just started is always slow
-let meadowTries = 3;
 const meadowStep = 30; // milliseconds between two pictures on a phone
-const meadowOnPhone = isTouchScreen();
-const meadowWorker = new Worker(new URL("meadowWorker.js", document.currentScript.src));
-let meadowJob = 0;
 
-// without webgl the sky colours of the stylesheet stay
-function plantMeadow() {
-    const canvas = document.createElement("canvas");
-    const gl = canvas.getContext("webgl2", { alpha: false, antialias: true, powerPreference: "high-performance" });
-    if (gl) startMeadow(canvas, gl);
-}
-
-// phones take the graphics card away sometimes, a new meadow grows once you look again
-function replantMeadow() {
-    if (!meadowTries--) return;
-    if (!document.hidden) return setTimeout(plantMeadow, 400);
-    document.addEventListener("visibilitychange", function () { setTimeout(plantMeadow, 400); }, { once: true });
-}
-
-function startMeadow(meadowCanvas, gl) {
+// gives back a function that takes the news of the page
+function startMeadow(meadowCanvas, gl, isPhone) {
     const vertexStart = "precision highp float;\nattribute vec3 position;\nattribute vec3 normal;\nuniform mat4 viewMatrix;\nuniform mat4 projectionMatrix;\n";
     const attributeNames = ["position", "normal", "aCenter", "aSize", "aColor", "aBend"];
 
@@ -125,7 +105,7 @@ function startMeadow(meadowCanvas, gl) {
         gl.bindBuffer(gl.ARRAY_BUFFER, cornerBuffer);
         setAttribute(0, 3, 6, 0);
         setAttribute(1, 3, 6, 3);
-        const buffer = makeBuffer(gl.ARRAY_BUFFER, data);
+        const buffer = makeBuffer(gl.ARRAY_BUFFER, new Float32Array(data));
         setAttribute(2, 3, meadowFloats, 0, true);
         setAttribute(3, 3, meadowFloats, 3, true);
         setAttribute(4, 4, meadowFloats, 6, true);
@@ -211,7 +191,9 @@ function startMeadow(meadowCanvas, gl) {
     let parts = [], turn = 0, cloudTurn = 0, focal = 1, builtSize = "";
     let sharpness = 0, lastFrame = 0, awakeSince = 0, slowChecks = 0, frameTimes = [], frameSum = 0, isTooSlow = false;
     let growing = { job: 0, parts: [] };
-    let isResting = false, isOnScreen = true, isShown = false, isGone = false;
+    let picture = null;
+    let size = { width: 0, height: 0, ratio: 1 };
+    let isResting = false, isOnScreen = true, isShown = false, isSized = false;
 
     // everything that depends on the hour
     function setHour(hour) {
@@ -333,11 +315,12 @@ function startMeadow(meadowCanvas, gl) {
 
     // how many pixels are drawn
     function sizeMeadow() {
-        const width = meadowBox.clientWidth, height = meadowBox.clientHeight;
-        const ratio = Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(meadowMaxPixels / (width * height))) * meadowSharpness[sharpness];
+        isSized = true;
+        const { width, height } = size;
+        const ratio = Math.min(size.ratio, 1.5, Math.sqrt(meadowMaxPixels / (width * height))) * meadowSharpness[sharpness];
         meadowCanvas.width = Math.round(width * ratio);
         meadowCanvas.height = Math.round(height * ratio);
-        [[softLayer, meadowOnPhone ? 2 : 1], [softHelp, meadowOnPhone ? 2 : 1], [nearLayer, 2], [nearHelp, 2]].forEach(function ([layer, part]) {
+        [[softLayer, isPhone ? 2 : 1], [softHelp, isPhone ? 2 : 1], [nearLayer, 2], [nearHelp, 2]].forEach(function ([layer, part]) {
             layer.resize(Math.ceil(meadowCanvas.width / part), Math.ceil(meadowCanvas.height / part));
         });
     }
@@ -368,23 +351,24 @@ function startMeadow(meadowCanvas, gl) {
     // asks for a meadow of this size, the old one stays until the new one is there
     function resizeMeadow() {
         // a keyboard under a popup changes the size for a moment only
-        if (isGone || (isResting && parts.length)) return;
-        const width = meadowBox.clientWidth, height = meadowBox.clientHeight;
+        if (isResting && parts.length) return;
+        const { width, height } = size;
         if (width < 2 || height < 2 || builtSize === width + "x" + height) return;
         builtSize = width + "x" + height;
         // one that never got to be seen
         if (growing.parts !== parts) growing.parts.forEach(dropPart);
         const aspect = width / height;
-        growing = { job: meadowJob += 1, parts: [], aspect: aspect, focal: 0.5 / Math.tan(meadowView(aspect) / 2) };
-        // what the camera sees first
-        for (let index = 0; index < meadowParts; index++) {
-            meadowWorker.postMessage({ job: growing.job, part: (index + meadowParts - 1) % meadowParts, focal: growing.focal, height: height, horizon: meadowHorizon });
-        }
+        growing = { job: growing.job + 1, parts: [], aspect: aspect, focal: 0.5 / Math.tan(meadowView(aspect) / 2) };
+        growPart(growing, 0, height);
     }
 
-    function growPart(part, groups) {
-        growing.parts[part] = makePart(groups);
-        if (growing.parts.filter(Boolean).length === 3) showMeadow(growing);
+    // one part at a time so the meadow goes on, what the camera sees first at the start
+    function growPart(grown, count, height) {
+        if (grown.job !== growing.job || count === meadowParts) return;
+        const part = (count + meadowParts - 1) % meadowParts;
+        grown.parts[part] = makePart(buildMeadow(grown.focal, height, meadowHorizon, part));
+        if (count === 2) showMeadow(grown);
+        setTimeout(growPart, 0, grown, count + 1, height);
     }
 
     // a camera that looks straight ahead, shifted so the horizon sits where it should
@@ -395,7 +379,7 @@ function startMeadow(meadowCanvas, gl) {
         focal = grown.focal;
         parts.forEach(dropPart);
         parts = grown.parts;
-        sizeMeadow();
+        isSized = false;
         makeSprings();
         pickHour();
     }
@@ -423,12 +407,23 @@ function startMeadow(meadowCanvas, gl) {
     }
 
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    // pictures that pile up make a press wait, so the next one starts when this one is done
+    function isDrawing() {
+        if (!picture) return false;
+        if (gl.getSyncParameter(picture, gl.SYNC_STATUS) !== gl.SIGNALED) return true;
+        gl.deleteSync(picture);
+        picture = null;
+        return false;
+    }
+
     const meadowLoop = makeLoop(function (now) {
         if (!parts.length || gl.isContextLost()) return false;
         const time = now - lastFrame;
-        if (meadowOnPhone && time < meadowStep) return true;
+        if ((isPhone && time < meadowStep) || isDrawing()) return true;
         lastFrame = now;
         checkSpeed(now, time);
+        // right before the drawing, a new size empties the canvas
+        if (!isSized) sizeMeadow();
         const seconds = Math.min(time / 1000, 0.05);
         moveSprings(seconds);
         shared.uTime += seconds * meadowSpeed;
@@ -460,57 +455,35 @@ function startMeadow(meadowCanvas, gl) {
         layOver(nearLayer);
         useProgram(programs.post, {});
         drawFlat(screenShape);
+        picture = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+        gl.flush();
         return isShown && isOnScreen && !isResting && !isTooSlow;
     });
 
-    onMouse(meadowSheet, "pointermove", function (e) {
-        const box = meadowBox.getBoundingClientRect();
-        mouse.x = (e.clientX - box.left) / box.width * 2 - 1;
-        mouse.y = 1 - (e.clientY - box.top) / box.height * 2;
-        // grass that still leans moves along instead of jumping
-        if (mouse.inside < 0.01) {
-            mouse.slowX = mouse.x;
-            mouse.slowY = mouse.y;
+    return function (news) {
+        if (news.size) {
+            size = news.size;
+            resizeMeadow();
         }
-        mouse.isInside = true;
-    });
-    onMouse(meadowSheet, "pointerdown", function () { mouse.isDown = true; });
-    onMouse(meadowSheet, "pointerleave", function () { mouse.isInside = false; });
-    window.addEventListener("pointerup", function () { mouse.isDown = false; });
-    // until the new one is there you see the sky of the stylesheet
-    meadowCanvas.addEventListener("webglcontextlost", function () {
-        isGone = true;
-        parts = [];
-        meadowCanvas.remove();
-        replantMeadow();
-    });
-
-    // it stands still behind a popup
-    restMeadow = function (isBehind) {
-        isResting = isBehind;
-        if (!isBehind) resizeMeadow();
-        meadowLoop.wake();
+        if (news.mouse) {
+            mouse.x = news.mouse.x;
+            mouse.y = news.mouse.y;
+            // grass that still leans moves along instead of jumping
+            if (mouse.inside < 0.01) {
+                mouse.slowX = mouse.x;
+                mouse.slowY = mouse.y;
+            }
+        }
+        if ("isInside" in news) mouse.isInside = news.isInside;
+        if ("isDown" in news) mouse.isDown = news.isDown;
+        if ("isOnScreen" in news) isOnScreen = news.isOnScreen;
+        if ("isShown" in news) isShown = news.isShown;
+        if ("isResting" in news) {
+            isResting = news.isResting;
+            // what stands there stays, a last picture would make the popup wait
+            if (isResting && picture) meadowLoop.stop();
+            else if (!isResting) resizeMeadow();
+        }
+        if (!isResting) meadowLoop.wake();
     };
-    watchView(meadowBox, function (isVisible) {
-        isOnScreen = isVisible;
-        if (isVisible) meadowLoop.wake();
-    });
-
-    // one still picture until the preloader is done
-    (typeof pageShown === "undefined" ? Promise.resolve() : pageShown).then(function () {
-        isShown = true;
-        meadowLoop.wake();
-    });
-
-    meadowWorker.addEventListener("message", function (e) {
-        if (!isGone && e.data.job === growing.job) growPart(e.data.part, e.data.groups);
-    });
-    meadowBox.append(meadowCanvas);
-    let resizeTimer = 0;
-    new ResizeObserver(function () {
-        clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(resizeMeadow, builtSize ? 160 : 0);
-    }).observe(meadowBox);
 }
-
-plantMeadow();

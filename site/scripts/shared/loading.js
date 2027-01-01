@@ -46,25 +46,30 @@ function momentOf(loaded) {
     return to;
 }
 
-// the number and what stands with it, for every step of the loading
-function showCount(steps, time, makeWords) {
-    const moments = steps.map(function (loaded) {
+// shows a text for every step, the same one twice stays one box; also while the page is busy
+function showSteps(box, texts, time) {
+    const starts = texts.map(function (text, index) { return index; }).filter(function (index) { return texts[index] !== texts[index - 1]; });
+    const moments = starts.map(function (start) {
         const moment = makeBox();
-        moment.innerHTML = `<span>${Math.round(loaded * 100)}</span><i>%</i>` + (makeWords ? makeWords(loaded) : "");
+        moment.innerHTML = texts[start];
         return moment;
     });
-    coverNumber.replaceChildren(...moments);
-    return flipThrough(moments, time, true, 0);
+    box.replaceChildren(...moments);
+    return Promise.all(moments.map(function (moment, index) {
+        const isLast = index === moments.length - 1, step = 1 / (texts.length - 1);
+        const frames = [[0, 0], [starts[index] * step, 1], [isLast ? 1 : starts[index + 1] * step, isLast ? 1 : 0], [1, isLast ? 1 : 0]];
+        return moment.animate(frames.map(function ([offset, opacity]) { return { offset: offset, opacity: opacity, easing: "step-end" }; }), { duration: time, fill: "both" }).finished;
+    }));
 }
 
 // plays the loading in two parts, timeOf says when something is loaded
-async function playLoading(play, makeWords) {
+async function playLoading(play) {
     const pause = momentOf(loadPause);
     for (const [from, to] of [[0, pause], [pause, 1]]) {
         if (from) await pageLoaded;
         const time = (to - from) * loadTime, count = Math.max(Math.round(time / loadStep), 2);
         const steps = Array.from({ length: count + 1 }, function (nothing, index) { return loadedAt(from + (to - from) * index / count); });
-        const counted = showCount(steps, time, makeWords);
+        const counted = showSteps(coverNumber, steps.map(function (loaded) { return `<span>${Math.round(loaded * 100)}</span><i>%</i>`; }), time);
         coverNumber.classList.add("is-counting");
         play(steps, time, function (loaded) { return (momentOf(loaded) - from) * loadTime; });
         await counted;

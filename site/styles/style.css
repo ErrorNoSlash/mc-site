@@ -1534,6 +1534,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
         inset: 0;
         width: 100%;
         height: 100%;
+        image-rendering: pixelated;
     }
 
     .qr-words {
@@ -2232,27 +2233,28 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     background: var(--background);
 }
 
-/* the squares, a picture for every moment (pageTransition.js) */
+/* the squares, one sheet that slides (pageTransition.js) */
 .page-flip {
     position: fixed;
     inset: 0;
     z-index: 1110;
+    overflow: hidden;
 
-    & > div {
+    & > *,
+    & .flip-solid > div {
         position: absolute;
         inset: 0;
-        opacity: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    & .flip-solid {
+        overflow: hidden;
     }
 
     & canvas {
         position: absolute;
         image-rendering: pixelated;
-    }
-
-    & .flip-sheet {
-        inset: 0;
-        width: 100%;
-        height: 100%;
     }
 }
 
@@ -2293,15 +2295,31 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 .load-map {
     position: relative;
     height: var(--map);
+    overflow: hidden;
     outline: calc(var(--line) * 2) solid #000;
     background: #000;
 
+    /* one map for every step, the strip slides by */
     & canvas {
-        position: absolute;
-        inset: 0;
+        display: block;
         width: 100%;
-        height: 100%;
         image-rendering: pixelated;
+        will-change: transform;
+    }
+}
+
+/* the game's loading step, above the map */
+.load-words {
+    position: absolute;
+    inset: auto -50% calc(100% + 1.5rem);
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font: 400 clamp(1.25rem, 5vw, 1.75rem)/1 var(--font-mono);
+    text-shadow: var(--word-shadow);
+
+    & > div {
+        grid-area: 1 / 1;
         opacity: 0;
     }
 }
@@ -2321,11 +2339,13 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     }
 }
 
-/* the words around the map */
+/* the count, under the bar */
 .cover-number {
     position: fixed;
     inset: 0;
     z-index: 1111;
+    display: grid;
+    place-items: center;
     color: #fff;
     visibility: hidden;
     pointer-events: none;
@@ -2336,28 +2356,16 @@ body.popup-open .sheet :is(*, *::before, *::after) {
         visibility: visible;
     }
 
-    /* one for every step, they flip (loading.js) */
+    /* one for every step, only as big as its text (loading.js) */
     & > div {
-        position: absolute;
-        inset: 0;
+        grid-area: 1 / 1;
         display: flex;
-        align-items: center;
-        justify-content: center;
+        margin-top: calc(var(--map) + 7rem);
         opacity: 0;
     }
 
-    /* the count, under the bar */
-    :is(span, i) {
-        margin-top: calc(var(--map) + 7rem);
+    & i {
         font-style: normal;
-    }
-
-    /* the game's loading step, above the map */
-    & small {
-        position: absolute;
-        inset: auto 0 calc(50% + var(--map) / 2 + 1.5rem);
-        text-align: center;
-        font-size: clamp(1.25rem, 5vw, 1.75rem);
     }
 }
 
