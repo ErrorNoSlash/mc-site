@@ -82,6 +82,12 @@ function onceInView(elements, threshold, show) {
     elements.forEach(function (element) { observer.observe(element); });
 }
 
+// calls run once the page has nothing else to do
+function whenQuiet(run) {
+    if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 4000 });
+    else setTimeout(run, 1500);
+}
+
 // listens to a real mouse only, not to a finger or a pen
 function onMouse(element, type, handler) {
     element.addEventListener(type, function (e) {

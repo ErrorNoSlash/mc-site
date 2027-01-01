@@ -2,6 +2,7 @@ package be.errornoslash.dswhitelist;
 
 import com.google.inject.Inject;
 import com.velocitypowered.api.event.ResultedEvent;
+import com.velocitypowered.api.event.PostOrder;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.connection.LoginEvent;
 import com.velocitypowered.api.event.player.ServerPostConnectEvent;
@@ -73,7 +74,7 @@ import org.slf4j.Logger;
 @Plugin(
         id = "ds-whitelist",
         name = "DS Whitelist",
-        version = "1.7.2",
+        version = "1.8.0",
         description = "Whitelist managed by the server website, the server list entry, the world picker, /guide, /map and network-wide vanish",
         authors = {"Dias Stas"},
         // optional, loaded first when they're there: ViaVersion for the version range in the MOTD,
@@ -140,7 +141,7 @@ public final class DsWhitelistPlugin {
         this.motd = new Motd(proxy, logger);
         this.vanish = new Vanish(proxy, this, logger);
         this.onlineList = new OnlineList(proxy, vanish, logger);
-        this.worldPicker = new WorldPicker(proxy, this, vanish, logger);
+        this.worldPicker = new WorldPicker(proxy, this, vanish, archivedFile.resolveSibling("off.txt"), logger);
         this.invSee = new InvSee(proxy, this, vanish);
         this.guide = new Guide(proxy, this);
         this.mapLink = new MapLink(proxy, this, dataDirectory, logger);
@@ -151,7 +152,8 @@ public final class DsWhitelistPlugin {
         return value == null || value.isBlank() ? fallback : Path.of(value);
     }
 
-    @Subscribe
+    // last, so AutoStopper reads its list of worlds before the archived ones are taken off the proxy
+    @Subscribe(order = PostOrder.LAST)
     public void onProxyInitialize(ProxyInitializeEvent event) {
         try {
             Files.createDirectories(dataDirectory);

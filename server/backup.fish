@@ -89,9 +89,9 @@ function is_world --argument-names dir
     test -n "$found"
 end
 
-# the running container that has this folder mounted, if any
+# the running container that has this folder mounted, if any; with -a also one that sleeps
 function container_for --argument-names dir
-    for name in (docker ps --format '{{.Names}}')
+    for name in (docker ps $argv[2..] --format '{{.Names}}')
         if docker inspect -f '{{range .Mounts}}{{println .Source}}{{end}}' $name | string match -q -- $dir
             echo $name
             return 0
@@ -179,10 +179,12 @@ if set -q _flag_archive
         exit 0
     end
 
-    set -l container (container_for $dir)
+    # stopped and gone, or a player who picks the world would wake it while it is packed
+    set -l container (container_for $dir -a)
     if test -n "$container"
         say "stopping $container"
-        docker stop $container >/dev/null; or begin; fail "couldn't stop $container"; exit 1; end
+        docker stop $container >/dev/null; and docker rm $container >/dev/null
+        or begin; fail "couldn't stop $container"; exit 1; end
     end
 
     mkdir -p $archive_dir
@@ -195,7 +197,7 @@ if set -q _flag_archive
     # only an archive that reads back whole counts
     if test $status -ne 0; or not tar -tf $out >/dev/null 2>&1
         rm -f $out
-        fail "packing failed, nothing was removed"
+        fail "packing failed, the world is untouched: mc-up starts its server again"
         exit 1
     end
     say "packed: "(du -h $out | cut -f1)" in "(path basename $out)
@@ -217,7 +219,8 @@ if set -q _flag_archive
     # an archived world isn't "turned off" any more (mc-off): it is listed apart
     test -f $off_list; and set_line $off_list $name \t ""
     say "archived: the proxy takes $name off its server list within a few seconds, the website lists it as archived,"
-    say "and mc-up leaves its server off (from $stack_env). nothing else to do."
+    say "and mc-up leaves its server off (from $stack_env)."
+    say "one thing left: take $name out of server/config/autostopper/config.yml, or no world sleeps or wakes any more."
     exit 0
 end
 
@@ -311,14 +314,18 @@ if set -q _flag_restore
         exit 0
     end
 
-    set -l container (container_for $dir)
+    # under another name nobody can wake it while its files are put back
+    set -l container (container_for $dir -a)
+    set -l was_running (container_for $dir)
     if test -n "$container"
         say "stopping $container"
-        docker stop $container >/dev/null; or begin; fail "couldn't stop $container"; exit 1; end
+        docker stop $container >/dev/null; and docker rename $container $container-restoring
+        or begin; fail "couldn't stop $container"; exit 1; end
     end
     mv $dir $aside; and mkdir -p $dir; and tar -xf $file -C $dir
     set -l ok $status
-    if test -n "$container"
+    test -n "$container"; and docker rename $container-restoring $container
+    if test -n "$was_running"
         say "starting $container"
         docker start $container >/dev/null
     end

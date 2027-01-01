@@ -44,9 +44,9 @@ function set_line --argument-names file key separator value
     and mv $file.tmp $file
 end
 
-# the running container that has this world mounted, if any
+# the container that has this world mounted, if any, also one that sleeps
 function container_for --argument-names dir
-    for name in (docker ps --format '{{.Names}}')
+    for name in (docker ps -a --format '{{.Names}}')
         if docker inspect -f '{{range .Mounts}}{{println .Source}}{{end}}' $name | string match -q -- $dir
             echo $name
             return 0
@@ -104,6 +104,8 @@ switch $action
         if test -n "$container"
             say "stopping $container"
             docker stop $container >/dev/null
+            # gone, or the first player who picks the world would wake it (mc-up makes it again)
+            docker rm $container >/dev/null
         end
         set -l why ""
         test -n "$reason"; and set why " ($reason)"

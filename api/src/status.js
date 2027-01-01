@@ -44,7 +44,7 @@ function mcString(text) {
 }
 
 // a chat component (string or JSON) → plain text without colour codes
-export function plainText(component, depth = 0) {
+function plainText(component, depth = 0) {
     if (component == null || depth > 20) return "";
     const inside = function (part) { return plainText(part, depth + 1); };
     if (typeof component === "string") return component.replace(/§./g, "").replace(/&[0-9a-fk-or]/gi, "");
@@ -170,8 +170,10 @@ export async function getStatus() {
         const off = new Map(readOff().map(function (entry) { return [entry.name.toLowerCase(), entry]; }));
         const summaries = live.map(function (server, index) {
             const summary = summarise(server, results[index]);
-            const turnedOff = off.get(server.name.toLowerCase());
-            if (index > 0 && !summary.online && turnedOff) summary.off = { since: turnedOff.since, reason: turnedOff.reason };
+            if (index === 0 || summary.online) return summary;
+            const name = server.name.toLowerCase(), turnedOff = off.get(name);
+            if (turnedOff) summary.off = { since: turnedOff.since, reason: turnedOff.reason };
+            else if (config.sleepingWorlds.includes(name)) summary.asleep = true;
             return summary;
         });
         const [network, ...servers] = summaries;

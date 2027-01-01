@@ -36,7 +36,7 @@ function playersText(server) {
 }
 
 function worldState(server) {
-    return server.name + " · " + (server.online ? "online " + playersText(server) : server.off ? "turned off" : "down");
+    return server.name + " · " + [worldWord(server), playersText(server)].filter(Boolean).join(" ");
 }
 
 // one world in the menu, with a gem that shows if it is up; it opens its popup (panels.js)
@@ -72,8 +72,12 @@ const xpBlocks = 20;
 const xpTrack = document.querySelector("#xp-track");
 for (let index = 0; index < xpBlocks; index++) xpTrack.append(h("i", { style: "--i: " + index }));
 
+function onlineCount(status) {
+    return status.network.online && status.network.players ? status.network.players.online : 0;
+}
+
 function renderHotbar(status) {
-    const count = status.network.online && status.network.players ? status.network.players.online : 0;
+    const count = onlineCount(status);
     const names = onlineNames(status);
 
     const players = Math.max(count, names.length);
@@ -158,7 +162,7 @@ function render(status) {
 // the chest behind the worlds: the archived ones, when there are any
 function archiveButton(worlds) {
     if (!worlds || worlds.length === 0) return [];
-    const chest = serverIcon(true);
+    const chest = chestIcon();
     return [h("button", { class: "mc-button world", type: "button", "data-archive": "", "data-name": "archived worlds · " + worlds.length, "aria-label": "Archived worlds" }, chest)];
 }
 

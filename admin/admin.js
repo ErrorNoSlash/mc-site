@@ -225,7 +225,7 @@ function requestCard(request) {
     ], [
         h("button", {
             class: "pill is-main", type: "button",
-            onclick: function () { act(adminApi("/api/admin/requests/" + request.id + "/approve", { method: "POST" }), request.name + " is whitelisted"); }
+            onclick: function () { approve(request); }
         }, icon("check"), "approve"),
         h("button", {
             class: "pill", type: "button",
@@ -242,6 +242,10 @@ async function block(name, body) {
         "Blacklist");
     if (!sure) return false;
     return act(adminApi("/api/admin/blocked", { method: "POST", body: body }), name + " is blacklisted");
+}
+
+function approve(request) {
+    act(adminApi("/api/admin/requests/" + request.id + "/approve", { method: "POST" }), request.name + " is whitelisted");
 }
 
 function unblock(player) {
@@ -416,7 +420,7 @@ function deniedActions(entry) {
     return h("span", { class: "actions" },
         h("button", {
             class: "pill small", type: "button",
-            onclick: function () { act(adminApi("/api/admin/requests/" + request.id + "/approve", { method: "POST" }), request.name + " is whitelisted"); }
+            onclick: function () { approve(request); }
         }, "approve"),
         gooeyDelete("Forget this request, so they can ask again", "Forget", function () { act(adminApi("/api/admin/requests/" + request.id, { method: "DELETE" }), "request deleted"); })
     );
@@ -512,7 +516,7 @@ function showPlayer(edition, name, uuid) {
             class: "mc-button", type: "button",
             onclick: function () {
                 showPopup("");
-                act(adminApi("/api/admin/requests/" + request.id + "/approve", { method: "POST" }), name + " is whitelisted");
+                approve(request);
             }
         }, "Approve");
     } else if (seen) {
@@ -525,7 +529,7 @@ function showPlayer(edition, name, uuid) {
         }, "Add To Whitelist");
     }
     const buttons = [];
-    if (edition === "java") buttons.push(h("a", { class: "mc-button", href: "https://namemc.com/profile/" + encodeURIComponent(uuid || name), target: "_blank", rel: "noopener" }, "NameMC ", h("span", { class: "go-arrow", "aria-hidden": "true" }, "↗")));
+    if (edition === "java") buttons.push(nameMcButton(uuid || name));
     if (action && !listed) buttons.push(action);
     if (!blocked) {
         buttons.push(h("button", {
@@ -628,13 +632,13 @@ function fill(id, rows, emptyText) {
 
 // render
 
-// a world: up, turned off or not answering
+// a world: up, asleep, turned off or not answering
 function worldCard(server) {
     const names = (server.players && server.players.names) || [];
-    const state = server.online ? "up" : server.off ? "off" : "down";
+    const state = server.online ? "up" : server.off || server.asleep ? "off" : "down";
     const label = server.online ? (server.version || "up")
         : server.off ? "off since " + new Date(server.off.since).toLocaleDateString([], { day: "numeric", month: "short" }) + (server.off.reason ? " · " + server.off.reason : "")
-            : "not answering";
+            : server.asleep ? "asleep or not answering" : "not answering";
     return h("div", { class: "world is-" + state },
         h("div", { class: "world-top" },
             h("i", { class: "dot" }),
@@ -705,7 +709,7 @@ function render(data) {
     const up = servers.filter(function (server) { return server.online; });
     const notUp = servers.filter(function (server) { return !server.online; });
     setStat("worlds", data.status ? up.length + "/" + servers.length : "-",
-        !data.status ? "" : notUp.length ? notUp.map(function (server) { return server.name + (server.off ? " is off" : " is down"); }).join(" · ") : "all up");
+        !data.status ? "" : notUp.length ? notUp.map(function (server) { return server.name + " is " + worldWord(server); }).join(" · ") : "all up");
     document.querySelector("#tab-needs").textContent = needs ? needs : "";
     document.querySelector("#hint-network").textContent = !network ? "" : network.online ? "network up · " + network.version : "the proxy isn't answering";
     document.title = (needs ? "(" + needs + ") " : "") + "DS Network · admin";
@@ -752,6 +756,12 @@ function renderSecurity(security) {
         + (security.twoFactor ? " · 2FA on" : " · 2FA off");
 }
 
+function forgetLogin() {
+    isLoggedIn = false;
+    overview = null;
+    renderedKey = "";
+}
+
 // loads everything, auto refreshes don't keep an unused login alive
 async function load(auto) {
     try {
@@ -764,9 +774,7 @@ async function load(auto) {
     } catch (error) {
         if (error.status === 401) {
             const wasLoggedIn = isLoggedIn;
-            isLoggedIn = false;
-            overview = null;
-            renderedKey = "";
+            forgetLogin();
             return showLogin(wasLoggedIn ? loggedOutText : "");
         }
         if (adminView.hidden) showLogin(loginProblem(error));
@@ -805,9 +813,7 @@ logoutButton.addEventListener("click", async function () {
     try {
         await adminApi("/api/admin/logout", { method: "POST", body: {} });
     } catch (error) { }
-    isLoggedIn = false;
-    overview = null;
-    renderedKey = "";
+    forgetLogin();
     showLogin();
 });
 
@@ -821,9 +827,7 @@ document.querySelector("#logout-everywhere").addEventListener("click", async fun
     } catch (error) {
         if (error.status !== 401) return flash(error.message, true);
     }
-    isLoggedIn = false;
-    overview = null;
-    renderedKey = "";
+    forgetLogin();
     showLogin("logged out everywhere");
 });
 

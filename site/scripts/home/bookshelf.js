@@ -10,8 +10,9 @@ function bookColor(name) {
 
 // what is on a cover under the name
 function bookLines(world) {
-    if (world.archivedAt) return ["archived", new Date(world.archivedAt).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })];
-    if (!world.online) return world.off ? ["turned off", world.off.reason || ""] : ["down", "not answering"];
+    const word = worldWord(world);
+    if (world.archivedAt) return [word, new Date(world.archivedAt).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })];
+    if (!world.online) return [word, world.off ? world.off.reason || "" : world.asleep ? "join to wake it" : "not answering"];
     const names = (world.players && world.players.names) || [];
     return [playersText(world) + " playing", names.length ? names.join(", ") : world.version || ""];
 }

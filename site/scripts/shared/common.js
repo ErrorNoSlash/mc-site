@@ -60,6 +60,14 @@ function h(tag, attributes, ...children) {
     return element;
 }
 
+// how a world is doing, in a word or two
+function worldWord(world) {
+    if (world.archivedAt) return "archived";
+    if (world.online) return "online";
+    if (world.off) return "turned off";
+    return world.asleep ? "asleep" : "down";
+}
+
 // big title: every letter its own <span>, so the CSS spreads them across the row
 function setTitleWord(word, label) {
     document.querySelectorAll(".logo h1").forEach(function (element) {
@@ -108,15 +116,18 @@ function pixelSvg(width, height, rects, label) {
     return svg;
 }
 
+function nameMcButton(player) {
+    return h("a", { class: "mc-button", href: "https://namemc.com/profile/" + encodeURIComponent(player), target: "_blank", rel: "noopener" }, "NameMC ", h("span", { class: "go-arrow", "aria-hidden": "true" }, "↗"));
+}
+
 // the five connection bars from the multiplayer screen
 function pingBars(online, latencyMs) {
     if (!online) return pingOff();
-    let level = 0;
-    if (online) level = latencyMs < 150 ? 5 : latencyMs < 300 ? 4 : latencyMs < 600 ? 3 : latencyMs < 1000 ? 2 : 1;
+    const level = latencyMs < 150 ? 5 : latencyMs < 300 ? 4 : latencyMs < 600 ? 3 : latencyMs < 1000 ? 2 : 1;
     const bars = [2, 4, 6, 8, 10].map(function (height, index) {
         return [index * 2, 10 - height, 1, height, index < level ? 1 : 0.22];
     });
-    const icon = pixelSvg(9, 10, bars, online ? level + " of 5 bars, " + latencyMs + " ms" : "not answering");
+    const icon = pixelSvg(9, 10, bars, level + " of 5 bars, " + latencyMs + " ms");
     icon.classList.add("ping-bars");
     return icon;
 }
@@ -205,7 +216,7 @@ document.querySelectorAll(".splash").forEach(function (splash) {
 });
 
 // phones have no hover: a tap gives the same small effect for a moment
-const pressable = ".pill, .nav-logo, .splash, .address, .slot, .choice, .submit, .mc-button, .mc-close, .mc-entry, .admin-row, .contact-link, .icon-link";
+const pressable = ".pill, .nav-logo, .splash, .address, .slot, .choice, .submit, .mc-button, .mc-close, .mc-entry, .contact-link, .icon-link";
 document.addEventListener("touchstart", function (e) {
     const target = e.target.closest(pressable);
     if (!target) return;

@@ -161,7 +161,7 @@ function proxy(req, res, target, origin) {
     out.on("error", function () {
         if (res.headersSent) return res.destroy();
         res.writeHead(502, { "Content-Type": "text/plain; charset=utf-8" });
-        res.end("The map is offline right now.");
+        res.end("The map is asleep, like its world. It wakes up when someone plays on survival.");
     });
     res.on("close", function () {
         open--;

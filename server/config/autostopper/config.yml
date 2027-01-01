@@ -1,0 +1,20 @@
+# AutoStopper puts a world to sleep when nobody plays there and wakes it when someone joins.
+# copied into plugins/autostopper on every start of the proxy. the same worlds are in docker-compose.yml:
+# x-sleeping-worlds and the two allow lines of autostopper-docker.
+# an archived world has to go from this list too: a name the proxy doesn't know turns the whole file off.
+
+# nobody there for this long: the world is saved and its server stops
+inactivity_timeout_seconds: 900
+
+monitored_servers:
+  - server_name: survival
+    container_name: MC-survival
+    readiness: &readiness
+      strategy: minecraft_status
+      timeout_seconds: 170
+  - server_name: survival-old
+    container_name: MC-survival-old
+    readiness: *readiness
+  - server_name: anarchy
+    container_name: MC-anarchy
+    readiness: *readiness

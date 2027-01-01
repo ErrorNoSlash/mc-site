@@ -62,6 +62,8 @@ export const config = {
     offFile: env.OFF_FILE || path.join(path.dirname(env.ARCHIVED_FILE || "/archived/archived.txt"), "off.txt"),
 
     servers: parseServers(env.STATUS_SERVERS || "DS Network=velocity:25565"),
+    // worlds that stop while nobody plays there and start when someone joins (AutoStopper on the proxy)
+    sleepingWorlds: list(env.SLEEPING_WORLDS).map(function (name) { return name.toLowerCase(); }),
     statusCacheSeconds: Number(env.STATUS_CACHE_SECONDS) || 15,
     showPlayerNames: env.STATUS_SHOW_PLAYERS !== "false",
 

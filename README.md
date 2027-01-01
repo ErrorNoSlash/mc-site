@@ -58,8 +58,8 @@ sudo chown $USER: /data/minecraft/archived   # mc-backup --archive writes the li
 
 ```bash
 rm -f /data/minecraft/velocity/plugins/ds-whitelist-*.jar   # an older version, if there is one
-cp ds-whitelist-1.5.0.jar /data/minecraft/velocity/plugins/
-gh attestation verify ds-whitelist-1.5.0.jar -R ErrorNoSlash/mc-site   # optional: proves it was built here
+cp ds-whitelist-VERSION.jar /data/minecraft/velocity/plugins/
+gh attestation verify ds-whitelist-VERSION.jar -R ErrorNoSlash/mc-site   # optional: proves it was built here
 ```
 
 **3. The API.** Clone this repo next to your Minecraft `docker-compose.yml` as `mc-site/`, and copy the `whitelist-api` service, Velocity's extra mounts and the `mc-api` network from [`server/docker-compose.yml`](server/docker-compose.yml). The API gets a small network of its own with only Nginx Proxy Manager and Ntfy on it:
@@ -137,10 +137,9 @@ A rank later on: `ranks.fish NAME admin` (or `mod`, `regular`, `member`). Surviv
 | ----------------- | ------------------------------------------------------------------- |
 | the addresses     | `site/scripts/shared/config.js` (API, Java and Bedrock addresses)          |
 | the splash texts  | the `splashes` list in `site/scripts/shared/config.js`                     |
-| the player heads  | `headsUrl` in `site/scripts/shared/config.js` (`""` for plain pixel heads) |
 | the books on the shelf | `bookColors` in `site/scripts/home/bookshelf.js`, the size at `.shelf` in `site/styles/style.css` |
 | the meadow        | the constants at the top of `site/scripts/meadow/meadowScene.js`           |
-| grass and trees   | `meadowColors` and `trees` in `site/scripts/meadow/meadowWorld.js`         |
+| grass and trees   | `meadowColors` and `treeLeaves` in `site/scripts/meadow/meadowWorld.js`         |
 | the title screen  | `site/styles/home.css`                                               |
 | colours and lines | the CSS variables at the top of `site/styles/style.css`             |
 | the servers shown | `STATUS_SERVERS` in the compose file                                |
@@ -209,6 +208,7 @@ A rank later on: `ranks.fish NAME admin` (or `mod`, `regular`, `member`). Surviv
 | variable                    | default                     | meaning                                          |
 | --------------------------- | --------------------------- | ------------------------------------------------ |
 | `ADMIN_TOKEN`               | required                    | the admin password; also signs the ntfy buttons  |
+| `ADMIN_TOTP_SECRET`         |                             | the second login step (`server/admin-2fa.fish` makes one) |
 | `SITE_URL`                  | required                    | the site, for CORS, the kick message and ntfy    |
 | `ALLOWED_ORIGINS`           | required                    | origins allowed to call the API                  |
 | `PUBLIC_API_URL`            |                             | the API's https address, for the ntfy buttons and the admin page |
@@ -225,6 +225,9 @@ A rank later on: `ranks.fish NAME admin` (or `mod`, `regular`, `member`). Surviv
 | `ARCHIVED_FILE`             | `/archived/archived.txt`    | the archived worlds, written by `mc-backup` (read-only) |
 | `OFF_FILE`                  | `off.txt` next to it        | servers turned off on purpose, written by `mc-off` (read-only) |
 | `STATUS_SERVERS`            | `DS Network=velocity:25565` | `name=host:port, …`; the first is the proxy      |
+| `SLEEPING_WORLDS`           |                             | worlds that stop while nobody plays, shown as asleep |
+| `MAP_UPSTREAM`              | `http://mc-survival:8100`   | where BlueMap answers                            |
+| `MAP_DAYS`                  | `30`                        | how long a login on the map lasts                |
 | `STATUS_CACHE_SECONDS`      | `15`                        | how often the servers are pinged at most         |
 | `STATUS_SHOW_PLAYERS`       | `true`                      | show online player names                         |
 | `FLOODGATE_PREFIX`          | `.`                         | must match Floodgate's `username-prefix`         |
@@ -237,6 +240,8 @@ A rank later on: `ranks.fish NAME admin` (or `mod`, `regular`, `member`). Surviv
 Data lives in `/data/minecraft/whitelist/` (`requests.json`, `whitelist.json`, `logins.json`, and `export/whitelist.txt` for the plugin). `mc-backup` ([`server/backup.fish`](server/backup.fish)) backs it up with the worlds: `mc-backup` for everything, `mc-backup survival anarchy` for some, `--list`, `--keep N`, `--to DIR`, `--restore NAME`. A world you no longer play: `mc-backup --archive NAME` packs it away for good (kept in `<backups>/archive`, never thinned out), stops its server and can free its space; `--unarchive NAME` brings it back, then `mc-up`. Nothing else changes: the script lists the world in `/data/minecraft/archived/archived.txt` (the proxy drops it from its server list within seconds, the status and the site show it under archived worlds with its date and size) and sets `MC_<NAME>=0` in the stack's `.env`, so `mc-up` leaves it off. A new world needs `deploy: replicas: ${MC_<NAME>:-1}` in its service, like the others.
 
 A server you only want off for a while: `mc-off anarchy back in december` ([`server/power.fish`](server/power.fish)) stops it, keeps `mc-up` from starting it, and the site shows it as **OFF** with that reason and the date, instead of **DOWN** (which stays for a server that should be up but isn't answering). `mc-on anarchy`, then `mc-up`, turns it back on; `mc-off` alone lists what is off. Nothing happens to the world.
+
+**Sleeping worlds.** A world nobody plays in for 15 minutes is saved and stops, which gives its memory back; the first player who picks it wakes it, in about a minute. [AutoStopper](https://github.com/Criseda/AutoStopper) does that on the proxy. Its list and the time are in [`server/config/autostopper/config.yml`](server/config/autostopper/config.yml), the same worlds are in `x-sleeping-worlds` and the two `allow` lines of `autostopper-docker` in the compose file. `/autostopper status` shows how they are, `/autostopper hold NAME` keeps one awake. The world map sleeps along with survival.
 
 **Admin page.** The overview starts with what needs you: each waiting request (with whether the account is real, which listed players its note names, and whether they joined before) and each player who isn't listed, as one card with the safe button first. Under it the players, as a table with where each one is right now, filtered by online, Java, Bedrock or the blacklist; `/` jumps to the search. On the right the worlds, with who is in each (the lobby too), and the latest history. The full history and the kick message have pages of their own. The worlds come from the same pings as the public page, so vanished staff don't show as online there.
 

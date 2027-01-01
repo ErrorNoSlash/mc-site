@@ -150,8 +150,7 @@ final class Vanish {
         boolean inLobby = world.equals(WorldPicker.lobbyOf(proxy));
 
         if (target != sender && !inLobby && !world.equals(WorldPicker.here(sender))) {
-            // their world would never hear of it from here: hiding them only on the proxy would leave them
-            // visible where they play
+            // their world can't hear this from here, so they would still be visible there
             event.setResult(CommandResult.denied());
             sender.sendMessage(MINI_MESSAGE.deserialize("<red>" + MINI_MESSAGE.escapeTags(target.getUsername())
                     + " is in another world.</red> <gray>Go there first, or they can run /vanish themselves.</gray>"));

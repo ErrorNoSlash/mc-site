@@ -1,11 +1,13 @@
 package be.errornoslash.dswhitelist;
 
 import com.velocitypowered.api.command.CommandManager;
-import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.command.SimpleCommand;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.server.RegisteredServer;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -36,13 +38,11 @@ final class WorldPicker {
 
     private static final MiniMessage MINI_MESSAGE = MiniMessage.miniMessage();
 
-    // the chat list's top and bottom: the tab list's border (server/config/velocitab/tab_groups.yml), a
-    // struck-through line of spaces capped with a ♦ on each end, in the site's colours
+    // the border of the chat list, the same as the tab list's (server/config/velocitab/tab_groups.yml)
     private static final String BORDER = "<#09add3>♦</#09add3><#0b7f99><st>                                          "
             + "</st></#0b7f99><#09add3>♦</#09add3>";
 
-    // the block on each world's button in the Bedrock menu (textures from the game itself, so nothing to
-    // download); a world that isn't listed gets grass
+    // the block on a world's button in the Bedrock menu, grass for the rest
     private static final Map<String, String> ICONS = Map.of(
             "survival", "textures/blocks/grass_side_carried",
             "survival-old", "textures/blocks/cobblestone_mossy",
@@ -54,12 +54,16 @@ final class WorldPicker {
     private static final long PING_TIMEOUT_SECONDS = 2;
     // everyone who asks within this time gets the same answers: /worlds over and over can't flood the worlds
     private static final long PING_CACHE_MILLIS = 3000;
-    // how long a player stays in the lobby before the picker opens by itself: SmartRejoin sends
-    // returning players on to their last world within a moment, and they shouldn't get the picker
+    // SmartRejoin sends returning players on within a moment, they shouldn't get the picker
     private static final long LOBBY_WAIT_SECONDS = 4;
 
-    /* One world as the picker shows it: its server, whether it answered, how many play there. */
-    record World(RegisteredServer server, String name, boolean up, int players) {
+    /* One world as the picker shows it: its server, whether it answered, whether it only sleeps (AutoStopper
+       wakes it for the first player), how many play there. */
+    record World(RegisteredServer server, String name, boolean up, boolean asleep, int players) {
+
+        boolean canJoin() {
+            return up || asleep;
+        }
 
         /* What's under the name: where you are, who plays there, or that it's down. */
         String status(String here) {
@@ -67,7 +71,7 @@ final class WorldPicker {
                 return "you're here";
             }
             if (!up) {
-                return "offline";
+                return asleep ? "asleep, wakes up when you join" : "offline";
             }
             return players == 0 ? "nobody playing" : players + (players == 1 ? " player" : " players");
         }
@@ -77,19 +81,24 @@ final class WorldPicker {
     private record Answer(CompletableFuture<Boolean> up, long askedAt) {
     }
 
+    // the worlds that sleep while nobody plays there (DS_SLEEPING_WORLDS in the compose file)
+    private final List<String> sleepers = List.of(System.getenv().getOrDefault("DS_SLEEPING_WORLDS", "").trim().split("\\s*,\\s*"));
     private final Map<String, Answer> answers = new ConcurrentHashMap<>();
     private final ProxyServer proxy;
     private final Object plugin;
     private final Logger logger;
     // vanished staff aren't counted for players who can't see them
     private final Vanish vanish;
+    // the worlds turned off with mc-off, a name per line with the date and the reason behind it
+    private final Path offFile;
     // only with Floodgate on the proxy (checked once every plugin is loaded); without it, the chat list
     private BedrockMenu bedrock;
 
-    WorldPicker(ProxyServer proxy, Object plugin, Vanish vanish, Logger logger) {
+    WorldPicker(ProxyServer proxy, Object plugin, Vanish vanish, Path offFile, Logger logger) {
         this.proxy = proxy;
         this.plugin = plugin;
         this.vanish = vanish;
+        this.offFile = offFile;
         this.logger = logger;
     }
 
@@ -189,6 +198,18 @@ final class WorldPicker {
                         .handle((ping, error) -> error == null), now)).up();
     }
 
+    private List<String> turnedOff() {
+        if (!Files.exists(offFile)) {
+            return List.of();
+        }
+        try (var lines = Files.lines(offFile)) {
+            return lines.map(line -> line.split("\t", 2)[0]).toList();
+        } catch (IOException | java.io.UncheckedIOException exception) {
+            logger.warn("Could not read " + offFile, exception);
+            return List.of();
+        }
+    }
+
     /* Every world, pinged at once: the lobby last, the rest a-z. The counts are the players this viewer
        sees (vanished staff left out). */
     private CompletableFuture<List<World>> worlds(Player viewer) {
@@ -198,9 +219,12 @@ final class WorldPicker {
                 .comparing((RegisteredServer server) -> server.getServerInfo().getName().equals(lobby))
                 .thenComparing(server -> server.getServerInfo().getName()));
 
+        List<String> off = turnedOff();
         List<CompletableFuture<World>> pings = new ArrayList<>();
         for (RegisteredServer server : servers) {
-            pings.add(isUp(server).thenApply(up -> new World(server, server.getServerInfo().getName(), up,
+            String name = server.getServerInfo().getName();
+            boolean sleeps = sleepers.contains(name) && !off.contains(name);
+            pings.add(isUp(server).thenApply(up -> new World(server, name, up, !up && sleeps,
                     vanish.visible(server.getPlayersConnected(), viewer))));
         }
         return CompletableFuture.allOf(pings.toArray(CompletableFuture[]::new))
@@ -222,7 +246,7 @@ final class WorldPicker {
             if (world.name().equals(here)) {
                 // where you are: green, nothing to click
                 line = MINI_MESSAGE.deserialize("   <green>♦ " + name + "</green>  <gray>" + status + "</gray>");
-            } else if (!world.up()) {
+            } else if (!world.canJoin()) {
                 // down: dimmed, nothing to click
                 line = MINI_MESSAGE.deserialize("   <dark_gray>♦ " + name + "</dark_gray>  <red>" + status + "</red>");
             } else {

@@ -28,7 +28,7 @@ final class BedrockMenu {
         for (WorldPicker.World world : worlds) {
             // the name, and under it where you are, who plays there or that it's down (Bedrock's colour codes)
             String status = world.status(here);
-            String colour = world.name().equals(here) ? "§2" : world.up() ? "§8" : "§4";
+            String colour = world.name().equals(here) ? "§2" : world.canJoin() ? "§8" : "§4";
             form.button("§l" + picker.label(world.name()) + "§r\n" + colour + status,
                     FormImage.Type.PATH, picker.icon(world.name()));
         }

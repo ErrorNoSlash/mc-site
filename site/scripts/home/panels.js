@@ -1,21 +1,18 @@
 /*what goes in the popups: servers, players, archived worlds and the form*/
 const requestForm = document.querySelector("#request-form");
 
-// the network in the status popup, its worlds are on the shelf under it (bookshelf.js)
-function serverIcon(isNetwork) {
-    // a grass block, or for the proxy a chest
-    const rects = isNetwork
-        ? [[0, 0, 8, 8, 1, "#3a2410"], [1, 1, 6, 6, 1, "#b0762a"], [0, 3, 8, 1, 1, "#3a2410"], [3, 2, 2, 3, 1, "#d8d8d8"]]
-        : [[0, 0, 8, 8, 1, "#79553a"], [0, 0, 8, 2, 1, "#6fae3e"], [0, 2, 3, 1, 1, "#5a9032"], [5, 2, 3, 1, 1, "#5a9032"], [2, 5, 1, 1, 1, "#5c3f2a"], [6, 6, 1, 1, 1, "#94694a"]];
-    const icon = pixelSvg(8, 8, rects);
+// a chest, for the network and for the archived worlds
+function chestIcon() {
+    const icon = pixelSvg(8, 8, [[0, 0, 8, 8, 1, "#3a2410"], [1, 1, 6, 6, 1, "#b0762a"], [0, 3, 8, 1, 1, "#3a2410"], [3, 2, 2, 3, 1, "#d8d8d8"]]);
     icon.classList.add("mc-icon");
     return icon;
 }
 
+// the network in the status popup, its worlds are on the shelf under it (bookshelf.js)
 function networkEntry(server) {
     const detail = server.online ? site.javaAddress + (server.motd ? " · " + server.motd : "") : "Can't connect to server";
     return h("button", { class: "mc-entry is-network", type: "button", "data-copy": site.javaAddress, title: "Copy the address" },
-        serverIcon(true),
+        chestIcon(),
         h("span", { class: "mc-entry-text" },
             h("b", null, server.name),
             h("small", null, detail)
@@ -30,7 +27,7 @@ function fillStatusPanel(status) {
     fillShelf(document.querySelector("#shelf"), [...status.servers, ...(status.archived || [])]);
 
     const names = onlineNames(status);
-    const count = status.network.online && status.network.players ? status.network.players.online : 0;
+    const count = onlineCount(status);
     document.querySelector("#panel-players").textContent = count === 0 ? "Nobody is online right now."
         : count + " online" + (names.length ? ": " + names.join(", ") + (count > names.length ? " and " + (count - names.length) + " more" : "") : "");
 }
@@ -50,11 +47,11 @@ function fillPlayerPanel(name) {
         ["playing on", servers.length ? servers.map(function (server) { return server.name; }).join(", ") : lastStatus.network.name]
     ]));
     const buttons = [h("button", { class: "mc-button", type: "button", "data-popup": "status" }, "Server List")];
-    if (!isBedrock) buttons.unshift(h("a", { class: "mc-button", href: "https://namemc.com/profile/" + encodeURIComponent(name), target: "_blank", rel: "noopener" }, "NameMC ", h("span", { class: "go-arrow", "aria-hidden": "true" }, "↗")));
+    if (!isBedrock) buttons.unshift(nameMcButton(name));
     document.querySelector("#panel-player-buttons").replaceChildren(...buttons);
 }
 
-// archived worlds, the newest first
+// bytes as KB, MB or GB
 function sizeText(bytes) {
     const units = ["B", "KB", "MB", "GB", "TB"];
     let size = bytes;
@@ -96,6 +93,7 @@ function worldThumb(name) {
     return thumb;
 }
 
+// archived worlds, the newest first
 function fillArchivePanel(worlds) {
     const newestFirst = [...(worlds || [])].sort(function (a, b) { return b.archivedAt.localeCompare(a.archivedAt); });
     fillShelf(document.querySelector("#archive-shelf"), newestFirst);

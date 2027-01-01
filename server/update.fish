@@ -25,7 +25,7 @@
 # has to come up without errors (the proxy with the whitelist loaded). if one doesn't, the old versions
 # go back and the stack starts again as it was.
 #
-# before changing a world's mods, the worlds that run are backed up (mc-backup). the compose file's old
+# before changing a world's mods, the worlds are backed up, asleep or not, (mc-backup). the compose file's old
 # version stays next to it as docker-compose.yml.before-update, an old jar in its world's mods.before-update. the mc-site repo's copy of the compose
 # file isn't touched here: at the end it prints the one command that makes the same change there.
 
@@ -549,7 +549,7 @@ set -l worlds
 for service in $watch_services
     test $service = velocity; and continue
     set -l c (container_of $service)
-    test -n "$c"; and test (docker inspect -f '{{.State.Running}}' $c 2>/dev/null) = true; or continue
+    test -n "$c"; or continue
     set -a worlds (string replace -r '^mc-' '' -- $service)
 end
 if test (count $worlds) -gt 0

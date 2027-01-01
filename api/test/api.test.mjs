@@ -41,6 +41,7 @@ before(async function () {
             PUBLIC_API_URL: origin, PAGE_DIR: repo, DATA_DIR: path.join(dir, "data"), EXPORT_DIR: path.join(dir, "data/export"),
             SEEN_FILE: path.join(dir, "plugin/seen.tsv"), ARCHIVED_FILE: path.join(dir, "archived/archived.txt"),
             STATUS_SERVERS: "DS Network=127.0.0.1:1, survival=127.0.0.1:2, anarchy=127.0.0.1:3, survival-old=127.0.0.1:4",
+            SLEEPING_WORLDS: "survival, anarchy",
         },
         stdio: "ignore",
     });
@@ -82,11 +83,13 @@ function signed(id, action) {
     return `/api/act/${id}/${action}?exp=${exp}&sig=${sig}`;
 }
 
-test("status: archived worlds left out, a turned-off server marked off", async function () {
+test("status: archived worlds left out, a turned-off server marked off, a sleeping one asleep", async function () {
     const { data } = await call("/api/status");
     assert.deepEqual(data.servers.map(function (server) { return server.name; }), ["survival", "anarchy"]);
     assert.equal(data.servers[0].off, undefined);
+    assert.equal(data.servers[0].asleep, true);
     assert.deepEqual(data.servers[1].off, { since: "2026-11-27T18:00:00.000Z", reason: "back in december" });
+    assert.equal(data.servers[1].asleep, undefined);
     assert.equal(data.archived[0].name, "survival-old");
 });
 

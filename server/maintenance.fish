@@ -23,7 +23,7 @@ end
 
 # to everyone in every running world (the lobby and the database have no chat)
 function announce
-    for name in (docker ps --format '{{.Names}}' | string match -r '^MC-(?!limbo|luckperms).*')
+    for name in (docker ps --format '{{.Names}}' | string match -r '^MC-(?!limbo|luckperms|autostopper).*')
         docker exec $name rcon-cli say $argv >/dev/null
     end
 end

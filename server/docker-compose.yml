@@ -59,6 +59,10 @@ x-ranks-db: &ranks-db
   mc-luckperms-db:
     condition: service_healthy
 
+# the worlds that sleep while nobody plays there (AutoStopper, server/config/autostopper). the proxy's world
+# picker and the website show them as asleep instead of down, and joining one wakes it
+x-sleeping-worlds: &sleeping-worlds "survival, survival-old, anarchy"
+
 x-world-networks: &world-networks
   - mc-network
   - mc-ranks
@@ -77,7 +81,8 @@ configs:
       player-info-forwarding-mode = "modern"
       forwarding-secret-file = "forwarding.secret"
       announce-forge = false
-      kick-existing-players = false
+      # someone whose connection dropped can come straight back, not after the read-timeout below
+      kick-existing-players = true
       enable-player-address-logging = true
 
       [servers]
@@ -94,7 +99,8 @@ configs:
       compression-level = -1
       login-ratelimit = 3000
       connection-timeout = 5000
-      read-timeout = 30000
+      # long enough for a world that has to wake up first
+      read-timeout = 180000
       haproxy-protocol = false
       tcp-fast-open = false
       bungee-plugin-message-channel = true
@@ -185,6 +191,30 @@ configs:
         maxPacketBytesRate: 2048.0
 
 services:
+  # the only way AutoStopper reaches Docker: it can look at, start and stop these three worlds and nothing
+  # else. without this in between, the proxy could take over the whole server through Docker
+  autostopper-docker:
+    container_name: "MC-autostopper-docker"
+    image: wollomatic/socket-proxy:1.13.1@sha256:3935b709275e4ec35d6ed5a5c4a1f0d01ed31eec5e7234efc3357ecd47689002
+    user: "0:0"
+    command:
+      - -listenip=0.0.0.0
+      - -allowfrom=velocity
+      - -allowGET=^(/v[0-9.]+)?/(_ping|containers/(MC-survival|MC-survival-old|MC-anarchy)/json)$$
+      - -allowPOST=^(/v[0-9.]+)?/containers/(MC-survival|MC-survival-old|MC-anarchy)/(start|stop)$$
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 64m
+    pids_limit: 32
+    networks:
+      - mc-docker
+
   velocity:
     container_name: "Velocity"
     image: itzg/mc-proxy:2026.12.0-java25
@@ -193,7 +223,7 @@ services:
       MINECRAFT_VERSION: "26.1.2"
       # pinned: Velocity 4.4.0 build 1 · viaversion 5.13.0 · viabackwards 5.13.0 (both by version number:
       # 5.13.0 adds Java 26.4, and on the proxy ViaVersion lets 26.4 in, translated to what Velocity 4.3.1 speaks) ·
-      # smartrejoin v6EKVYwb = 1.4.2 · luckperms tamnmXad = v5.5.71 · velocitab 7gyD0ard = 1.7.11 (a dev build:
+      # smartrejoin v6EKVYwb = 1.4.2 · luckperms tamnmXad = v5.5.71 · autostopper 3.0.2 · velocitab 7gyD0ard = 1.7.11 (a dev build:
       # the newest for Velocity 4 / 26.x) · Geyser 2.12.2 build 1333 (Bedrock 26.70 from build 1326) ·
       # Floodgate 2.2.5 build 141.
       # a new Java version needs a newer ViaVersion and ViaBackwards (same version for both): bump them here
@@ -204,6 +234,7 @@ services:
       # the whitelist plugin reads these read-only (the API can't write anywhere in the proxy's folder)
       DS_WHITELIST_FILE: "/whitelist/whitelist.txt"
       DS_ARCHIVED_FILE: "/archived/archived.txt"
+      DS_SLEEPING_WORLDS: *sleeping-worlds
       # the server list entry, two lines (MiniMessage), laid out like Hypixel's: the name with the
       # supported versions in red brackets, then a bold line. <versions> is filled in by the DS Whitelist
       # plugin with the Java versions ViaVersion accepts right now ("1.9 – 26.3"), so a ViaVersion update
@@ -217,6 +248,7 @@ services:
         smartrejoin:v6EKVYwb
         luckperms:tjCAiB2t
         velocitab:dPLBr8aM
+        autostopper:3.0.2
       <<: *luckperms-env
       LUCKPERMS_SERVER: "proxy"
       # small changes to plugins' own config files, made on every start (server/config/patches):
@@ -248,10 +280,15 @@ services:
       # the tab list: header, footer, rank badges, sorting (server/config/velocitab in this repo)
       - ./mc-site/server/config/velocitab:/config/plugins/velocitab:ro
       - ./mc-site/server/config/patches:/patches:ro
+      # which worlds sleep, and after how long
+      - ./mc-site/server/config/autostopper:/config/plugins/autostopper:ro
     restart: unless-stopped
     # a runaway mod can't fill the server with processes
     pids_limit: 1024
-    networks: *world-networks
+    networks:
+      - mc-network
+      - mc-ranks
+      - mc-docker
 
   mc-limbo:
     container_name: "MC-limbo"
@@ -300,7 +337,9 @@ services:
     # 0 when the world is archived (mc-backup --archive writes MC_SURVIVAL=0 to .env next to this file)
     deploy:
       replicas: ${MC_SURVIVAL:-1}
-    restart: unless-stopped
+    # asleep after a restart of the machine, the first player wakes it; time to save before it sleeps
+    restart: "no"
+    stop_grace_period: 90s
     # a runaway mod can't fill the server with processes
     pids_limit: 1024
     networks: *world-networks
@@ -324,7 +363,9 @@ services:
     # 0 when the world is archived (mc-backup --archive writes MC_ANARCHY=0 to .env next to this file)
     deploy:
       replicas: ${MC_ANARCHY:-1}
-    restart: unless-stopped
+    # asleep after a restart of the machine, the first player wakes it; time to save before it sleeps
+    restart: "no"
+    stop_grace_period: 90s
     # a runaway mod can't fill the server with processes
     pids_limit: 1024
     networks: *world-networks
@@ -348,7 +389,9 @@ services:
     # 0 when the world is archived (mc-backup --archive writes MC_SURVIVAL_OLD=0 to .env next to this file)
     deploy:
       replicas: ${MC_SURVIVAL_OLD:-1}
-    restart: unless-stopped
+    # asleep after a restart of the machine, the first player wakes it; time to save before it sleeps
+    restart: "no"
+    stop_grace_period: 90s
     # a runaway mod can't fill the server with processes
     pids_limit: 1024
     networks: *world-networks
@@ -414,6 +457,7 @@ services:
       # using WireGuard on OPNsense instead? add its tunnel network, e.g. "10.10.10.0/24"
       ADMIN_NETWORKS: "10.0.0.0/24, 100.64.0.0/10, fd7a:115c:a1e0::/48"
       # first entry = the proxy everyone joins through; limbo is left out on purpose
+      SLEEPING_WORLDS: *sleeping-worlds
       STATUS_SERVERS: "DS Network=velocity:25565, survival=mc-survival:25565, survival-old=mc-survival-old:25565, anarchy=mc-anarchy:25565"
       # your own ntfy, straight over the mc-api network (no TLS, no public hop)
       NTFY_URL: "http://Ntfy"
@@ -459,6 +503,10 @@ networks:
       com.docker.network.bridge.name: br-minecraft
   # only the proxy, the worlds and the ranks database; internal = no internet, nothing else can join
   mc-ranks:
+    driver: bridge
+    internal: true
+  # only the proxy and the small piece of Docker it may use
+  mc-docker:
     driver: bridge
     internal: true
   # a small network of its own between the API, Nginx Proxy Manager and Ntfy, so the API can't reach

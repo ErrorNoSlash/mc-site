@@ -7,7 +7,7 @@ function isBookLying() { return window.matchMedia("(max-width: 560px)").matches;
 
 // a wide piece of the landscape, on a phone all of it
 function pagePicture(world, isNetwork) {
-    const picture = isNetwork ? serverIcon(true) : worldThumb(world.name);
+    const picture = isNetwork ? chestIcon() : worldThumb(world.name);
     if (!isNetwork && !isBookLying()) picture.setAttribute("viewBox", wideView);
     picture.classList.add("page-picture", isNetwork ? "is-icon" : "is-wide");
     return picture;
@@ -24,8 +24,9 @@ function worldFacts(world, isNetwork) {
         });
     });
     return [
-        ["status", world.online ? "online" : world.off ? "turned off" : "down"],
+        ["status", worldWord(world)],
         !world.online && world.off && world.off.reason ? ["why", world.off.reason] : null,
+        world.asleep ? ["wake it", "join it, that takes a minute"] : null,
         !world.online && world.off ? ["since", day(world.off.since)] : null,
         isNetwork ? ["address", h("button", { class: "copy-text", type: "button", "data-copy": site.javaAddress, title: "Copy" }, site.javaAddress)] : null,
         world.online && world.version && !isNetwork ? ["version", world.version] : null,
@@ -58,7 +59,7 @@ function openBookFor(world, isNetwork, isOpening) {
         pageOf("is-right", h("dl", { class: "page-facts" + (world.online ? " is-up" : "") }, ...facts)),
         h("div", { class: "leaf" },
             pageOf("is-left", pagePicture(world, isNetwork), h("h3", null, world.name), h("p", null, about)),
-            h("div", { class: "leaf-cover", "aria-hidden": "true" }, bookFront(world, isNetwork ? serverIcon(true) : undefined))
+            h("div", { class: "leaf-cover", "aria-hidden": "true" }, bookFront(world, isNetwork ? chestIcon() : undefined))
         )
     );
 }

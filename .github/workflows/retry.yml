@@ -4,7 +4,7 @@
 name: Retry failed runs
 
 on:
-  workflow_run:
+  workflow_run: # zizmor: ignore[dangerous-triggers] it runs no code from the repo, it only presses "re-run"
     workflows: ["Deploy site", "Build plugin"]
     types: [completed]
 
