@@ -31,11 +31,12 @@ try {
     if (localStorage.getItem("worldSeen")) html.classList.add("has-loaded");
 } catch (error) { }
 
-// only the pages with a cover can show the preloader
+// only the pages with a cover can show the preloader, without it the ground hides the meadow until that is drawn
 if (document.documentElement.hasAttribute("data-cover")) {
     const list = document.documentElement.classList;
-    if ((!list.contains("has-loaded") || document.documentElement.dataset.time) && !list.contains("is-arriving")) list.add("is-loading");
-    if (list.contains("is-loading") || list.contains("is-arriving")) list.add("is-covered");
+    const isFirst = !list.contains("has-loaded") || document.documentElement.dataset.time;
+    if (!list.contains("is-arriving")) list.add(isFirst ? "is-loading" : "is-arriving");
+    list.add("is-covered");
 }
 
 // a block is 16 by 16 whole pixels of the screen, so there are no lines between the blocks

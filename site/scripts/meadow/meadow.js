@@ -14,16 +14,22 @@ function tellMeadow(news) {
 // it stands still behind a popup
 function restMeadow(isResting) { tellMeadow({ isResting: isResting }); }
 
+// the cover can open, the admin has none
+function openCover() {
+    if (typeof tellPageDrawn !== "undefined") tellPageDrawn();
+}
+
 // without a canvas for workers the sky colours of the stylesheet stay
 function plantMeadow() {
     const canvas = document.createElement("canvas");
-    if (!canvas.transferControlToOffscreen) return;
+    if (!canvas.transferControlToOffscreen) return openCover();
     const paper = canvas.transferControlToOffscreen();
     meadowWorker = new Worker(meadowFile);
     meadowWorker.postMessage({ canvas: paper, isPhone: isTouchScreen(), ...meadowNews }, [paper]);
     meadowBox.append(canvas);
-    // it only writes when the graphics card is gone
-    meadowWorker.addEventListener("message", function () {
+    // it writes when there is a picture (or never will be one) and when the graphics card is gone
+    meadowWorker.addEventListener("message", function (e) {
+        if (e.data === "drawn") return openCover();
         meadowWorker.terminate();
         meadowWorker = null;
         canvas.remove();

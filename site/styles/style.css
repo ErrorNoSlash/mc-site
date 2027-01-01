@@ -395,7 +395,7 @@ textarea {
         cursor: pointer;
     }
 
-    & span {
+    & > span {
         display: inline-flex;
         align-items: center;
         height: 2.25rem;
@@ -2192,7 +2192,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 }
 
 /* java / bedrock and the other buttons lift */
-.choice span,
+.choice > span,
 :is(.mc-button, .pill, .submit, .address, .icon-button, .mc-close, .contact-link, .icon-link) {
     transition: transform 0.3s var(--ease-out), background 0.3s, color 0.3s;
 }
@@ -2216,7 +2216,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
         transform: translateY(-0.125rem);
     }
 
-    .choice:hover span,
+    .choice:hover > span,
     :is(.mc-button, .pill, .submit, .address, .icon-button, .mc-close, .contact-link, .icon-link):not(:disabled, :active):hover {
         transform: translateY(-0.125rem);
     }
@@ -2224,7 +2224,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 
 /* a tapped head, icon or edition lifts */
 :is(.slot, .mc-entry).is-pressed :is(.head, .mc-icon),
-.choice.is-pressed span {
+.choice.is-pressed > span {
     transform: translateY(-0.125rem);
 }
 

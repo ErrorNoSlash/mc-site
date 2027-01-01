@@ -74,6 +74,7 @@ async function playPreloader() {
         bar.animate(steps.map(function (loaded) { return { transform: `scaleX(${loaded})` }; }), { duration: time, fill: "forwards" });
     });
     rememberPreloader(preloaderSeenKey);
+    await pageDrawn;
     words.remove();
 
     const height = window.innerHeight;

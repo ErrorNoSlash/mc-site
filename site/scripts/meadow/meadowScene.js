@@ -26,7 +26,7 @@ const meadowSettleTime = 2500; // a page that just started is always slow
 const meadowStep = 30; // milliseconds between two pictures on a phone
 
 // gives back a function that takes the news of the page
-function startMeadow(meadowCanvas, gl, isPhone) {
+function startMeadow(meadowCanvas, gl, isPhone, onDrawn) {
     const vertexStart = "precision highp float;\nattribute vec3 position;\nattribute vec3 normal;\nuniform mat4 viewMatrix;\nuniform mat4 projectionMatrix;\n";
     const attributeNames = ["position", "normal", "aCenter", "aSize", "aColor", "aBend"];
 
@@ -193,7 +193,7 @@ function startMeadow(meadowCanvas, gl, isPhone) {
     let growing = { job: 0, parts: [] };
     let picture = null;
     let size = { width: 0, height: 0, ratio: 1 };
-    let isResting = false, isOnScreen = true, isShown = false, isSized = false;
+    let isResting = false, isOnScreen = true, isShown = false, isSized = false, pictures = 0;
 
     // everything that depends on the hour
     function setHour(hour) {
@@ -330,7 +330,7 @@ function startMeadow(meadowCanvas, gl, isPhone) {
     // looks at the middle one of the last frames, so one hiccup changes nothing
     function checkSpeed(now, time) {
         // it just woke up or something else is loading, that says nothing about the phone
-        if (time > 500 || parts.filter(Boolean).length < meadowParts) awakeSince = now;
+        if (time > 500) awakeSince = now;
         if (now - awakeSince < meadowSettleTime) return;
         frameTimes.push(time);
         frameSum += time;
@@ -364,12 +364,13 @@ function startMeadow(meadowCanvas, gl, isPhone) {
         growPart(growing, 0, height);
     }
 
-    // one part at a time so the meadow goes on, what the camera sees first at the start
+    // one part at a time so the old meadow goes on
     function growPart(grown, count, height) {
         if (grown.job !== growing.job || count === meadowParts) return;
         const part = (count + meadowParts - 1) % meadowParts;
         grown.parts[part] = makePart(buildMeadow(grown.focal, height, meadowHorizon, part));
-        if (count === 2) showMeadow(grown);
+        // never a part of it, or trees would pop up
+        if (count === meadowParts - 1) showMeadow(grown);
         setTimeout(growPart, 0, grown, count + 1, height);
     }
 
@@ -459,7 +460,10 @@ function startMeadow(meadowCanvas, gl, isPhone) {
         drawFlat(screenShape);
         picture = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
         gl.flush();
-        return isShown && isOnScreen && !isResting && !isTooSlow;
+        // the second one only starts when the first one is there
+        pictures++;
+        if (pictures === 2) onDrawn();
+        return pictures < 2 || isShown && isOnScreen && !isResting && !isTooSlow;
     });
 
     return function (news) {
@@ -483,7 +487,7 @@ function startMeadow(meadowCanvas, gl, isPhone) {
         if ("isResting" in news) {
             isResting = news.isResting;
             // what stands there stays, a last picture would make the popup wait
-            if (isResting && picture) meadowLoop.stop();
+            if (isResting && pictures > 1) meadowLoop.stop();
             else if (!isResting) resizeMeadow();
         }
         if (!isResting) meadowLoop.wake();

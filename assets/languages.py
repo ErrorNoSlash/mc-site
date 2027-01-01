@@ -15,7 +15,7 @@ NAMES = {"nl": "Nederlands", "en": "English"}
 SPOKEN = r"(?:alt|aria-label|title|placeholder|content|data-(?:title|warn|words|command|ticker|default|copied|copy-failed|name|qr-text|qr-close)[a-z-]*)"
 TEXT = re.compile(rf'(?<=>)[^<>]+(?=<)|(?<=\s){SPOKEN}="[^"]*"')
 SKIP = re.compile(r"<!--.*?-->|<(script|style)\b.*?</\1>", re.S)
-FILES = re.compile(r'(?<=\s)(src|href|srcset|data-picture|data-tall)="([^"]*)"')
+FILES = re.compile(r'(?<=\s)(src|href|srcset|data-picture|data-tall|data-card)="([^"]*)"')
 TOGGLE = re.compile(r'<a class="([^"]*\blang-toggle)"[^>]*>[^<]*</a>')
 HERE = re.compile(r'(<link rel="canonical" href="|<meta property="og:url" content=")(https://[^/"]+/)')
 

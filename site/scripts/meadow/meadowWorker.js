@@ -6,8 +6,8 @@ let tellScene = null;
 
 function startScene(canvas, isPhone) {
     const gl = canvas.getContext("webgl2", { alpha: false, antialias: !isPhone, powerPreference: "high-performance" });
-    if (!gl) return;
-    tellScene = startMeadow(canvas, gl, isPhone);
+    if (!gl) return self.postMessage("drawn");
+    tellScene = startMeadow(canvas, gl, isPhone, function () { self.postMessage("drawn"); });
     canvas.addEventListener("webglcontextlost", function () { self.postMessage("lost"); });
 }
 

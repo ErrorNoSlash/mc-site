@@ -2,8 +2,12 @@
 const coverTime = 420;
 const uncoverTime = 560;
 const growPart = 0.6; // how much of the time one column takes
+const drawLimit = 3500; // longer than this the cover doesn't wait for the meadow
 
 let groundCover = null;
+let tellPageDrawn = null;
+const pageDrawn = new Promise(function (resolve) { tellPageDrawn = resolve; });
+setTimeout(tellPageDrawn, drawLimit);
 
 // one column of blocks with grass on top, the wave comes from the left
 function makeGround(columns, isLeavingPage, time) {

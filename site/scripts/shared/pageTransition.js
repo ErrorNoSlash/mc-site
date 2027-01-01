@@ -79,7 +79,7 @@ window.addEventListener("pageshow", function (e) {
     } catch (error) { }
 });
 
-// coming from another page: open once the fonts are ready
+// coming from another page: open once the page is drawn and the fonts are ready
 if (htmlElement.classList.contains("is-arriving")) {
     try {
         sessionStorage.removeItem(storageKey);
@@ -92,6 +92,8 @@ if (htmlElement.classList.contains("is-arriving")) {
         htmlElement.classList.remove("is-arriving");
         setTimeout(showPage, uncoverTime * 0.35);
     };
-    document.fonts.ready.then(open);
-    setTimeout(open, maximumWaitTime);
+    pageDrawn.then(function () {
+        document.fonts.ready.then(open);
+        setTimeout(open, maximumWaitTime);
+    });
 }
