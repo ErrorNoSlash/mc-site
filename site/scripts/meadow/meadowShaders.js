@@ -148,7 +148,7 @@ void main() {
         } else {
             // up close the grooves lie deeper than the ridges: the look goes on into the wood until it hits something
             vec4 bark = barkAt(uv);
-            float deep = 0.1 * (1.0 - smoothstep(16.0, 30.0, vDepth));
+            float deep = 0.05 * (1.0 - smoothstep(16.0, 30.0, vDepth));
             if (deep > 0.001 && abs(n.y) < 0.5) {
                 vec2 slide = vec2(abs(n.x) > 0.5 ? vView.z : vView.x, vView.y) / max(-dot(vView, n), 0.05);
                 float at = 0.0;
@@ -160,9 +160,9 @@ void main() {
                 // a higher pixel above or on the side of the sun gives shade, a lower one leaves an edge of light
                 vec2 hit = uv + slide * at;
                 float beside = abs(n.x) > 0.5 ? 1.0 : uKeyDir < 0.0 ? -1.0 : 1.0;
-                light *= 1.0 + 0.35 * (bark.a - barkAt(hit + vec2(beside / 16.0, 0.0)).a) + 0.25 * (bark.a - barkAt(hit + vec2(0.0, 1.0 / 16.0)).a);
+                light *= 1.0 + 0.18 * (bark.a - barkAt(hit + vec2(beside / 16.0, 0.0)).a) + 0.12 * (bark.a - barkAt(hit + vec2(0.0, 1.0 / 16.0)).a);
                 // the side of a ridge
-                if (at - (1.0 - bark.a) * deep > deep / 10.0) light *= 0.7;
+                if (at - (1.0 - bark.a) * deep > deep / 10.0) light *= 0.85;
             }
             col = mix(uBarkMid, bark.rgb, near);
             gl_FragColor = vec4(hazeOf(col * light * warm * uLight, vDepth, sunP), 1.0);

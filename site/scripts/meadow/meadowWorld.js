@@ -144,7 +144,7 @@ function drawBush() {
         const from = ((row + 8) % 16 * 16 + (column + 8) % 16) * 4;
         // between a circle and a square, the last pixels come loose
         const far = Math.pow(Math.pow(Math.abs(column - 15.5), 2.6) + Math.pow(Math.abs(row - 15.5), 2.6), 1 / 2.6);
-        if (far < 12.2 + random() * 3.6) pixels.set(leaves.subarray(from, from + 4), (row * 32 + column) * 4);
+        if (far < 9.6 + random() * 2.6) pixels.set(leaves.subarray(from, from + 4), (row * 32 + column) * 4);
     }
     return pixels;
 }
@@ -328,14 +328,14 @@ function buildMeadow(focal, height, horizon, part) {
     }
     // a log, up close with ridges that stick out of its free sides: left, right and front
     function putLog(x, up, z, tip, freeSides) {
-        const pixel = treeBlock / 16, out = treeBlock / 2 + pixel * 0.3;
+        const pixel = treeBlock / 16, out = treeBlock / 2 + pixel * 0.15;
         putBlock(x, (up + 0.5) * treeBlock, z, white, meadowKinds.log, tip);
         if (-z > barkDepth) return;
         barkStrips.forEach(function (strip) {
             if (Math.floor(strip.row / 16) !== tip % 4) return;
             const across = (strip.column - 7.5) * pixel, y = up * treeBlock + (strip.row % 16 + strip.tall / 2) * pixel;
             freeSides.forEach(function ([sideX, sideZ]) {
-                put(layers.trees, x + sideX * out + sideZ * across, y, z + sideZ * out + Math.abs(sideX) * across, sideX ? pixel * 0.6 : pixel, strip.tall * pixel, sideX ? pixel : pixel * 0.6, strip.color, 0, 0, 0, 0, meadowKinds.flower);
+                put(layers.trees, x + sideX * out + sideZ * across, y, z + sideZ * out + Math.abs(sideX) * across, sideX ? pixel * 0.3 : pixel, strip.tall * pixel, sideX ? pixel : pixel * 0.3, strip.color, 0, 0, 0, 0, meadowKinds.flower);
             });
         });
     }
