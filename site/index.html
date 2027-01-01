@@ -133,17 +133,19 @@
             <a class="mc-button is-wide" href="#join" data-popup="join">Ask To Join</a>
             <a class="mc-button is-wide" href="#servers" data-popup="status">Multiplayer <span class="menu-side" id="menu-players"></span></a>
             <!-- players only: the API asks for the code from /map -->
-            <a class="mc-button is-wide" href="https://mc-api.errornoslash.be/map/">World Map <span class="menu-side"><i class="gem"></i></span></a>
+            <a class="mc-button is-wide" href="https://mc-api.errornoslash.be/map/?via=curtain" data-ground>World Map <span class="menu-side"><i class="gem"></i></span></a>
             <!-- one small button for every world -->
             <div class="worlds">
                 <div class="world-list" id="server-list" aria-live="polite"><p class="menu-note">asking every world how it's doing</p></div>
                 <!-- this page as a code to scan (qrCode.js) -->
                 <button class="mc-button world is-qr" type="button" aria-label="Show a QR code of this page" title="QR code" data-qr="https://join.errornoslash.be/" data-qr-text="Scan me to join on another phone" data-qr-close="Done"><svg viewBox="0 0 11 11" aria-hidden="true"><path d="M0 0h5v5H0zM1 1v3h3V1zM2 2h1v1H2zM6 0h5v5H6zM7 1v3h3V1zM8 2h1v1H8zM0 6h5v5H0zM1 7v3h3V7zM2 8h1v1H2zM6 6h2v2H6zM9 6h2v1H9zM8 8h1v1H8zM10 8h1v2h-1zM6 9h1v2H6zM8 10h2v1H8z"/></svg></button>
-                <a class="mc-button world is-lang lang-toggle" href="#" hidden>en</a>
             </div>
             <a class="mc-button" href="#join" data-popup="join" data-check>Already Asked?</a>
             <a class="mc-button" href="https://contact.errornoslash.be" data-contact-link data-popup="contact">Contact...</a>
         </nav>
+
+        <!-- the other language, small in the corner -->
+        <a class="corner-lang lang-toggle" href="#" hidden>en</a>
 
         <!-- who's online: the experience bar and the hotbar -->
         <footer class="hud">

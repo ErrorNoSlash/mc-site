@@ -142,7 +142,7 @@ A rank later on: `ranks.fish NAME admin` (or `mod`, `regular`, `member`). Surviv
 | the preloader     | the constants at the top of `site/scripts/shared/preloader.js`; back from the world map or with the back button it plays again, quicker (`500` in `firstPaint.js`) |
 | the page transition | the times at the top of `site/scripts/shared/blockFlip.js`; it covers every page until the meadow is drawn, at most `drawLimit`; the blocks are drawn in `firstPaint.js` |
 | the meadow        | the constants at the top of `site/scripts/meadow/meadowScene.js`           |
-| grass and trees   | `meadowColors` and `treeLeaves` in `site/scripts/meadow/meadowWorld.js`         |
+| grass and trees   | `meadowColors` and `treeLeaves` in `site/scripts/meadow/meadowWorld.js`; the bushes on the leaves are `bushTurns` and `bushDepth`, after [Better Leaves](https://modrinth.com/resourcepack/better-leaves), how near the bark gets ridges is `barkDepth` |
 | the title screen  | `site/styles/home.css`                                               |
 | colours and lines | the CSS variables at the top of `site/styles/style.css`             |
 | the servers shown | `STATUS_SERVERS` in the compose file                                |

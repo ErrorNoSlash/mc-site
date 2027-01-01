@@ -2238,7 +2238,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     animation: splash-new 0.35s var(--ease-out), splash 0.5s 0.35s ease-in-out infinite alternate;
 }
 
-/* page transition: covers the page until the script takes over */
+/* PAGE TRANSITION: covers the page until the script takes over; the login of the map has this part too (mapPage.js) */
 .page-transition {
     position: fixed;
     inset: 0;

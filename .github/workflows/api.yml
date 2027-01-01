@@ -6,9 +6,9 @@ name: Test API
 
 on:
   push:
-    paths: ["api/**", "admin/**", "site/scripts/**", "server/*.fish", ".github/workflows/api.yml"]
+    paths: ["api/**", "admin/**", "site/scripts/**", "site/styles/**", "server/*.fish", ".github/workflows/api.yml"]
   pull_request:
-    paths: ["api/**", "admin/**", "site/scripts/**", "server/*.fish", ".github/workflows/api.yml"]
+    paths: ["api/**", "admin/**", "site/scripts/**", "site/styles/**", "server/*.fish", ".github/workflows/api.yml"]
   workflow_dispatch:
 
 permissions: {}

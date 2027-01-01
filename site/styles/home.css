@@ -148,11 +148,6 @@ html:has(.home) {
 }
 
 /* the qr code stands next to the worlds */
-.menu .is-lang {
-    display: grid;
-    place-items: center;
-}
-
 .menu .is-qr svg {
     padding: 0.3rem;
     fill: currentColor;
@@ -208,6 +203,28 @@ html:has(.home) {
 
     & a:is(:hover, :focus-visible) {
         text-decoration: underline;
+    }
+}
+
+.corner-lang {
+    position: absolute;
+    top: 0;
+    right: 0;
+    padding: 1rem 1.25rem;
+    font-size: max(12px, 1rem);
+    line-height: 1;
+    text-shadow: var(--word-shadow);
+    opacity: 0.75;
+    transition: opacity 0.2s;
+
+    /* above the title, not on it */
+    @media (max-width: 48rem) {
+        padding: 0.4rem 0.75rem 1.5rem 1.5rem;
+    }
+
+    &:is(:hover, :focus-visible) {
+        text-decoration: underline;
+        opacity: 1;
     }
 }
 

@@ -7,7 +7,7 @@ const drawLimit = 3500; // longer than this the cover doesn't wait for the meado
 let groundCover = null;
 let tellPageDrawn = null;
 const pageDrawn = new Promise(function (resolve) { tellPageDrawn = resolve; });
-setTimeout(tellPageDrawn, drawLimit);
+setTimeout(tellPageDrawn, document.querySelector(".meadow") ? drawLimit : 0);
 
 // one column of blocks with grass on top, the wave comes from the left
 function makeGround(columns, isLeavingPage, time) {
@@ -36,3 +36,12 @@ function dropFlip() {
     if (groundCover) groundCover.remove();
     groundCover = null;
 }
+
+// the map is on another server, so pageTransition.js leaves its link alone
+document.querySelectorAll("[data-ground]").forEach(function (link) {
+    link.addEventListener("click", function (e) {
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        flipPage(true, coverTime).then(function () { location.href = link.href; });
+    });
+});

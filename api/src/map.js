@@ -101,7 +101,7 @@ function hasSession(req) {
 function page(res, status, error = "") {
     res.writeHead(status, {
         "Content-Type": "text/html; charset=utf-8",
-        "Content-Security-Policy": "default-src 'none'; base-uri 'none'; script-src 'self'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'",
+        "Content-Security-Policy": "default-src 'none'; base-uri 'none'; script-src 'self'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'",
     });
     res.end(mapPage(error));
 }
@@ -170,6 +170,14 @@ function proxy(req, res, target, origin) {
     out.end();
 }
 
+// the code boxes of the admin login and the ground of the site, used here too
+const shared = "site/scripts/shared/";
+const scripts = {
+    "/_first": [shared + "firstPaint.js"],
+    "/_ground": ["helpers.js", "pageCover.js", "blockFlip.js", "pageTransition.js"].map(function (name) { return shared + name; }),
+    "/_code": ["admin/codeCells.js"],
+};
+
 // everything under /map. limit(name, key, tries, seconds) throws when someone guesses too often
 export async function handleMap(req, res, url, ip, limit, origin) {
     const rest = url.pathname.slice("/map".length);
@@ -183,10 +191,9 @@ export async function handleMap(req, res, url, ip, limit, origin) {
         res.writeHead(200, { "Content-Type": "font/woff2", "Cache-Control": "public, max-age=86400" });
         return pipeline(fs.createReadStream(path.join(config.pageDir, "site", "fonts", font)), res, function () { });
     }
-    // the code boxes of the admin login, used here too
-    if (rest === "/_code" && reading) {
+    if (scripts[rest] && reading) {
         res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-cache" });
-        return pipeline(fs.createReadStream(path.join(config.pageDir, "admin", "codeCells.js")), res, function () { });
+        return res.end(scripts[rest].map(function (file) { return fs.readFileSync(path.join(config.pageDir, file), "utf8"); }).join("\n"));
     }
     if (rest === "/_icon" && reading) {
         res.writeHead(200, { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400" });

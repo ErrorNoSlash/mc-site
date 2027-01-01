@@ -87,11 +87,12 @@ function startMeadow(meadowCanvas, gl, isPhone, onDrawn) {
     const cornerBuffer = makeBuffer(gl.ARRAY_BUFFER, new Float32Array(corners));
 
     function sideIndexes(picked) {
-        return makeBuffer(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(picked.flatMap(function (side) {
+        const points = picked.flatMap(function (side) {
             return [0, 1, 2, 0, 2, 3].map(function (corner) { return side * 4 + corner; });
-        })));
+        });
+        return { buffer: makeBuffer(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(points)), points: points.length };
     }
-    const groundedSides = sideIndexes([0, 1, 2, 4]), cloudSides = sideIndexes([0, 1, 3, 4]), treeSides = sideIndexes([0, 1, 2, 3, 4]);
+    const groundedSides = sideIndexes([0, 1, 2, 4]), cloudSides = sideIndexes([0, 1, 3, 4]), treeSides = sideIndexes([0, 1, 2, 3, 4]), bushSides = sideIndexes([4]);
 
     function setAttribute(index, size, stride, offset, isPerBlock) {
         gl.enableVertexAttribArray(index);
@@ -110,9 +111,9 @@ function startMeadow(meadowCanvas, gl, isPhone, onDrawn) {
         setAttribute(3, 3, meadowFloats, 3, true);
         setAttribute(4, 4, meadowFloats, 6, true);
         setAttribute(5, 4, meadowFloats, 10, true);
-        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexes);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexes.buffer);
         gl.bindVertexArray(null);
-        return { shape: shape, buffer: buffer, count: data.length / meadowFloats, points: indexes === treeSides ? 30 : 24 };
+        return { shape: shape, buffer: buffer, count: data.length / meadowFloats, points: indexes.points };
     }
 
     function makeFlat(points) {
@@ -174,15 +175,15 @@ function startMeadow(meadowCanvas, gl, isPhone, onDrawn) {
     const softLayer = makeLayer(), softHelp = makeLayer(), nearLayer = makeLayer(), nearHelp = makeLayer();
     const springTexture = makeTexture();
     // a drawn picture with sharp pixels
-    function makePicture(height, pixels) {
+    function makePicture(width, height, pixels) {
         const texture = makeTexture();
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 16, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
         return texture;
     }
     const shared = {
-        uTime: 0, uClock: 0, uWind: meadowWind, uPush: springTexture, uBark: makePicture(64, drawBark()), uLeaves: makePicture(16, drawLeaves()), uBarkMid: hexColor("#5A442C"), uHazeK: meadowHaze, uHy: meadowHorizon,
+        uTime: 0, uClock: 0, uWind: meadowWind, uPush: springTexture, uBark: makePicture(16, 64, drawBark()), uLeaves: makePicture(16, 16, drawLeaves()), uBush: makePicture(32, 32, drawBush()), uBarkMid: hexColor("#5A442C"), uHazeK: meadowHaze, uHy: meadowHorizon,
         uRim: hexColor("#F4B040"), uDirt: hexColor("#74491E"), uDirt2: hexColor("#4E3212"), uTurf: hexColor("#4C7A34"), uTurf2: hexColor("#6C9A44"),
         uTile: meadowBlock * 1.6, uGDark: hexColor("#54240C"), uGMid: hexColor("#8A3E14"), uGFar: hexColor("#A65420"), uDapple: hexColor("#6E5A22"),
         uSun: hexColor("#FFE9BE"), uSunSize: 0.065,
@@ -280,7 +281,7 @@ function startMeadow(meadowCanvas, gl, isPhone, onDrawn) {
     function makePart(groups) {
         return {
             far: makeBlocks(groups.far, groundedSides), soft: makeBlocks(groups.soft, groundedSides), near: makeBlocks(groups.near, groundedSides),
-            clouds: makeBlocks(groups.clouds, cloudSides), trees: makeBlocks(groups.trees, treeSides)
+            clouds: makeBlocks(groups.clouds, cloudSides), trees: makeBlocks(groups.trees, treeSides), bushes: makeBlocks(groups.bushes, bushSides)
         };
     }
     function dropPart(part) {
@@ -451,6 +452,7 @@ function startMeadow(meadowCanvas, gl, isPhone, onDrawn) {
         useProgram(programs.block, {});
         drawParts("far", turn);
         drawParts("trees", turn);
+        drawParts("bushes", turn);
         drawParts("clouds", turn - cloudTurn);
         gl.disable(gl.DEPTH_TEST);
         gl.enable(gl.BLEND);

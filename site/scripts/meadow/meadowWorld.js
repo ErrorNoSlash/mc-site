@@ -3,7 +3,7 @@ const meadowEye = 1;
 const meadowBlock = 0.072;
 const meadowTableHorizon = 0.47;
 const meadowCloudDepth = 40;
-const meadowKinds = { grass: 0, flower: 1, dirt: 2, cloud: 3, leaf: 4, log: 5 };
+const meadowKinds = { grass: 0, flower: 1, dirt: 2, cloud: 3, leaf: 4, log: 5, bush: 6 };
 const meadowParts = 6; // the world is a round of parts, each a view of its own
 const treeBlock = 0.62;
 
@@ -70,8 +70,9 @@ function meadowView(aspect) {
     return (50 - 14 * amount * amount * (3 - 2 * amount)) * Math.PI / 180;
 }
 
-// oak bark, 16 by 64 pixels: brown wood with long dark grooves and light ridges in it
+// oak bark, 16 by 64 pixels: brown wood with long dark grooves and light ridges in it, and how high each of them is
 const barkColors = { groove: ["#392B1B", "#40311F", "#4B3B26"], wood: ["#634D2D", "#6A5433", "#705B39", "#7B6140"], ridge: ["#977748", "#9F7D4D"] };
+const barkHeights = { groove: 0, wood: 150, ridge: 255 };
 const barkGrooves = [0.3, 0.12, 0.55, 0.15, 0.1, 0.2, 0.6, 0.15, 0.1, 0.65, 0.12, 0.35, 0.6, 0.1, 0.65, 0.2];
 function drawBark() {
     const random = seededRandom(41), pixels = new Uint8Array(16 * 64 * 4);
@@ -95,21 +96,36 @@ function drawBark() {
             kinds.push(kind);
             const tones = barkColors[kind];
             if (!color || random() < 0.35) color = tones[Math.floor(random() * tones.length)];
-            pixels.set([...hexColor(color).map(function (value) { return value * 255; }), 255], (row * 16 + column) * 4);
+            pixels.set([...hexColor(color).map(function (value) { return value * 255; }), barkHeights[kind]], (row * 16 + column) * 4);
         }
         beside = kinds;
     });
     return pixels;
 }
 
-// oak leaves, 16 by 16 pixels: small leaves on top of each other, dark between them
+// the ridges of the bark as strips: column, first row, how long and the color
+const barkStrips = (function () {
+    const pixels = drawBark(), strips = [];
+    for (let column = 0; column < 16; column++) for (let row = 0; row < 64; row++) {
+        const at = (row * 16 + column) * 4;
+        if (pixels[at + 3] !== barkHeights.ridge) continue;
+        const last = strips[strips.length - 1];
+        // a strip ends with its log
+        if (last && last.column === column && last.row + last.tall === row && row % 16) last.tall += 1;
+        else strips.push({ column: column, row: row, tall: 1, color: [...pixels.subarray(at, at + 3)].map(function (value) { return value / 255; }) });
+    }
+    return strips;
+})();
+const barkDepth = 26; // further away the bark is flat
+
+// oak leaves, 16 by 16 pixels: small leaves on top of each other, holes between them
 const leafShapes = [
     [[0, 0], [1, 0], [1, 1], [2, 1]], [[1, 0], [0, 1], [1, 1], [0, 2]], [[0, 0], [0, 1], [1, 1], [1, 2]],
     [[0, 1], [1, 0], [1, 1], [2, 0]], [[0, 0], [1, 0], [0, 1]], [[1, 0], [0, 1], [1, 1]]
 ];
 function drawLeaves() {
     const random = seededRandom(23), pixels = new Uint8Array(16 * 16 * 4).fill(255), count = 90;
-    for (let index = 0; index < 256; index++) pixels.fill(92, index * 4, index * 4 + 3);
+    for (let index = 0; index < 256; index++) pixels.set([92, 92, 92, 0], index * 4);
     for (let index = 0; index < count; index++) {
         const left = Math.floor(random() * 16), top = Math.floor(random() * 16);
         const light = 96 + index / count * 92 + random() * 30;
@@ -121,13 +137,29 @@ function drawLeaves() {
     return pixels;
 }
 
+// the bush that sticks out of a block of leaves, like "Better Leaves" by Motschen: the leaves twice as big, with a ragged round edge
+function drawBush() {
+    const leaves = drawLeaves(), random = seededRandom(5), pixels = new Uint8Array(32 * 32 * 4);
+    for (let row = 0; row < 32; row++) for (let column = 0; column < 32; column++) {
+        const from = ((row + 8) % 16 * 16 + (column + 8) % 16) * 4;
+        // between a circle and a square, the last pixels come loose
+        const far = Math.pow(Math.pow(Math.abs(column - 15.5), 2.6) + Math.pow(Math.abs(row - 15.5), 2.6), 1 / 2.6);
+        if (far < 12.2 + random() * 3.6) pixels.set(leaves.subarray(from, from + 4), (row * 32 + column) * 4);
+    }
+    return pixels;
+}
+
+// how the two planes of a bush are turned, in degrees
+const bushTurns = [[22.5, -45], [45, -22.5], [22.5, -67.5], [-22.5, 67.5]];
+const bushDepth = 52; // trees further away have no bushes
+
 // one part of the round, as wide as it needs to be to touch the next
 function buildMeadow(focal, height, horizon, part) {
     const aspect = 2 * focal * Math.tan(Math.PI / meadowParts);
-    const random = seededRandom((7 + part) * 9973 + 17);
+    const random = seededRandom((7 + part) * 9973 + 17), pickBush = seededRandom(part + 1);
     const wide = Math.pow(Math.max(1, aspect / 0.5), 0.8);
     const flowerAmount = 0.3;
-    const layers = { far: [], soft: [], near: [], clouds: [], trees: [] };
+    const layers = { far: [], soft: [], near: [], clouds: [], trees: [], bushes: [] };
     const white = [1, 1, 1];
 
     // from a place on the screen to a place in the meadow
@@ -265,7 +297,7 @@ function buildMeadow(focal, height, horizon, part) {
         }
     });
 
-    // trees like in the game; tip: the covered sides of leaves, the height of a log
+    // trees like in the game; tip: the covered sides of leaves (and 32 for far trees, those have no holes), the height of a log
     function putBlock(x, y, z, color, kind, tip) {
         put(layers.trees, x, y, z, treeBlock, treeBlock, treeBlock, color, tip, 0, 0, 0, kind);
     }
@@ -286,16 +318,34 @@ function buildMeadow(focal, height, horizon, part) {
             const covered = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1]].reduce(function (sum, side, bit) {
                 return leaves.has([a + side[0], layer + side[1], b + side[2]].join(",")) ? sum + Math.pow(2, bit) : sum;
             }, 0);
-            putBlock(x + a * treeBlock, (bottom + layer + 0.5) * treeBlock, -away + b * treeBlock, color, meadowKinds.leaf, covered);
+            const place = [x + a * treeBlock, (bottom + layer + 0.5) * treeBlock, -away + b * treeBlock];
+            putBlock(...place, color, meadowKinds.leaf, away > bushDepth ? covered + 32 : covered);
+            if (covered === 31 || away > bushDepth) return;
+            bushTurns[Math.floor(pickBush() * bushTurns.length)].forEach(function (turn) {
+                put(layers.bushes, ...place, treeBlock * 2, treeBlock * 1.75, 0, color, 0, turn * Math.PI / 180, 0, 0, meadowKinds.bush);
+            });
+        });
+    }
+    // a log, up close with ridges that stick out of its free sides: left, right and front
+    function putLog(x, up, z, tip, freeSides) {
+        const pixel = treeBlock / 16, out = treeBlock / 2 + pixel * 0.3;
+        putBlock(x, (up + 0.5) * treeBlock, z, white, meadowKinds.log, tip);
+        if (-z > barkDepth) return;
+        barkStrips.forEach(function (strip) {
+            if (Math.floor(strip.row / 16) !== tip % 4) return;
+            const across = (strip.column - 7.5) * pixel, y = up * treeBlock + (strip.row % 16 + strip.tall / 2) * pixel;
+            freeSides.forEach(function ([sideX, sideZ]) {
+                put(layers.trees, x + sideX * out + sideZ * across, y, z + sideZ * out + Math.abs(sideX) * across, sideX ? pixel * 0.6 : pixel, strip.tall * pixel, sideX ? pixel : pixel * 0.6, strip.color, 0, 0, 0, 0, meadowKinds.flower);
+            });
         });
     }
     function addTree(x, away, colors, tall) {
-        for (let up = 0; up < tall; up++) putBlock(x, (up + 0.5) * treeBlock, -away, white, meadowKinds.log, up);
+        for (let up = 0; up < tall; up++) putLog(x, up, -away, up, [[-1, 0], [1, 0], [0, 1]]);
         addCrown(x, away, mixColors(hexColor(colors[0]), hexColor(colors[1]), random()), tall - 3, [2, 2, 1, 1], 0.5);
     }
     // the big one: a thick trunk and a wide crown over your head
     function addBigTree(x, away, colors, tall) {
-        for (let up = 0; up < tall; up++) for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) putBlock(x + (a - 0.5) * treeBlock, (up + 0.5) * treeBlock, -away + (b - 0.5) * treeBlock, white, meadowKinds.log, up + a * 2 + b);
+        for (let up = 0; up < tall; up++) for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) putLog(x + (a - 0.5) * treeBlock, up, -away + (b - 0.5) * treeBlock, up + a * 2 + b, [[a * 2 - 1, 0], [0, 1]].slice(0, 1 + b));
         addCrown(x, away, mixColors(hexColor(colors[0]), hexColor(colors[1]), 0.5), tall - 2, [2.6, 4.2, 4.6, 4, 3, 1.6], 0.3);
     }
     const spots = [];

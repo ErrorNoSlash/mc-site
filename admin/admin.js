@@ -35,6 +35,7 @@ let isLoggedIn = false;
 let overview = null;
 // a login ends after a while without clicks, or at its end time (the API decides)
 const loggedOutText = "logged out: unused for a while, or the login reached its end. log in again";
+const switchPause = 700; // long enough to read what happened
 let renderedKey = "";
 let messageDirty = false;
 let noticeTimer = null;
@@ -74,14 +75,24 @@ async function askLoginOptions() {
     loginForm.elements.code.required = needsCode;
 }
 
-function showLogin(message) {
+// the ground of the main page covers the switch between the login and the admin, and says what happened
+async function switchView(words, isIn, change) {
+    document.body.classList.toggle("is-entering", isIn);
+    document.body.style.setProperty("--terrain", `"${words}"`);
+    await flipPage(true, coverTime);
+    await Promise.all([change(), new Promise(function (resolve) { setTimeout(resolve, switchPause); })]);
+    await flipPage(false, uncoverTime);
+    dropFlip();
+}
+
+function showLogin(message, tone = "error") {
     adminView.hidden = true;
     loginScreen.hidden = false;
     askLoginOptions();
     logoutButton.hidden = true;
     securityLine.hidden = true;
     if (message) {
-        loginOutput.dataset.tone = "error";
+        loginOutput.dataset.tone = tone;
         loginOutput.replaceChildren(h("span", null, "> " + message));
     }
 }
@@ -803,10 +814,14 @@ loginForm.addEventListener("submit", async function (e) {
         loginOutput.replaceChildren(h("span", null, "> " + (error.status === 401 ? error.message.toLowerCase().replace(/\.$/, "") : loginProblem(error))));
         return;
     }
-    loginOutput.replaceChildren();
+    loginOutput.dataset.tone = "ok";
+    loginOutput.replaceChildren(h("span", null, "> logged in"));
     await acceptCode();
     loginForm.reset();
-    await load();
+    await switchView("Logged in", true, function () {
+        loginOutput.replaceChildren();
+        return load();
+    });
 });
 
 logoutButton.addEventListener("click", async function () {
@@ -814,7 +829,7 @@ logoutButton.addEventListener("click", async function () {
         await adminApi("/api/admin/logout", { method: "POST", body: {} });
     } catch (error) { }
     forgetLogin();
-    showLogin();
+    switchView("Logged out", false, function () { showLogin("logged out", "ok"); });
 });
 
 // ends every login, on every device: for a login you don't remember
@@ -828,7 +843,7 @@ document.querySelector("#logout-everywhere").addEventListener("click", async fun
         if (error.status !== 401) return flash(error.message, true);
     }
     forgetLogin();
-    showLogin("logged out everywhere");
+    switchView("Logged out", false, function () { showLogin("logged out everywhere", "ok"); });
 });
 
 // the switch asks first, both ways
@@ -890,7 +905,7 @@ filterButtons.forEach(function (button) {
 
 // the search narrows the table as you type, from any page
 searchBox.addEventListener("input", function () {
-    if (adminView.dataset.page !== "overview") showPage("overview");
+    if (adminView.dataset.page !== "overview") openPage("overview");
     if (overview) renderPlayers();
 });
 
@@ -982,7 +997,7 @@ document.querySelector("#message-reset").addEventListener("click", function () {
 });
 
 // the pages under the menu
-function showPage(page) {
+function openPage(page) {
     adminView.dataset.page = page;
     pageTabs.forEach(function (tab) {
         tab.setAttribute("aria-pressed", String(tab.dataset.show === page));
@@ -990,7 +1005,7 @@ function showPage(page) {
 }
 
 document.querySelectorAll("[data-show]").forEach(function (button) {
-    button.addEventListener("click", function () { showPage(button.dataset.show); });
+    button.addEventListener("click", function () { openPage(button.dataset.show); });
 });
 
 // the confirm question's answers (closing is popup.js)

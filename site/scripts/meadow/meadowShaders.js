@@ -47,11 +47,19 @@ varying float vTip;
 varying float vKind;
 varying float vDepth;
 varying vec3 vClip;
+varying vec3 vView;
 vec3 turned(vec3 p) { return vec3(p.x * uTurn.x - p.z * uTurn.y, p.y, p.x * uTurn.y + p.z * uTurn.x); }
 void main() {
     float kind = aBend.w;
     vec3 p = aCenter + position * aSize;
-    if (kind < 1.5) {
+    vN = normal;
+    // a bush: one plane, turned around its middle
+    if (kind > 5.5) {
+        vec2 turn = vec2(cos(aBend.x), sin(aBend.x));
+        p.xz = aCenter.xz + position.x * aSize.x * turn;
+        vN = vec3(-turn.y, 0.0, turn.x);
+    }
+    if (kind < 1.5 && aBend.z > 0.0) {
         float h = aBend.z;
         vec2 r = aBend.xy;
         float s = sin(uTime * 0.7 - r.x * 0.32 - r.y * 0.04);
@@ -68,11 +76,11 @@ void main() {
     vColor = aColor.rgb;
     vTip = aColor.a;
     vKind = kind;
-    vN = normal;
     vLocal = position;
     vSize = aSize;
     vDepth = -mv.z;
     vClip = gl_Position.xyw;
+    vView = p + viewMatrix[3].xyz;
 }
 `;
 
@@ -89,6 +97,7 @@ uniform vec3 uTurf2;
 uniform vec3 uBarkMid;
 uniform sampler2D uBark;
 uniform sampler2D uLeaves;
+uniform sampler2D uBush;
 varying vec3 vColor;
 varying vec3 vN;
 varying vec3 vLocal;
@@ -97,12 +106,25 @@ varying float vTip;
 varying float vKind;
 varying float vDepth;
 varying vec3 vClip;
+varying vec3 vView;
 ${glslNoise}
 ${glslLight}
+// bark: a drawn picture, four logs high before it repeats
+vec4 barkAt(vec2 uv) { return texture2D(uBark, (vec2(mod(floor(uv.x * 16.0), 16.0), mod(floor((uv.y + vTip) * 16.0), 64.0)) + 0.5) / vec2(16.0, 64.0)); }
 void main() {
     vec3 n = vN;
     vec3 col = vColor;
     float sunP = sunNear(vClip.xy / vClip.z);
+    // a bush: pixels as big as those of the leaves, lighter to the top and to the sun
+    if (vKind > 5.5) {
+        vec4 leaf = texture2D(uBush, (floor((vLocal.xy + 0.5) * vec2(32.0, 28.0)) + vec2(0.5, 2.5)) / 32.0);
+        if (leaf.a < 0.5) discard;
+        float toSun = 0.5 + 0.5 * n.x * uKeyDir;
+        float light = mix(0.55, 0.95, vLocal.y + 0.5) * mix(0.8, 1.15, toSun);
+        vec3 warm = mix(vec3(1.0), uGlow * 1.3, toSun * 0.45 + sunP * 0.3);
+        gl_FragColor = vec4(hazeOf(col * mix(0.8, leaf.r * 1.5, 1.0 - smoothstep(24.0, 60.0, vDepth)) * light * warm * uLight, vDepth, sunP), 1.0);
+        return;
+    }
     // leaves and bark: 16 by 16 pixels, the same on every block like in the game
     if (vKind > 3.5) {
         vec3 lp = vLocal + 0.5;
@@ -118,12 +140,31 @@ void main() {
             // drawn leaves; the sides inside a crown are dark
             float bit = n.x > 0.5 ? 0.0 : n.x < -0.5 ? 1.0 : n.y > 0.5 ? 2.0 : n.y < -0.5 ? 3.0 : 4.0;
             bool isCovered = mod(floor(vTip / exp2(bit) + 0.01), 2.0) > 0.5;
-            shade = texture2D(uLeaves, (tx + 0.5) / 16.0).r * 1.5;
+            vec4 leaf = texture2D(uLeaves, (tx + 0.5) / 16.0);
+            // you look through the outside into the dark of the crown
+            if (!isCovered && leaf.a < 0.5 && vTip < 31.5) discard;
+            shade = leaf.r * 1.5;
             if (isCovered) light *= 0.36;
         } else {
-            // bark: a drawn picture, four logs high before it repeats
-            float up = tx.y + mod(vTip, 4.0) * 16.0;
-            col = mix(uBarkMid, texture2D(uBark, (vec2(tx.x, up) + 0.5) / vec2(16.0, 64.0)).rgb, near);
+            // up close the grooves lie deeper than the ridges: the look goes on into the wood until it hits something
+            vec4 bark = barkAt(uv);
+            float deep = 0.1 * (1.0 - smoothstep(16.0, 30.0, vDepth));
+            if (deep > 0.001 && abs(n.y) < 0.5) {
+                vec2 slide = vec2(abs(n.x) > 0.5 ? vView.z : vView.x, vView.y) / max(-dot(vView, n), 0.05);
+                float at = 0.0;
+                for (int i = 0; i < 12; i++) {
+                    if (at >= (1.0 - bark.a) * deep) break;
+                    at += deep / 12.0;
+                    bark = barkAt(uv + slide * at);
+                }
+                // a higher pixel above or on the side of the sun gives shade, a lower one leaves an edge of light
+                vec2 hit = uv + slide * at;
+                float beside = abs(n.x) > 0.5 ? 1.0 : uKeyDir < 0.0 ? -1.0 : 1.0;
+                light *= 1.0 + 0.35 * (bark.a - barkAt(hit + vec2(beside / 16.0, 0.0)).a) + 0.25 * (bark.a - barkAt(hit + vec2(0.0, 1.0 / 16.0)).a);
+                // the side of a ridge
+                if (at - (1.0 - bark.a) * deep > deep / 10.0) light *= 0.7;
+            }
+            col = mix(uBarkMid, bark.rgb, near);
             gl_FragColor = vec4(hazeOf(col * light * warm * uLight, vDepth, sunP), 1.0);
             return;
         }

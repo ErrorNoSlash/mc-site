@@ -1221,6 +1221,25 @@
     color: inherit;
 }
 
+/* the check of the code field stands next to "Logged in" on the ground (codeCells.css) */
+.admin-page .ground-words {
+    grid-auto-flow: column;
+    place-content: center;
+    gap: 0.9rem;
+}
+
+.is-entering .ground-words {
+    color: #5fe05a;
+}
+
+.is-entering .ground-words::before {
+    content: "";
+    width: 1.8rem;
+    height: 1.4rem;
+    background: currentColor;
+    mask: var(--check) center / contain no-repeat;
+}
+
 /* the dialog buttons keep their label on one line */
 .mc-button {
     white-space: nowrap;

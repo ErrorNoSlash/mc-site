@@ -46,6 +46,7 @@ function replantMeadow() {
 
 onMouse(meadowSheet, "pointermove", function (e) {
     const box = meadowBox.getBoundingClientRect();
+    if (!box.width) return; // the admin hides it
     tellMeadow({ isInside: true, mouse: { x: (e.clientX - box.left) / box.width * 2 - 1, y: 1 - (e.clientY - box.top) / box.height * 2 } });
 });
 onMouse(meadowSheet, "pointerdown", function () { tellMeadow({ isDown: true }); });

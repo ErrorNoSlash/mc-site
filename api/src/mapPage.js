@@ -43,6 +43,8 @@ const world = drawWorld();
 
 // the slots of the admin login's code
 const codeStyle = fs.readFileSync(path.join(config.pageDir, "admin", "codeCells.css"), "utf8");
+// the ground that lies over the page when you come from the site
+const groundStyle = fs.readFileSync(path.join(config.pageDir, "site", "styles", "style.css"), "utf8").match(/\/\* PAGE TRANSITION[^]*?(?=\/\* PRELOADER)/)?.[0] || "";
 
 const css = `
 @font-face {
@@ -64,6 +66,9 @@ const css = `
     --bevel: inset 0 var(--pixel) 0 #697178, inset 0 calc(var(--pixel) * -1) 0 #252a36, inset var(--pixel) 0 0 #333843, inset calc(var(--pixel) * -1) 0 0 #333843, inset 0 calc(var(--pixel) * 2) 0 #697178, inset 0 calc(var(--pixel) * -2) 0 #252a36, inset calc(var(--pixel) * 2) 0 0 #333843, inset calc(var(--pixel) * -2) 0 0 #333843, inset 0 calc(var(--pixel) * 3) 0 #697178;
     --bevel-go: inset 0 var(--pixel) 0 #83c960, inset 0 calc(var(--pixel) * -1) 0 #2c5d1e, inset var(--pixel) 0 0 #3a7528, inset calc(var(--pixel) * -1) 0 0 #3a7528, inset 0 calc(var(--pixel) * 2) 0 #83c960, inset 0 calc(var(--pixel) * -2) 0 #2c5d1e, inset calc(var(--pixel) * 2) 0 0 #3a7528, inset calc(var(--pixel) * -2) 0 0 #3a7528, inset 0 calc(var(--pixel) * 3) 0 #83c960;
     --font-pixel: "Minecraft", ui-monospace, monospace;
+    --font-mono: var(--font-pixel);
+    --terrain: "Loading terrain...";
+    --cover: #2b1f16;
     --foreground: #fff;
     --bad: #ff5555;
     --word-shadow: 0.125em 0.125em 0 rgb(0 0 0 / 0.55);
@@ -277,11 +282,11 @@ a {
 
 export function mapPage(error) {
     return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#1a2b52">
-<title>DS Network · Map</title><link rel="icon" href="/map/_icon" type="image/svg+xml"><style>${css}${codeStyle}</style><script src="/map/_code" defer></script></head><body>${world}<main>
+<title>DS Network · Map</title><link rel="icon" href="/map/_icon" type="image/svg+xml"><style>${css}${codeStyle}${groundStyle}</style><script src="/map/_first"></script><script src="/map/_ground" defer></script><script src="/map/_code" defer></script></head><body><div class="page-transition" aria-hidden="true"></div>${world}<main>
 <h1>World Map</h1><div class="inside">
 <p><b>Players only.</b> Join the server and type <code>/map</code>, then click the link or enter the code here.</p>
 ${error ? `<p class="error" role="alert">${error}</p>` : ""}
 <form method="post" action="/map/login"><span class="code-cells" data-letters${error ? ' data-state="no"' : ""}>${'<span class="code-cell"></span>'.repeat(8)}<input name="code" aria-label="Code, 8 letters and digits" maxlength="9" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" autofocus required></span><button>Open the map</button></form>
-${config.siteUrl ? `<a href="${config.siteUrl}/?via=map">Back to the site</a>` : ""}
+${config.siteUrl ? `<a href="${config.siteUrl}/?via=map" data-ground>Back to the site</a>` : ""}
 </div></main></body></html>`;
 }
