@@ -195,7 +195,7 @@ services:
   # else. without this in between, the proxy could take over the whole server through Docker
   autostopper-docker:
     container_name: "MC-autostopper-docker"
-    image: wollomatic/socket-proxy:1.14.0@sha256:fead157c4de4092461267092be49c993c2e6dd296a54c89ed04b8c870016b045
+    image: wollomatic/socket-proxy:1.13.1@sha256:3935b709275e4ec35d6ed5a5c4a1f0d01ed31eec5e7234efc3357ecd47689002
     user: "0:0"
     command:
       - -listenip=0.0.0.0
@@ -217,7 +217,7 @@ services:
 
   velocity:
     container_name: "Velocity"
-    image: itzg/mc-proxy:2026.12.1-java25
+    image: itzg/mc-proxy:2026.12.0-java25
     environment:
       TYPE: "VELOCITY"
       MINECRAFT_VERSION: "26.1.2"
@@ -292,7 +292,7 @@ services:
 
   mc-limbo:
     container_name: "MC-limbo"
-    image: itzg/minecraft-server:2026.12.1
+    image: itzg/minecraft-server:2026.11.1
     environment:
       EULA: "TRUE"
       TYPE: "NANOLIMBO"
@@ -314,7 +314,7 @@ services:
   # so mc-up leaves its server off. a new world needs the same "deploy: replicas: ${MC_<NAME>:-1}" lines.
   mc-survival:
     container_name: "MC-survival"
-    image: itzg/minecraft-server:2026.12.1
+    image: itzg/minecraft-server:2026.11.1
     environment:
       EULA: "TRUE"
       TYPE: "FABRIC"
@@ -346,7 +346,7 @@ services:
 
   mc-anarchy:
     container_name: "MC-anarchy"
-    image: itzg/minecraft-server:2026.12.1
+    image: itzg/minecraft-server:2026.11.1
     environment:
       EULA: "TRUE"
       TYPE: "FABRIC"
@@ -372,7 +372,7 @@ services:
 
   mc-survival-old:
     container_name: "MC-survival-old"
-    image: itzg/minecraft-server:2026.12.1
+    image: itzg/minecraft-server:2026.11.1
     environment:
       EULA: "TRUE"
       TYPE: "FABRIC"

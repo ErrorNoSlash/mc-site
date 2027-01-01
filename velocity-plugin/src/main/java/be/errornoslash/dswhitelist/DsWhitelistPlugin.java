@@ -1,10 +1,12 @@
 package be.errornoslash.dswhitelist;
 
 import com.google.inject.Inject;
+import com.velocitypowered.api.event.EventTask;
 import com.velocitypowered.api.event.ResultedEvent;
 import com.velocitypowered.api.event.PostOrder;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.connection.LoginEvent;
+import com.velocitypowered.api.event.player.PlayerChooseInitialServerEvent;
 import com.velocitypowered.api.event.player.ServerPostConnectEvent;
 import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
 import com.velocitypowered.api.event.proxy.ProxyPingEvent;
@@ -74,7 +76,7 @@ import org.slf4j.Logger;
 @Plugin(
         id = "ds-whitelist",
         name = "DS Whitelist",
-        version = "1.8.0",
+        version = "1.8.1",
         description = "Whitelist managed by the server website, the server list entry, the world picker, /guide, /map and network-wide vanish",
         authors = {"Dias Stas"},
         // optional, loaded first when they're there: ViaVersion for the version range in the MOTD,
@@ -190,6 +192,12 @@ public final class DsWhitelistPlugin {
             Component banner = motd.maintenance(down);
             event.setPing(event.getPing().asBuilder().description(banner != null ? banner : maintenanceText(down)).build());
         }
+    }
+
+    // late, so SmartRejoin has picked the world already
+    @Subscribe(order = PostOrder.LATE)
+    public EventTask onChooseInitialServer(PlayerChooseInitialServerEvent event) {
+        return EventTask.resumeWhenComplete(worldPicker.joining(event));
     }
 
     /* every switch of world: a Bedrock player left in the lobby gets the world picker */

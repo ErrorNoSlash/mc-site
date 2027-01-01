@@ -2,6 +2,7 @@ package be.errornoslash.dswhitelist;
 
 import com.velocitypowered.api.command.CommandManager;
 import com.velocitypowered.api.command.SimpleCommand;
+import com.velocitypowered.api.event.player.PlayerChooseInitialServerEvent;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.server.RegisteredServer;
@@ -13,6 +14,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
@@ -33,6 +35,9 @@ import org.slf4j.Logger;
  * a click on a world taking them there. Either opens by itself when a player lands in the lobby and
  * stays there, so nobody has to know a command. Archived worlds are off the proxy's server list
  * (DsWhitelistPlugin), so they never show here.
+ *
+ * SmartRejoin sends returning players straight to their last world. When that one is asleep they wait in
+ * the lobby while it wakes: without a world around them, the game gives up after 30 seconds.
  */
 final class WorldPicker {
 
@@ -84,6 +89,8 @@ final class WorldPicker {
     // the worlds that sleep while nobody plays there (DS_SLEEPING_WORLDS in the compose file)
     private final List<String> sleepers = List.of(System.getenv().getOrDefault("DS_SLEEPING_WORLDS", "").trim().split("\\s*,\\s*"));
     private final Map<String, Answer> answers = new ConcurrentHashMap<>();
+    // who goes on to which world once they're in the lobby
+    private final Map<UUID, String> waking = new ConcurrentHashMap<>();
     private final ProxyServer proxy;
     private final Object plugin;
     private final Logger logger;
@@ -145,11 +152,33 @@ final class WorldPicker {
         logger.info("World picker: /worlds and /lobby" + (bedrock == null ? "" : ", a Bedrock menu for Floodgate players"));
     }
 
-    /* A player switched worlds: one who landed in the lobby, and is still there after a moment, gets the
-       picker by itself (when they join, or when their world went down under them): the menu on Bedrock,
-       the list in chat on Java. */
+    /* The first world of someone who joins: the lobby instead, when the one they were sent to is asleep. */
+    CompletableFuture<Void> joining(PlayerChooseInitialServerEvent event) {
+        UUID id = event.getPlayer().getUniqueId();
+        waking.remove(id);
+        RegisteredServer first = event.getInitialServer().orElse(null);
+        RegisteredServer lobby = proxy.getServer(lobby()).orElse(null);
+        if (first == null || lobby == null || !sleepers.contains(first.getServerInfo().getName())) {
+            return CompletableFuture.completedFuture(null);
+        }
+        return isUp(first).thenAccept(up -> {
+            if (!up) {
+                waking.put(id, first.getServerInfo().getName());
+                event.setInitialServer(lobby);
+            }
+        });
+    }
+
+    /* A player landed in the lobby. Waiting for a world to wake: off to it, and AutoStopper keeps them here
+       until it's up. Still here after a moment (they joined, or their world went down under them): the
+       picker opens by itself, the menu on Bedrock, the list in chat on Java. */
     void arrived(Player player) {
         if (!lobby().equals(here(player))) {
+            return;
+        }
+        String world = waking.remove(player.getUniqueId());
+        if (world != null && !turnedOff().contains(world)) {
+            go(player, world);
             return;
         }
         proxy.getScheduler()
