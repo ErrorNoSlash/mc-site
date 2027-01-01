@@ -4,24 +4,11 @@ const preloaderSeenKey = "worldSeen";
 const fallTime = 900;
 const fallEasing = "cubic-bezier(0.33, 0, 0.67, 0.33)"; // like gravity
 const mapSide = 21; // chunks
-const blockColors = ["#2b1f16", "#32241a", "#3a2a1e", "#241a13", "#40332a"];
 const chunkSteps = ["#1c1e25", "#3d404a", "#6d717c"];
 const landColors = { water: ["#2f56b0", "#3763c4"], sand: ["#d3c48b", "#c9b97e"], grass: ["#5c9a3a", "#66a842", "#549036"], trees: ["#2f6a26", "#28601f"], stone: ["#8b8d90", "#7d7f83"] };
 
 function pick(list) {
     return list[Math.floor(Math.random() * list.length)];
-}
-
-// one dirt block of 16 by 16 pixels
-function drawDirt() {
-    const block = document.createElement("canvas"), context = block.getContext("2d");
-    block.width = 16;
-    block.height = 16;
-    for (let index = 0; index < 256; index++) {
-        context.fillStyle = pick(blockColors);
-        context.fillRect(index % 16, Math.floor(index / 16), 1, 1);
-    }
-    return block;
 }
 
 // a small world: its land, and when every chunk loads, the middle first
@@ -37,13 +24,11 @@ function makeWorld() {
 
 // the wall of dirt: every block knows when it falls, the lowest first
 function makeWall() {
-    const width = window.innerWidth, height = window.innerHeight, ratio = window.devicePixelRatio || 1;
-    // whole pixels of the screen, so there are no lines between the blocks
-    const side = Math.max(Math.round(Math.min(width, height) * ratio / 8 / 16), 1) * 16 / ratio;
-    const columns = Math.ceil(width / side), rows = Math.ceil(height / side), dirt = drawDirt().toDataURL();
+    const side = blockSide();
+    const columns = Math.ceil(window.innerWidth / side), rows = Math.ceil(window.innerHeight / side);
     return Array.from({ length: columns * rows }, function (nothing, index) {
         const row = Math.floor(index / columns), shade = `rgb(0 0 0 / ${(Math.random() * 0.22).toFixed(2)})`;
-        const element = makeBox("dirt", `left: ${index % columns * side}px; top: ${row * side}px; width: ${side}px; height: ${side}px; background-image: linear-gradient(${shade}, ${shade}), url(${dirt})`);
+        const element = makeBox("dirt", `left: ${index % columns * side}px; top: ${row * side}px; width: ${side + 2}px; height: ${side + 2}px; background-image: linear-gradient(${shade}, ${shade}), var(--dirt)`);
         return { element: element, wait: (rows - 1 - row) / Math.max(rows - 1, 1) * 0.42 + Math.random() * 0.14 };
     });
 }

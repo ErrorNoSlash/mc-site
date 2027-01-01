@@ -67,7 +67,7 @@
     /* motion: fast at first, soft at the end */
     --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
     --fill-ease: cubic-bezier(0.65, 0, 0.35, 1);
-    --cover: #3a7528;
+    --cover: #32241a;
     --pad: clamp(max(11px, 0.875rem), 2vw, 1.75rem);
     --font-logo: "Pixelify Sans", "Minecraft", monospace;
     --font-display: "Minecraft", "Monocraft", ui-monospace, monospace;
@@ -296,7 +296,7 @@ textarea {
     z-index: -1;
     overflow: hidden;
     pointer-events: none;
-    background: linear-gradient(#e2a8ae, #f8a68e 33%, #8a3e14 33%);
+    background: linear-gradient(#7d7ba6, #ee9467 33%, #8a3e14 33%);
 
     & canvas {
         display: block;
@@ -1364,11 +1364,13 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 :root {
     --copy: "copy";
     --copied: "copied!";
+    --terrain: "Loading terrain...";
 }
 
 :root:lang(nl) {
     --copy: "kopieer";
     --copied: "gekopieerd!";
+    --terrain: "Terrein laden...";
 }
 
 /* COPIED: green wipes over what you copied, and away again (copy.js) */
@@ -2254,36 +2256,48 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 }
 
 .is-arriving .page-transition {
-    background: var(--logo, none) 0 0 / 100% 100% no-repeat var(--cover);
+    background: var(--dirt) 0 var(--block) / var(--block) var(--cover);
+    image-rendering: pixelated;
 }
 
 .is-loading .page-transition {
     background: var(--background);
 }
 
-/* the squares, one sheet that slides (pageTransition.js) */
-.page-flip {
+/* the ground that grows over the page (blockFlip.js) */
+.ground {
     position: fixed;
     inset: 0;
     z-index: 1110;
     overflow: hidden;
+}
 
-    & > *,
-    & .flip-solid > div {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-    }
+.ground-column {
+    position: absolute;
+    inset: calc(var(--block) * -1) auto 0;
+    /* a bit over the next one, or zoomed screens show a line between them */
+    width: calc(var(--block) + 2px);
+    background:
+        var(--grass) 0 0 / var(--block) no-repeat,
+        var(--dirt) 0 0 / var(--block) var(--cover);
+    image-rendering: pixelated;
+    will-change: transform;
+}
 
-    & .flip-solid {
-        overflow: hidden;
-    }
+.ground-words,
+.is-arriving .page-transition::after {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font: 400 clamp(1.25rem, 5vw, 1.75rem)/1 var(--font-mono);
+    text-shadow: var(--word-shadow);
+}
 
-    & canvas {
-        position: absolute;
-        image-rendering: pixelated;
-    }
+.ground-words::after,
+.is-arriving .page-transition::after {
+    content: var(--terrain);
 }
 
 @keyframes uncover {
@@ -2307,7 +2321,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 
 .dirt {
     position: absolute;
-    background-size: 100% 100%;
+    background-size: var(--block);
     image-rendering: pixelated;
     will-change: transform;
 }

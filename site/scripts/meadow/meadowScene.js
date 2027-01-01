@@ -14,7 +14,7 @@ const meadowFloats = 14;
 
 const meadowSky = {
     day: { top: hexColor("#6A97F5"), horizon: hexColor("#C4DAF2"), glow: hexColor("#FFF4DC"), light: [1.1, 1.1, 1.08], cloud: [1.04, 1.04, 1.04] },
-    gold: { top: hexColor("#E2A8AE"), horizon: hexColor("#F8A68E"), glow: hexColor("#FFCB8C"), light: [1, 1, 1], cloud: [1, 1, 1] },
+    gold: { top: hexColor("#7D7BA6"), horizon: hexColor("#EE9467"), glow: hexColor("#FFA65C"), light: [0.9, 0.81, 0.78], cloud: [0.96, 0.8, 0.77] },
     night: { top: hexColor("#060A20"), horizon: hexColor("#1A2350"), glow: hexColor("#9DB0F0"), light: [0.22, 0.27, 0.46], cloud: [0.3, 0.34, 0.5] }
 };
 
@@ -185,7 +185,7 @@ function startMeadow(meadowCanvas, gl, isPhone) {
         uTime: 0, uClock: 0, uWind: meadowWind, uPush: springTexture, uBark: makePicture(64, drawBark()), uLeaves: makePicture(16, drawLeaves()), uBarkMid: hexColor("#5A442C"), uHazeK: meadowHaze, uHy: meadowHorizon,
         uRim: hexColor("#F4B040"), uDirt: hexColor("#74491E"), uDirt2: hexColor("#4E3212"), uTurf: hexColor("#4C7A34"), uTurf2: hexColor("#6C9A44"),
         uTile: meadowBlock * 1.6, uGDark: hexColor("#54240C"), uGMid: hexColor("#8A3E14"), uGFar: hexColor("#A65420"), uDapple: hexColor("#6E5A22"),
-        uSun: hexColor("#FFF7E8"), uSunSize: 0.065,
+        uSun: hexColor("#FFE9BE"), uSunSize: 0.065,
         viewMatrix: new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, -meadowEye, 0, 1])
     };
     let parts = [], turn = 0, cloudTurn = 0, focal = 1, builtSize = "";
@@ -216,8 +216,8 @@ function startMeadow(meadowCanvas, gl, isPhone) {
         const lamp = up > -0.3 ? sun : moon, sunUp = between(-0.12, 0.02, up), moonUp = between(0.06, 0.22, -up);
         Object.assign(shared, {
             uTop: sky.top, uHor: sky.horizon, uGlow: sky.glow, uLight: sky.light, uCloudLight: sky.cloud,
-            uHazeA: blend(mixColors(meadowSky.day.horizon, [0.86, 0.9, 0.95], 0.3), mixColors(meadowSky.gold.horizon, hexColor("#E2A832"), 0.7), shadeColor(meadowSky.night.horizon, 0.9)),
-            uHazeB: blend(mixColors(meadowSky.day.glow, meadowSky.day.horizon, 0.5), mixColors(meadowSky.gold.glow, hexColor("#F7944A"), 0.55), shadeColor(meadowSky.night.glow, 0.35)),
+            uHazeA: blend(mixColors(meadowSky.day.horizon, [0.86, 0.9, 0.95], 0.3), mixColors(meadowSky.gold.horizon, hexColor("#B9775A"), 0.5), shadeColor(meadowSky.night.horizon, 0.9)),
+            uHazeB: blend(mixColors(meadowSky.day.glow, meadowSky.day.horizon, 0.5), mixColors(meadowSky.gold.glow, hexColor("#F08A45"), 0.6), shadeColor(meadowSky.night.glow, 0.35)),
             uKeyDir: clamp((lamp[0] - aspect / 2) / (aspect / 2), -1, 1), uSunNdc: [lamp[0] / aspect * 2 - 1, 1 - 2 * lamp[1]],
             uSunPos: sun, uMoonPos: moon, uSunK: sunUp * (1 - 0.4 * day), uMoonK: moonUp, uGold: gold, uNight: night,
             uRimK: sunUp * (1 - 0.5 * day) + 0.15 * moonUp * between(0.3, 0.5, -up), uCloudWhite: day * 0.8 + night * 0.6

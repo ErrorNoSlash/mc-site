@@ -242,8 +242,8 @@ void main() {
     float g2 = exp(-length(q * vec2(1.6, 3.0)) * 3.2);
     float pinkB = smoothstep(0.62, 0.8, t) * (1.0 - smoothstep(0.9, 1.0, t)) * smoothstep(0.25, 0.9, vUv.x) * uGold;
     c = mix(c, mix(uHor, vec3(0.96, 0.56, 0.58), 0.45), pinkB * 0.6);
-    c = mix(c, uGlow, clamp((g1 * 0.6 + g2 * 0.3) * uSunK, 0.0, 1.0));
-    c = mix(c, mix(uGlow, uSun, 0.6), exp(-length(q * vec2(1.0, 1.7)) * 10.0) * 0.85 * uSunK);
+    c = mix(c, uGlow, clamp((g1 * 0.45 + g2 * 0.3) * uSunK, 0.0, 1.0));
+    c = mix(c, mix(uGlow, uSun, 0.6), exp(-length(q * vec2(1.0, 1.7)) * 13.0) * 0.6 * uSunK);
     vec2 sg = p * 110.0;
     vec2 cell = floor(sg);
     float hs = h21(cell);
@@ -315,12 +315,12 @@ void main() {
     vec2 p = vec2(vUv.x * uAspect, 1.0 - vUv.y);
     vec2 q = p - uSunPos;
     float r = length(q * vec2(0.8, 1.0));
-    float g = 0.28 * exp(-r * r / 0.004) + 0.12 * exp(-r / 0.12)
-            + 0.18 * exp(-abs(p.y - uHy) / 0.025) * exp(-abs(q.x) / 0.35) * exp(-max(abs(q.y) - 0.08, 0.0) / 0.1);
+    float g = 0.16 * exp(-r * r / 0.004) + 0.1 * exp(-r / 0.14)
+            + 0.1 * exp(-abs(p.y - uHy) / 0.025) * exp(-abs(q.x) / 0.35) * exp(-max(abs(q.y) - 0.08, 0.0) / 0.1);
     vec2 l = abs(vUv * 2.0 - 1.0 - uSunNdc) * vec2(uAspect, 1.0) * 0.5;
     float fan = l.x / (2.2 + uSunNdc.y - vUv.y * 2.0);
     float rays = 0.5 + 0.5 * sin(fan * 10.0 + uTime * 0.06) * sin(fan * 17.0 - uTime * 0.04);
-    g += exp(-l.x / 0.75) * 0.16 * exp(-l.y / 0.16) + 0.5 * rays * exp(-l.x / 1.2 - l.y / 0.75);
+    g += exp(-l.x / 0.6) * 0.06 * exp(-l.y / 0.16) + 0.22 * rays * exp(-l.x / 0.8 - l.y / 0.6);
     vec2 mq = p - uMoonPos;
     float mr = length(mq);
     float gm = (0.16 * exp(-mr * mr / 0.003) + 0.05 * exp(-mr / 0.1)) * uMoonK;

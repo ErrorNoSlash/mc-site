@@ -38,31 +38,30 @@ if (document.documentElement.hasAttribute("data-cover")) {
     if (list.contains("is-loading") || list.contains("is-arriving")) list.add("is-covered");
 }
 
-// the squares of the ds logo in the page transition, smaller towards the bottom
-function logoSquares(columns, rows) {
-    const blocks = ["1111...1111", "11.11.11...", "11..1.1111.", "11..1..1111", "11..1....11", "1111..1111."];
-    const size = Math.max(Math.round(Math.min(columns * 0.25 / 11, rows * 0.26 / 6)), 1);
-    const left = Math.round((columns - 11 * size) / 2), top = Math.round((rows - 6 * size) / 2);
-    const squares = [];
-    for (let row = 0; row < 6 * size; row++) {
-        for (let column = 0; column < 11 * size; column++) {
-            if (blocks[Math.floor(row / size)][Math.floor(column / size)] !== "1") continue;
-            squares.push({ column: left + column, row: top + row, side: Math.floor((0.94 - 0.5 * row / (6 * size - 1)) * 8) / 8 });
-        }
-    }
-    return squares;
+// a block is 16 by 16 whole pixels of the screen, so there are no lines between the blocks
+function blockSide() {
+    const ratio = window.devicePixelRatio || 1;
+    return Math.max(Math.round(Math.min(window.innerWidth, window.innerHeight) * ratio / 8 / 16), 1) * 16 / ratio;
 }
 
-// the css shows the logo until pageTransition.js takes over
-if (document.documentElement.classList.contains("is-arriving")) {
-    const columns = Math.ceil(window.innerWidth / 16), rows = Math.ceil(window.innerHeight / 16);
-    const path = logoSquares(columns, rows).map(function (square) {
-        const gap = (1 - square.side) / 2;
-        return `M${(square.column + gap).toFixed(3)} ${(square.row + gap).toFixed(3)}h${square.side.toFixed(3)}v${square.side.toFixed(3)}h-${square.side.toFixed(3)}z`;
-    }).join("");
-    const picture = `%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${columns} ${rows}' preserveAspectRatio='none'%3E%3Cpath fill='%23fff' d='${path}'/%3E%3C/svg%3E`;
-    document.documentElement.style.setProperty("--logo", `url("data:image/svg+xml,${picture}")`);
+// the same dirt on every page, or it would change halfway; the top of the ground has grass
+const dirtColors = ["#2b1f16", "#32241a", "#3a2a1e", "#241a13", "#40332a"];
+const grassColors = ["#3f7a2c", "#4a8a33", "#356a26", "#437f2f"];
+function drawBlock(hasGrass) {
+    const block = document.createElement("canvas"), context = block.getContext("2d");
+    block.width = 16;
+    block.height = 16;
+    for (let index = 0; index < 256; index++) {
+        const x = index % 16, y = Math.floor(index / 16), chance = Math.abs(Math.sin(index * 12.9898 + 4.1) * 43758.5453) % 1;
+        const colors = hasGrass && y < 3 + x * 7 % 5 % 3 ? grassColors : dirtColors;
+        context.fillStyle = colors[Math.floor(chance * colors.length)];
+        context.fillRect(x, y, 1, 1);
+    }
+    return `url(${block.toDataURL()})`;
 }
+
+const groundBlock = blockSide();
+document.documentElement.style.cssText = `--block: ${groundBlock}px; --dirt: ${drawBlock(false)}; --grass: ${drawBlock(true)}`;
 
 // iphones only show a pressed button when something listens for touches
 document.addEventListener("touchstart", function () { }, { passive: true });

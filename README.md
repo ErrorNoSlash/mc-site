@@ -140,6 +140,7 @@ A rank later on: `ranks.fish NAME admin` (or `mod`, `regular`, `member`). Surviv
 | the splash texts  | the `splashes` list in `site/scripts/shared/config.js`                     |
 | the books on the shelf | `bookColors` in `site/scripts/home/bookshelf.js`, the size at `.shelf` in `site/styles/style.css` |
 | the preloader     | the constants at the top of `site/scripts/shared/preloader.js`; back from the world map or with the back button it plays again, quicker (`500` in `firstPaint.js`) |
+| the page transition | the times at the top of `site/scripts/shared/blockFlip.js`; the blocks are drawn in `firstPaint.js` |
 | the meadow        | the constants at the top of `site/scripts/meadow/meadowScene.js`           |
 | grass and trees   | `meadowColors` and `treeLeaves` in `site/scripts/meadow/meadowWorld.js`         |
 | the title screen  | `site/styles/home.css`                                               |
