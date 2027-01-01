@@ -195,7 +195,7 @@ services:
   # else. without this in between, the proxy could take over the whole server through Docker
   autostopper-docker:
     container_name: "MC-autostopper-docker"
-    image: wollomatic/socket-proxy:1.13.1@sha256:3935b709275e4ec35d6ed5a5c4a1f0d01ed31eec5e7234efc3357ecd47689002
+    image: wollomatic/socket-proxy:1.14.0@sha256:fead157c4de4092461267092be49c993c2e6dd296a54c89ed04b8c870016b045
     user: "0:0"
     command:
       - -listenip=0.0.0.0
