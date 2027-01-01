@@ -27,6 +27,10 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    # a new major version of the ranks database is a step to take by hand, after a backup
+    ignore:
+      - dependency-name: mariadb
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: gradle
     directory: /velocity-plugin

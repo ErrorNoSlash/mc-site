@@ -2,10 +2,10 @@ name: minecraft
 
 # every download is pinned to one version, so a restart never pulls in something new by surprise.
 # to update: change the version here on purpose (Dependabot opens a PR for the image tags).
-#   fabricproxy-lite nR8AIdvx = v2.11.0 (for 1.21.11) · fabric loader 0.20.1 ·
-#   luckperms CzCJJMuo = v5.5.21 (fabric) · styled-chat nW0Cfq7D = 2.11.0 · essential-commands 3s9XXmZa = 0.38.6 ·
-#   servercore zg8VIycZ = 1.5.15 · spark gonLOAU1 = 1.10.170 · chunky 1CpEkmcD = 1.4.55 ·
-#   vanish 1.6.14+1.21.11 · invview 1.4.19.
+#   fabricproxy-lite v2.12.0 (for 26.3) · fabric loader 0.20.1 ·
+#   luckperms v5.5.85 (fabric) · styled-chat 2.14.0 · essential-commands 0.42.0 ·
+#   servercore 1.5.21 · spark 1.10.199 · chunky 1.5.116 ·
+#   vanish 1.6.17+26.3 · invview 1.4.22.
 #   performance: ServerCore removes lag spikes (chunk ticking, mob spawning, logins) without changing gameplay;
 #   its options that would (entity activation range, view distance that drops under load, ...) stay off until
 #   turned on in config/servercore. spark shows what's slow (/spark profiler). Chunky generates the world ahead
@@ -25,15 +25,15 @@ x-fabric-proxy-env: &fabric-proxy-env
   # no "invalid signature" kicks when switching worlds through the proxy
   FABRIC_PROXY_HACK_MESSAGE_CHAIN: "true"
   MODRINTH_PROJECTS: |
-    fabricproxy-lite:nR8AIdvx
-    luckperms:CzCJJMuo
-    styled-chat:nW0Cfq7D
-    essential-commands:3s9XXmZa
-    servercore:zg8VIycZ
-    spark:gonLOAU1
-    chunky:1CpEkmcD
-    vanish:1.6.14+1.21.11
-    invview:1.4.19
+    fabricproxy-lite:v2.12.0
+    luckperms:v5.5.85-fabric
+    styled-chat:2.14.0+26.3
+    essential-commands:0.42.0-mc26.3
+    servercore:1.5.21+26.3
+    spark:1.10.199-fabric
+    chunky:1.5.116
+    vanish:1.6.17+26.3
+    invview:1.4.22
   # the chat and command settings (server/config/worlds) are copied into config/ on every start, so the
   # repo version always wins over what's on the server. no filling in of variables: the chat format has its own
   SYNC_SKIP_NEWER_IN_DESTINATION: "false"
@@ -221,15 +221,15 @@ services:
     environment:
       TYPE: "VELOCITY"
       MINECRAFT_VERSION: "26.1.2"
-      # pinned: Velocity 4.4.0 build 1 · viaversion 5.13.0 · viabackwards 5.13.0 (both by version number:
+      # pinned: Velocity 4.4.1 build 1 · viaversion 5.13.2 · viabackwards 5.13.2 (both by version number:
       # 5.13.0 adds Java 26.4, and on the proxy ViaVersion lets 26.4 in, translated to what Velocity 4.3.1 speaks) ·
       # smartrejoin v6EKVYwb = 1.4.2 · luckperms tamnmXad = v5.5.71 · autostopper 3.0.2 · velocitab 7gyD0ard = 1.7.11 (a dev build:
-      # the newest for Velocity 4 / 26.x) · Geyser 2.12.2 build 1333 (Bedrock 26.70 from build 1326) ·
-      # Floodgate 2.2.5 build 141.
+      # the newest for Velocity 4 / 26.x) · Geyser 2.13.0 build 1358 (Bedrock 26.70 from build 1326) ·
+      # Floodgate 2.2.5 build 143.
       # a new Java version needs a newer ViaVersion and ViaBackwards (same version for both): bump them here
       # a new Bedrock version needs a newer Geyser: bump its version and build here
       # (newest: https://download.geysermc.org/v2/projects/geyser/versions/latest/builds/latest)
-      VELOCITY_VERSION: "4.4.0"
+      VELOCITY_VERSION: "4.4.1"
       VELOCITY_BUILD_ID: "1"
       # the whitelist plugin reads these read-only (the API can't write anywhere in the proxy's folder)
       DS_WHITELIST_FILE: "/whitelist/whitelist.txt"
@@ -243,11 +243,11 @@ services:
       # widths: change the text, and the spaces may need adjusting)
       DS_MOTD: "                  <gradient:#09add3:#9beaff>DS Network</gradient> <#ff5f57>[<versions>]</#ff5f57><newline>     <bold><#ffd166>WHITELISTED</#ffd166> <dark_gray>·</dark_gray> <aqua>JOIN.ERRORNOSLASH.BE</aqua></bold>"
       MODRINTH_PROJECTS: |
-        viaversion:5.13.0
-        viabackwards:5.13.0
+        viaversion:5.13.2
+        viabackwards:5.13.2
         smartrejoin:v6EKVYwb
         luckperms:tjCAiB2t
-        velocitab:dPLBr8aM
+        velocitab:Bg6AXtWG
         autostopper:3.0.2
       <<: *luckperms-env
       LUCKPERMS_SERVER: "proxy"
@@ -258,8 +258,8 @@ services:
       # the repo version wins
       SYNC_SKIP_NEWER_IN_DESTINATION: "false"
       PLUGINS: |
-        https://download.geysermc.org/v2/projects/geyser/versions/2.12.2/builds/1333/downloads/velocity
-        https://download.geysermc.org/v2/projects/floodgate/versions/2.2.5/builds/141/downloads/velocity
+        https://download.geysermc.org/v2/projects/geyser/versions/2.13.0/builds/1358/downloads/velocity
+        https://download.geysermc.org/v2/projects/floodgate/versions/2.2.5/builds/143/downloads/velocity
     configs:
       - source: velocity-toml
         target: /config/velocity.toml
@@ -318,7 +318,7 @@ services:
     environment:
       EULA: "TRUE"
       TYPE: "FABRIC"
-      VERSION: "1.21.11"
+      VERSION: "26.3"
       MEMORY: "4G"
       <<: [*fabric-proxy-env, *luckperms-env]
       # its name in LuckPerms, for a permission that should only count in this world (server=survival)
@@ -350,7 +350,7 @@ services:
     environment:
       EULA: "TRUE"
       TYPE: "FABRIC"
-      VERSION: "1.21.11"
+      VERSION: "26.3"
       MEMORY: "2G"
       <<: [*fabric-proxy-env, *luckperms-env]
       # its name in LuckPerms, for a permission that should only count in this world (server=anarchy)
@@ -376,7 +376,7 @@ services:
     environment:
       EULA: "TRUE"
       TYPE: "FABRIC"
-      VERSION: "1.21.11"
+      VERSION: "26.3"
       MEMORY: "2G"
       <<: [*fabric-proxy-env, *luckperms-env]
       # its name in LuckPerms, for a permission that should only count in this world (server=survival-old)
@@ -401,7 +401,7 @@ services:
   # mc-backup includes it. pinned: MariaDB 11.8 (long-term support)
   mc-luckperms-db:
     container_name: "MC-luckperms-db"
-    image: mariadb:13.1.2
+    image: mariadb:11.8.10
     environment:
       MARIADB_DATABASE: "luckperms"
       MARIADB_USER: "luckperms"
