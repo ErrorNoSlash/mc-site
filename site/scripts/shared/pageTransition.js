@@ -61,6 +61,11 @@ document.addEventListener("click", function (e) {
     goToPage(url);
 });
 
+// the same page in the other language is there before you press
+pageShown.then(function () {
+    whenQuiet(function () { document.querySelectorAll(".lang-toggle").forEach(function (link) { fetchPage(link.href); }); });
+});
+
 // pointing at a link or touching it is enough to start loading
 ["pointerover", "touchstart", "focusin"].forEach(function (name) {
     document.addEventListener(name, function (e) {
@@ -90,7 +95,8 @@ if (htmlElement.classList.contains("is-arriving")) {
         isOpened = true;
         flipPage(false, uncoverTime).then(dropFlip);
         htmlElement.classList.remove("is-arriving");
-        setTimeout(showPage, uncoverTime * 0.35);
+        // the page starts to move when the cover is as good as gone, both at once would stutter
+        setTimeout(showPage, uncoverTime * 0.75);
     };
     pageDrawn.then(function () {
         document.fonts.ready.then(open);

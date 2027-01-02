@@ -1,6 +1,6 @@
 /*the ground that grows over the page when you go to another one, and sinks away again*/
-const coverTime = 420;
-const uncoverTime = 560;
+const coverTime = 260;
+const uncoverTime = 380;
 const growPart = 0.6; // how much of the time one column takes
 const drawLimit = 3500; // longer than this the cover doesn't wait for the meadow
 
