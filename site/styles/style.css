@@ -690,7 +690,9 @@ html.is-framed body {
 }
 
 /* nothing behind an open popup moves */
-body.popup-open .sheet :is(*, *::before, *::after) {
+body.popup-open .sheet *,
+body.popup-open .sheet *::before,
+body.popup-open .sheet *::after {
     animation-play-state: paused !important;
 }
 
@@ -834,8 +836,6 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 .is-away {
     opacity: 0;
 }
-
-/* the small contact popup behind ds/ */
 
 /* ONE WORLD: an open book, the cover turns to the left (openBook.js) */
 .panel.is-book {
@@ -1507,6 +1507,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     color: var(--foreground);
     font: 400 max(11px, 0.9375rem) / 1 var(--font-pixel);
     text-align: center;
+    align-content: center;
     text-shadow: var(--word-shadow);
     cursor: pointer;
 
@@ -2239,12 +2240,17 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 }
 
 /* PAGE TRANSITION: covers the page until the script takes over; the login of the map has this part too (mapPage.js) */
-.page-transition {
+.page-transition,
+.ground {
     position: fixed;
-    inset: 0;
+    inset: 0 0 auto;
     z-index: 1110;
-    width: 100%;
-    height: 100%;
+    /* as high as without the address bar of a phone, or the bottom comes loose when that moves */
+    height: 100vh;
+    height: 100lvh;
+}
+
+.page-transition {
     visibility: hidden;
 }
 
@@ -2266,9 +2272,6 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 
 /* the ground that grows over the page (blockFlip.js) */
 .ground {
-    position: fixed;
-    inset: 0;
-    z-index: 1110;
     overflow: hidden;
 }
 
@@ -2287,7 +2290,8 @@ body.popup-open .sheet :is(*, *::before, *::after) {
 .ground-words,
 .is-arriving .page-transition::after {
     position: absolute;
-    inset: 0;
+    inset: 0 0 auto;
+    height: 100svh;
     display: grid;
     place-items: center;
     color: #fff;
@@ -2542,7 +2546,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     }
 }
 
-/* animations */
+/* ANIMATIONS */
 /* blink: fades the caret in and out */
 @keyframes blink {
     50% {
@@ -2596,7 +2600,6 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     }
 }
 
-/* rise: fades a row in while it moves up a little */
 /* PHONES */
 @media (max-width: 760px) {
     .nav {
@@ -2646,15 +2649,15 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     font-size: max(11px, 0.8125rem);
     line-height: 1.45;
     opacity: 0;
+    visibility: hidden;
     transform: translateY(-0.375rem);
-    transition: opacity 0.2s ease, transform 0.3s var(--ease-out);
-    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.3s var(--ease-out), visibility 0.2s;
 
     /* shown */
     &.is-shown {
         opacity: 1;
+        visibility: visible;
         transform: none;
-        pointer-events: auto;
     }
 
     /* its question, a little stronger */
@@ -2674,7 +2677,7 @@ body.popup-open .sheet :is(*, *::before, *::after) {
     gap: 0.375rem;
     margin-top: 0.75rem;
 
-    /* the suggested answer (staying dark) is the filled one */
+    /* the suggested answer is the filled one */
     .is-filled {
         background: var(--go);
         color: var(--foreground);

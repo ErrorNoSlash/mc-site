@@ -13,7 +13,7 @@ const pageLoaded = new Promise(function (resolve) {
     setTimeout(resolve, loadLimit);
 });
 
-// never shows it again in this browser
+// remembers that it played, firstPaint.js knows for how long
 function rememberPreloader(key) {
     ["sessionStorage", "localStorage"].forEach(function (name) {
         try {

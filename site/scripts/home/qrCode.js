@@ -181,7 +181,7 @@ const qrContext = qrCanvas.getContext("2d");
 const qrText = document.createElement("p");
 const qrClose = document.createElement("button");
 const qrWords = document.createElement("div");
-let qrButton = null, qrPieces = [], qrSize = 0, qrAmount = 0, qrGoal = 0, qrTimer = null, qrLook = null;
+let qrButton = null, qrPieces = [], qrSize = 0, qrAmount = 0, qrGoal = 0, qrTimer = null, qrLook = null, qrBack = null;
 
 qrScreen.className = "qr-screen";
 qrScreen.hidden = true;
@@ -309,11 +309,16 @@ function openQr(button) {
     measureQr();
     tellQr(true);
     qrLoop.wake();
+    // escape, and the back button of a phone
+    if (!window.CloseWatcher) return;
+    qrBack = new CloseWatcher();
+    qrBack.onclose = closeQr;
 }
 
 function closeQr() {
     if (!qrGoal) return;
     qrGoal = 0;
+    if (qrBack) qrBack.destroy();
     document.querySelector(".sheet").inert = false;
     qrScreen.classList.remove("is-ready");
     qrButton.focus({ preventScroll: true });

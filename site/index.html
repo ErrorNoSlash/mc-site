@@ -32,7 +32,7 @@
     <meta name="twitter:image" content="https://join.errornoslash.be/images/og-image.png?v=3">
     <meta name="twitter:image:alt" content="A blocky autumn meadow with the address of the server, mc.errornoslash.be">
 
-    <!-- runs first: https, and whether this browser has seen the preloader -->
+    <!-- runs first: https, no frames, and the preloader or the transition -->
     <script src="scripts/shared/firstPaint.js"></script>
 
     <!-- for browsers that skip svg icons -->
@@ -153,7 +153,7 @@
             <div class="hud-bars">
                 <p class="level" id="hotbar-count">0</p>
                 <div class="xp-track" id="xp-track"></div>
-                <div class="hotbar-scroll" id="hotbar-scroll"><ol class="hotbar" id="hotbar" aria-label="Players online"></ol></div>
+                <div class="hotbar-scroll" id="hotbar-scroll"><ol class="hotbar" id="hotbar" role="group" aria-label="Players online"></ol></div>
             </div>
             <p class="corner">Not an official Minecraft product<br><a href="https://contact.errornoslash.be" data-contact-link>&copy;<span data-year></span> Dias Stas</a></p>
         </footer>

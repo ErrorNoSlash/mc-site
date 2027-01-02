@@ -53,7 +53,7 @@ const hotbarScroll = document.querySelector("#hotbar-scroll");
 const hotbarSlots = 9;
 
 function emptySlots(count) {
-    return Array.from({ length: count }, function () { return h("li", { class: "slot is-empty" }); });
+    return Array.from({ length: count }, function () { return h("li", { class: "slot is-empty", role: "none" }); });
 }
 
 // the names of everyone online, on the network or any server, each once
@@ -85,8 +85,8 @@ function renderHotbar(status) {
     for (let index = 0; index < players; index++) {
         const name = names[index];
         slots.push(name
-            ? h("li", { class: "slot", "data-name": name, tabindex: "0", "aria-label": name }, playerHead(name))
-            : h("li", { class: "slot is-hidden", "data-name": "hidden player", "aria-label": "hidden player" }, plainHead()));
+            ? h("li", { class: "slot", role: "button", "data-name": name, tabindex: "0", "aria-label": name }, playerHead(name))
+            : h("li", { class: "slot is-hidden", role: "img", "data-name": "hidden player", "aria-label": "hidden player" }, plainHead()));
     }
     slots.push(...emptySlots(Math.max(0, hotbarSlots - players)));
     hotbar.style.setProperty("--slots", slots.length);

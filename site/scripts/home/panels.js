@@ -149,9 +149,10 @@ document.querySelector("#panel-refresh").addEventListener("click", refresh);
 
 // the join popup has its own "already asked?" button
 const pageModeToggle = document.querySelector("#mode-toggle");
-const panelCheck = document.querySelector("#panel-check");
+const panelCheck = document.querySelector("#panel-check"), joinTitle = document.querySelector("#panel-join-title"), joinWords = joinTitle.textContent;
 panelCheck.addEventListener("click", function () {
     pageModeToggle.click();
+    joinTitle.textContent = joinTitle.textContent === joinWords ? panelCheck.textContent : joinWords;
     panelCheck.textContent = pageModeToggle.textContent.replace(/(^|\s)\S/g, function (letter) { return letter.toUpperCase(); });
 });
 

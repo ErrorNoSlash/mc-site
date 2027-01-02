@@ -1,4 +1,4 @@
-/*builds the meadow for meadow.js: every blade, flower, cloud and hill as a list of blocks*/
+/*builds the meadow for meadowScene.js: every blade, flower, cloud and hill as a list of blocks*/
 const meadowEye = 1;
 const meadowBlock = 0.072;
 const meadowTableHorizon = 0.47;

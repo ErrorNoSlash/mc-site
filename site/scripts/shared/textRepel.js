@@ -98,7 +98,7 @@ function repelTitle(heading) {
     new MutationObserver(measure).observe(heading, { childList: true });
     measure();
 
-    (typeof pageShown === "undefined" ? Promise.resolve() : pageShown).then(function () {
+    pageShown.then(function () {
         watchView(heading, function (isInView) {
             isSeen = isInView;
             if (isInView) loop.wake();

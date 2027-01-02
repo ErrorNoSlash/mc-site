@@ -14,22 +14,17 @@ function tellMeadow(news) {
 // it stands still behind a popup
 function restMeadow(isResting) { tellMeadow({ isResting: isResting }); }
 
-// the cover can open, the admin has none
-function openCover() {
-    if (typeof tellPageDrawn !== "undefined") tellPageDrawn();
-}
-
 // without a canvas for workers the sky colours of the stylesheet stay
 function plantMeadow() {
     const canvas = document.createElement("canvas");
-    if (!canvas.transferControlToOffscreen) return openCover();
+    if (!canvas.transferControlToOffscreen) return tellPageDrawn();
     const paper = canvas.transferControlToOffscreen();
     meadowWorker = new Worker(meadowFile);
     meadowWorker.postMessage({ canvas: paper, isPhone: isTouchScreen(), ...meadowNews }, [paper]);
     meadowBox.append(canvas);
     // it writes when there is a picture (or never will be one) and when the graphics card is gone
     meadowWorker.addEventListener("message", function (e) {
-        if (e.data === "drawn") return openCover();
+        if (e.data === "drawn") return tellPageDrawn();
         meadowWorker.terminate();
         meadowWorker = null;
         canvas.remove();
@@ -62,6 +57,6 @@ new ResizeObserver(function ([change]) {
 watchView(meadowBox, function (isVisible) { tellMeadow({ isOnScreen: isVisible }); });
 
 // one still picture until the preloader is done
-(typeof pageShown === "undefined" ? Promise.resolve() : pageShown).then(function () { tellMeadow({ isShown: true }); });
+pageShown.then(function () { tellMeadow({ isShown: true }); });
 
 plantMeadow();

@@ -1,4 +1,4 @@
-/*shared by both pages: talking to the API, building elements safely, the big title*/
+/*shared by every page: talking to the API, building elements safely, the big title*/
 
 // what the api says, for the other language (assets/words.txt)
 const apiWords = [];

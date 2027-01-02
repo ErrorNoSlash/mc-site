@@ -11,7 +11,7 @@ setTimeout(tellPageDrawn, document.querySelector(".meadow") ? drawLimit : 0);
 
 // one column of blocks with grass on top, the wave comes from the left
 function makeGround(columns, isLeavingPage, time) {
-    const height = window.innerHeight + groundBlock, hidden = { transform: `translateY(${height}px)` }, shown = { transform: "translateY(0)" };
+    const hidden = { transform: "translateY(100%)" }, shown = { transform: "translateY(0)" };
     return Array.from({ length: columns }, function (nothing, index) {
         const column = makeBox("ground-column", `left: ${index * groundBlock}px`);
         const start = (index / columns * 0.7 + Math.random() * 0.3) * (1 - growPart) * time;

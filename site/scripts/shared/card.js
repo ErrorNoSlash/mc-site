@@ -28,23 +28,24 @@ function cardAnswer(text, action, filled) {
     return answer;
 }
 
-// shows a card
-function showCard(card, focusFrom) {
-    card.focusFrom = focusFrom || null;
-    card.style.transition = "";
+// shows a card, one with card.growing (growing.js) grows out of its button
+function showCard(card, button) {
+    card.button = button || null;
+    card.style.transition = card.growing ? "none" : "";
     requestAnimationFrame(function () {
         card.classList.add("is-shown");
-        if (focusFrom) card.querySelector(".is-filled").focus({ preventScroll: true });
+        if (card.growing) card.growing.open([...card.children], { opacity: 0, transform: "translateY(0.75rem)" }, 45);
+        if (button) card.querySelector(".is-filled").focus({ preventScroll: true });
     });
 }
 
 // hides it, true when it was open
 function hideCard(card, giveFocusBack, atOnce) {
     if (!card || !card.classList.contains("is-shown")) return false;
-    if (atOnce) card.style.transition = "none";
     card.classList.remove("is-shown");
+    if (card.growing) card.growing[atOnce ? "end" : "close"]();
     // the bar sticks to the top, a plain focus would scroll the page to where it started
-    if (giveFocusBack && card.focusFrom) card.focusFrom.focus({ preventScroll: true });
+    if (giveFocusBack && card.button) card.button.focus({ preventScroll: true });
     return true;
 }
 

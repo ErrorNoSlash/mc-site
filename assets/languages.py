@@ -39,11 +39,12 @@ def translate_page(page, words, missing, used):
 
     def swap(found):
         whole = found[0]
-        text = whole.partition('="')[2][:-1] if re.match(SPOKEN + '="', whole) else whole
-        key = " ".join(text.split())
+        name, text = re.match(rf'({SPOKEN}="|)(.*)', whole, re.S).groups()
+        key = " ".join(text.strip('"').split())
         if key in words:
             used.add(key)
-            return whole.replace(text.strip(), words[key])
+            # only the text, the name of an attribute can hold the same word
+            return name + text.replace(text.strip('"').strip(), words[key])
         if len(key.split()) > 3 and not key.startswith(("http", "default-src", "width=", "0;")):
             missing.add(key)
         return whole
