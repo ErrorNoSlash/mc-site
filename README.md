@@ -139,7 +139,7 @@ A rank later on: `ranks.fish NAME admin` (or `mod`, `regular`, `member`). Surviv
 | a text            | the page or script (English) and the same line in `assets/words.txt`, with its Dutch version on the line below it |
 | the splash texts  | the `splashes` list in `site/scripts/shared/config.js`                     |
 | the books on the shelf | `bookColors` in `site/scripts/home/bookshelf.js`, the size at `.shelf` in `site/styles/style.css` |
-| the preloader     | the constants at the top of `site/scripts/shared/preloader.js`; back from the world map or with the back button it plays again, quicker (`500` in `firstPaint.js`) |
+| the preloader     | the constants at the top of `site/scripts/shared/preloader.js`; it plays when you open the site, after that the ground does it (`firstPaint.js`) |
 | the page transition | the times at the top of `site/scripts/shared/blockFlip.js`; it covers every page until the meadow is drawn, at most `drawLimit`; the blocks are drawn in `firstPaint.js` |
 | the meadow        | the constants at the top of `site/scripts/meadow/meadowScene.js`           |
 | grass and trees   | `meadowColors` and `treeLeaves` in `site/scripts/meadow/meadowWorld.js`; the bushes on the leaves are `bushTurns` and `bushDepth`, after [Better Leaves](https://modrinth.com/resourcepack/better-leaves), how near the bark gets ridges is `barkDepth` |

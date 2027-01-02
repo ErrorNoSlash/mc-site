@@ -1,4 +1,4 @@
-/*the world that loads before the page shows, once per browser*/
+/*the world that loads before the page shows, when you open the site*/
 const loadStages = [[0, "Generating world"], [0.35, "Building terrain"], [0.75, "Joining server"], [1, "Done!"]];
 const preloaderSeenKey = "worldSeen";
 const fallTime = 900;

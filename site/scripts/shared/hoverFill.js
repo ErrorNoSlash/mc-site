@@ -1,5 +1,5 @@
 /*colour fills what the mouse points at, from the side the mouse comes in*/
-const fillSquares = ".pill:not(:disabled), .icon-button, .mc-close, .slot[data-name], .address, .submit, .contact-link, .icon-link, .mc-button, .choice > span, .enforce, .mc-entry, .qr-close";
+const fillSquares = ".pill:not(:disabled), .icon-button, .mc-close, .slot[data-name], .address, .submit, .contact-link, .icon-link, .mc-button, .choice > span, .enforce, .mc-entry, .qr-close, .corner-lang";
 const fillTime = 340;
 const fillEase = "cubic-bezier(0.65, 0, 0.35, 1)";
 

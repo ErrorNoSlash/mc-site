@@ -15,27 +15,22 @@ if (window.top !== window.self) {
 try {
     const html = document.documentElement;
     const pageUrl = new URL(location.href);
-    const navigation = performance.getEntriesByType("navigation")[0];
-
     const via = pageUrl.searchParams.get("via");
 
     if (via) {
-        if (via === "curtain") html.classList.add("is-arriving");
+        html.classList.add("is-arriving");
         pageUrl.searchParams.delete("via");
         history.replaceState(history.state, "", pageUrl.pathname + pageUrl.search + pageUrl.hash);
     }
-    // back from the world map or with the back button: the preloader once more, but quick
-    if (via === "map" || navigation && navigation.type === "back_forward") html.dataset.time = 500;
+    // the preloader plays when you open the site, until you close the tab it is the ground
     if (sessionStorage.getItem("worldSeen")) html.classList.add("has-loaded");
     if (sessionStorage.getItem("pageTransition")) html.classList.add("is-arriving");
-    if (localStorage.getItem("worldSeen")) html.classList.add("has-loaded");
 } catch (error) { }
 
 // only the pages with a cover can show the preloader, without it the ground hides the meadow until that is drawn
 if (document.documentElement.hasAttribute("data-cover")) {
     const list = document.documentElement.classList;
-    const isFirst = !list.contains("has-loaded") || document.documentElement.dataset.time;
-    if (!list.contains("is-arriving")) list.add(isFirst ? "is-loading" : "is-arriving");
+    if (!list.contains("is-arriving")) list.add(list.contains("has-loaded") ? "is-arriving" : "is-loading");
     list.add("is-covered");
 }
 
